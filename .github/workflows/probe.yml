@@ -1,0 +1,16 @@
+name: Sonde
+on:
+  push:
+    paths: [tests/probe.sh]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash tests/probe.sh
+      - run: |
+          cd out && git init -q && git checkout -q -b probe && git add -A && git -c user.name=ci -c user.email=ci@local commit -qm probe
+          git push -qf https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }} probe

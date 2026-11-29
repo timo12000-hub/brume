@@ -287,7 +287,7 @@ function setFollow(v){ follow = v; document.getElementById("bCenter").classList.
 /* ================= brouillard ================= */
 function cellKey(lat,lng){ const i = Math.round(lat/CELL); const c = Math.cos(i*CELL*Math.PI/180); return i+":"+Math.round(lng*c/CELL); }
 function cellCenter(k){ const [i,j] = k.split(":").map(Number); const lat = i*CELL; return [lat, j*CELL/Math.cos(lat*Math.PI/180)]; }
-function resizeFog(){ const c = map.getCanvasContainer(), r = devicePixelRatio||1; fog.width = c.clientWidth*r; fog.height = c.clientHeight*r;
+function resizeFog(){ const c = map.getContainer(), r = devicePixelRatio||1; fog.width = c.clientWidth*r; fog.height = c.clientHeight*r;
   fog.style.width = c.clientWidth+"px"; fog.style.height = c.clientHeight+"px"; ctx.setTransform(r,0,0,r,0,0); drawFog(); }
 let raf = 0;
 function drawFog(){ cancelAnimationFrame(raf); raf = requestAnimationFrame(()=>{

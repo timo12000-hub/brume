@@ -26,6 +26,8 @@ const check = (name, cond, info) => { R.checks.push({ name, ok: !!cond, info });
   await p.waitForTimeout(9000);
   await shot("02-carte-3d");
   check("brouillard dessine (cases revelees)", await p.evaluate(() => cells.size), await p.evaluate(() => cells.size));
+  const fogInfo = await p.evaluate(() => { const f = document.getElementById("fog"); const c = f.getContext("2d").getImageData(Math.floor(f.width/2), 40, 1, 1).data; return { w: f.clientWidth, h: f.clientHeight, alphaTop: c[3] }; });
+  check("brouillard visible a l'ecran", fogInfo.h > 500 && fogInfo.alphaTop > 150, fogInfo);
   check("position du joueur", await p.evaluate(() => !!me), await p.evaluate(() => me));
 
   // marche simulee ~300 m vers l'est

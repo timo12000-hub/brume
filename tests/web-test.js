@@ -23,11 +23,28 @@ const check = (name, cond, info) => { R.checks.push({ name, ok: !!cond, info });
   await p.tap("#bStart");
   await p.waitForTimeout(800);
   check("accueil masque apres le bouton", !(await p.isVisible("#intro")));
+  check("ecran de choix du personnage", await p.isVisible("#sAvatar"));
+  check("10 personnages proposes", (await p.$$(".avcard")).length === 10, (await p.$$(".avcard")).length);
+  await p.waitForTimeout(1500);
+  await shot("01b-personnages");
+  await p.tap('.avcard[data-av="ufo"]'); await p.waitForTimeout(300);
+  await p.tap("#bAvGo"); await p.waitForTimeout(500);
+  check("choix enregistre (soucoupe)", await p.evaluate(() => prefs.avatar) === "ufo");
   await p.waitForTimeout(9000);
   await shot("02-carte-3d");
   check("brouillard dessine (cases revelees)", await p.evaluate(() => cells.size), await p.evaluate(() => cells.size));
   const fogInfo = await p.evaluate(() => { const f = document.getElementById("fog"); const c = f.getContext("2d").getImageData(Math.floor(f.width/2), 40, 1, 1).data; return { w: f.clientWidth, h: f.clientHeight, alphaTop: c[3] }; });
   check("brouillard visible a l'ecran", fogInfo.h > 500 && fogInfo.alphaTop > 150, fogInfo);
+  check("marqueur = soucoupe", await p.evaluate(() => !!meMarker && meMarker.getElement().textContent.includes("🛸")));
+  // fluidite : le brouillard est redessine a chaque image pendant un glissement
+  const d0 = await p.evaluate(() => fogDraws);
+  await p.evaluate(() => { setFollow(false); map.panBy([180, 120], { duration: 1000 }); });
+  await p.waitForTimeout(1300);
+  const d1 = await p.evaluate(() => fogDraws);
+  check("brouillard suit le glissement (images redessinees)", d1 - d0 >= 20, d1 - d0);
+  const fogPerf = await p.evaluate(() => { const t = performance.now(); for (let i = 0; i < 20; i++) drawFog(); return (performance.now() - t) / 20; });
+  check("dessin du brouillard rapide (< 8 ms)", fogPerf < 8, Math.round(fogPerf * 100) / 100 + " ms");
+  await p.evaluate(() => { setFollow(true); map.easeTo({ center: [me[1], me[0]], duration: 0 }); });
   check("position du joueur", await p.evaluate(() => !!me), await p.evaluate(() => me));
 
   // marche simulee ~300 m vers l'est
@@ -39,6 +56,11 @@ const check = (name, cond, info) => { R.checks.push({ name, ok: !!cond, info });
   const st = await p.evaluate(() => ({ cells: cells.size, dist: Math.round(today().dist), est: Math.round(today().estSteps) }));
   check("la marche devoile le brouillard", st.cells > 40, st);
   check("distance comptee", st.dist > 200, st.dist);
+  // surface : une bande de 80 m de large le long du trajet + un disque de 40 m au depart
+  const area = await p.evaluate(() => ({ m2: Math.round(cells.size * CELL_M2), cellM: CELL_M, hud: document.getElementById("hArea").textContent }));
+  const expected = st.dist * 2 * 40 + Math.PI * 40 * 40;
+  check("surface en m² coherente avec la marche (±25 %)", Math.abs(area.m2 - expected) / expected < 0.25, { mesure: area.m2, attendu: Math.round(expected), case_m: area.cellM });
+  check("surface affichee en m²", /^[\d\s\u202f\u00a0]+ m²$/.test(area.hud), area.hud);
 
   // lieux Overpass
   await p.waitForFunction(() => Object.keys(pois).length > 0, null, { timeout: 40000 }).catch(() => {});
@@ -46,6 +68,12 @@ const check = (name, cond, info) => { R.checks.push({ name, ok: !!cond, info });
   check("lieux trouves autour (Overpass)", n > 0, n);
   await shot("03-apres-marche");
 
+  // indices sur un lieu mystere
+  const hint = await p.evaluate(() => { const l = Object.values(pois).filter(x => !x.found).sort((a, b) => dist(me, [a.lat, a.lng]) - dist(me, [b.lat, b.lng]))[0]; const box = popupContent(l); showPopup([l.lng, l.lat], box); return { n: l.hints.length, text: box.textContent }; });
+  check("indices sur les lieux mysteres", hint.n >= 1 && /C'est /.test(hint.text) && /(nord|sud|est|ouest)/.test(hint.text), hint.text.slice(0, 160));
+  await p.waitForTimeout(600);
+  await shot("03b-indices");
+  await p.evaluate(() => openPopup && openPopup.remove());
   // decouverte : on va sur le lieu le plus proche
   const target = await p.evaluate(() => { const l = Object.values(pois).filter(x => !x.found).sort((a, b) => dist(me, [a.lat, a.lng]) - dist(me, [b.lat, b.lng]))[0]; return l ? [l.lat, l.lng, l.name] : null; });
   if (target) {
@@ -67,6 +95,18 @@ const check = (name, cond, info) => { R.checks.push({ name, ok: !!cond, info });
   await shot("05-vue-a-plat");
   await p.tap("#b3d"); await p.waitForTimeout(1500);
   check("bouton 3D reincline", await p.evaluate(() => map.getPitch()) > 30, await p.evaluate(() => map.getPitch()));
+
+  // sentiers de rando (Annecy : beaucoup de sentiers balises)
+  const nT = await p.evaluate(() => fetchTrails(45.8992, 6.1294));
+  check("sentiers de rando trouves", nT > 0, nT);
+  const tr = await p.evaluate(async () => { const t = Object.values(trails).sort((a, b) => a.len - b.len)[Math.floor(Object.keys(trails).length / 2)]; const s = await trailStats(t.id); return { name: s.name, km: Math.round(s.len / 100) / 10, dplus: s.dplus, h: s.hours, lvl: s.level, id: s.id, start: s.start }; });
+  check("sentier : distance, D+, duree, difficulte", tr.km > 0 && tr.dplus >= 0 && tr.h > 0 && tr.lvl >= 0, tr);
+  await p.evaluate((t) => { setFollow(false); map.jumpTo({ center: [t.start[1], t.start[0]], zoom: 14, pitch: 50 }); openTrail(t.id); }, tr);
+  await p.waitForTimeout(4000);
+  await shot("05b-sentier");
+  const ptxt = await p.evaluate(() => document.querySelector(".maplibregl-popup")?.textContent || "");
+  check("fiche du sentier affichee", /km/.test(ptxt) && /Waymarked/.test(ptxt), ptxt.slice(0, 200));
+  await p.evaluate(() => { openPopup && openPopup.remove(); map.jumpTo({ center: [me[1], me[0]], zoom: 16.5, pitch: 60 }); setFollow(true); });
 
   // tiroirs
   for (const [btn, sheet, name] of [["#bDay", "#sDay", "06-journees"], ["#bJournal", "#sJournal", "07-carnet"], ["#bMenu", "#sMenu", "08-reglages"]]) {

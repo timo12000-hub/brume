@@ -506,6 +506,7 @@ async function overpass(q){
   }
   throw err;
 }
+let poiRetryAt = 0, trailRetryAt = 0;
 let pending = [];   // positions déjà parcourues à revérifier quand de nouveaux lieux arrivent
 async function fetchPois(lat,lng){
   lastFetch = [lat,lng]; saveAll();
@@ -531,7 +532,7 @@ async function fetchPois(lat,lng){
     for(const [la,ln,t] of pending) checkPois(la,ln,t);
     pending = [];
     saveAll(); drawPois(); setStatus(n ? n+" lieux cachés dans la brume" : "Continue d'explorer !");
-  }catch(err){ setStatus("Lieux indisponibles pour l'instant (réseau ?)", true); lastFetch = null; }
+  }catch(err){ setStatus("Lieux indisponibles pour l'instant, nouvel essai dans 1 min", true); lastFetch = null; poiRetryAt = Date.now()+60000; }
 }
 function pinEl(p){
   const d = document.createElement("div"), i = document.createElement("i");
@@ -627,7 +628,7 @@ async function fetchTrails(lat,lng){
     }
     saveAll(); drawTrails();
     return n;
-  }catch(e){ lastTrailFetch = null; return 0; }
+  }catch(e){ lastTrailFetch = null; trailRetryAt = Date.now()+60000; return 0; }
 }
 async function trailStats(id){
   const tr = trails[id]; if(!tr) return null;
@@ -728,8 +729,8 @@ function moveTo(lat,lng){
   if(!processPoint(lat,lng) && !first) return;
   if(first || !meMarker) placeAvatar(); else meMarker.setLngLat([lng,lat]);
   if(follow) map.easeTo({center:[lng,lat], duration:900});
-  if(!lastFetch || dist(lastFetch, me) > POI_RADIUS*0.6) fetchPois(lat,lng);
-  if(prefs.trails && (!lastTrailFetch || dist(lastTrailFetch, me) > TRAIL_RADIUS*0.5)) fetchTrails(lat,lng);
+  if(Date.now() > poiRetryAt && (!lastFetch || dist(lastFetch, me) > POI_RADIUS*0.6)) fetchPois(lat,lng);
+  if(prefs.trails && Date.now() > trailRetryAt && (!lastTrailFetch || dist(lastTrailFetch, me) > TRAIL_RADIUS*0.5)) fetchTrails(lat,lng);
   updateHud(); saveAll();
 }
 // Points enregistrés par l'appli Android pendant qu'elle était en arrière-plan : [[lat,lng,précision,temps], ...]

@@ -11,6 +11,7 @@ import android.hardware.SensorEventListener
 import android.hardware.SensorManager
 import android.os.Build
 import android.os.Bundle
+import android.os.SystemClock
 import android.view.WindowManager
 import android.webkit.GeolocationPermissions
 import android.webkit.JavascriptInterface
@@ -32,6 +33,9 @@ class MainActivity : Activity(), SensorEventListener {
     private lateinit var web: WebView
     private var sensorManager: SensorManager? = null
     private var stepSensor: Sensor? = null
+    private var rotSensor: Sensor? = null
+    private var lastAz = -999f
+    private var lastSent = 0L
     private var pendingOrigin: String? = null
     private var pendingCallback: GeolocationPermissions.Callback? = null
     private var pageReady = false
@@ -130,16 +134,36 @@ class MainActivity : Activity(), SensorEventListener {
     }
 
     // ---------- Podomètre ----------
+    /** Podomètre (si autorisé) et boussole (direction du regard). */
     private fun startStepSensor() {
-        if (!hasActivity()) return
         if (sensorManager == null) sensorManager = getSystemService(SENSOR_SERVICE) as SensorManager
+        if (rotSensor == null) rotSensor = sensorManager?.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR)
+        rotSensor?.let { sensorManager?.registerListener(this, it, SensorManager.SENSOR_DELAY_UI) }
+        if (!hasActivity()) return
         if (stepSensor == null) stepSensor = sensorManager?.getDefaultSensor(Sensor.TYPE_STEP_COUNTER)
         stepSensor?.let { sensorManager?.registerListener(this, it, SensorManager.SENSOR_DELAY_UI) }
     }
 
     override fun onSensorChanged(event: SensorEvent) {
-        val total = event.values[0].toLong()
-        web.evaluateJavascript("window.brumeSteps && window.brumeSteps($total)", null)
+        when (event.sensor.type) {
+            Sensor.TYPE_STEP_COUNTER -> {
+                val total = event.values[0].toLong()
+                web.evaluateJavascript("window.brumeSteps && window.brumeSteps($total)", null)
+            }
+            Sensor.TYPE_ROTATION_VECTOR -> {
+                val r = FloatArray(9); val o = FloatArray(3)
+                SensorManager.getRotationMatrixFromVector(r, event.values)
+                SensorManager.getOrientation(r, o)
+                var az = Math.toDegrees(o[0].toDouble()).toFloat()
+                if (az < 0) az += 360f
+                val now = SystemClock.uptimeMillis()
+                val diff = Math.abs(((az - lastAz + 540f) % 360f) - 180f)
+                if (pageReady && now - lastSent > 90 && diff > 1.5f) {
+                    lastSent = now; lastAz = az
+                    web.evaluateJavascript("window.brumeHeading && window.brumeHeading($az, true)", null)
+                }
+            }
+        }
     }
 
     override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}

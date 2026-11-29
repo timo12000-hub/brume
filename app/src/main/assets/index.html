@@ -3,119 +3,131 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#e6ebf1">
+<meta name="theme-color" content="#0b1d15">
 <title>Brume</title>
 <link rel="stylesheet" href="lib/maplibre-gl.css">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Inter:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Inter:wght@400;500;600&display=swap">
 <style>
-/* Ciel couvert : carte claire sous une couche de nuages ; panneaux en verre dépoli blanc, encre ardoise, accent bleu acier */
+/* Carte 3D sous une brume verte légère ; panneaux vitrés vert nuit, accents feuille et citron */
 :root{
-  --sky:#e6ebf1; --cloud:#f6f8fa; --panel:rgba(250,251,252,.80); --panel-solid:#fbfcfd; --line:rgba(30,42,58,.10);
-  --ink:#1e2a3a; --muted:#6a7687; --accent:#3d6a94; --accent-soft:#dde7f1;
-  --hist:#b7874a; --land:#5d8c72; --cult:#7479b3; --hike:#b8683b; --run:#b9476a;
-  --display:Sora,system-ui,sans-serif; --body:Inter,system-ui,sans-serif;
+  --night:#0b1d15;  --panel:rgba(12,34,25,.80); --panel-solid:#10291f; --line:rgba(190,240,205,.14);
+  --ink:#ecf7ee;    --muted:#9dbfaa; --leaf:#5fd08f; --lime:#c8f169; --moss:#2c6a4a;
+  --hist:#f0c96a;   --land:#7fe3a5; --cult:#8fe6dc; --hike:#ffb36b; --run:#ff8fb1;
+  --accent:#5fd08f;
+  --display:"Bricolage Grotesque",system-ui,sans-serif; --body:Inter,system-ui,sans-serif;
   --top:env(safe-area-inset-top,0px); --bot:env(safe-area-inset-bottom,0px);
-  --shadow:0 8px 30px rgba(30,42,58,.12);
-  color-scheme:light;
+  color-scheme:dark;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
-html,body{margin:0;height:100%;background:var(--sky);color:var(--ink);font:14px/1.45 var(--body);overflow:hidden}
+html,body{margin:0;height:100%;background:var(--night);color:var(--ink);font:14px/1.4 var(--body);overflow:hidden}
 #map{position:absolute;inset:0}
 #fog{position:absolute;left:0;top:0;pointer-events:none}
-.glass{background:var(--panel);border:1px solid rgba(255,255,255,.7);box-shadow:var(--shadow);backdrop-filter:blur(14px) saturate(1.1);-webkit-backdrop-filter:blur(14px) saturate(1.1)}
+.glass{background:var(--panel);border:1px solid var(--line);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
 
 /* ---- HUD ---- */
 .hud{position:absolute;z-index:5;left:12px;right:12px;top:calc(12px + var(--top));display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:center;border-radius:20px;padding:10px 14px}
-.ring{width:52px;height:52px;position:relative}
+.ring{width:54px;height:54px;position:relative}
 .ring svg{width:100%;height:100%;transform:rotate(-90deg)}
-.ring b{position:absolute;inset:0;display:grid;place-items:center;font:600 11px var(--display)}
+.ring b{position:absolute;inset:0;display:grid;place-items:center;font:800 11px var(--display)}
 .stats{display:grid;grid-template-columns:.8fr 1.4fr .8fr;gap:6px;min-width:0}
 .stat{min-width:0}
 .stat span{display:block;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);white-space:nowrap}
-.stat b{display:block;font:600 17px var(--display);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stat b{display:block;font:700 18px var(--display);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lvl{grid-column:1/-1;display:flex;align-items:center;gap:8px;font-size:11px;color:var(--muted)}
-.lvl .track{flex:1;height:5px;border-radius:9px;background:rgba(30,42,58,.08);overflow:hidden}
-.lvl .fill{height:100%;width:0;background:var(--accent);border-radius:9px;transition:width .6s}
-.lvl b{color:var(--accent);font-family:var(--display)}
+.lvl .track{flex:1;height:6px;border-radius:9px;background:rgba(255,255,255,.08);overflow:hidden}
+.lvl .fill{height:100%;width:0;background:linear-gradient(90deg,var(--leaf),var(--lime));border-radius:9px;transition:width .6s}
+.lvl b{color:var(--lime);font-family:var(--display)}
 
 /* ---- commandes 3D ---- */
-.tools{position:absolute;z-index:5;right:12px;top:calc(146px + var(--top));display:flex;flex-direction:column;gap:8px;align-items:center}
-.round{width:46px;height:46px;border-radius:15px;display:grid;place-items:center;color:var(--ink);font:600 12px var(--display);cursor:pointer;padding:0}
-.round.on{background:var(--ink);color:#fff;border-color:transparent}
-.round svg{width:21px;height:21px}
-.tilt{width:46px;height:140px;border-radius:15px;position:relative}
-.tilt input{position:absolute;width:120px;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-90deg);margin:0;accent-color:var(--accent)}
+.tools{position:absolute;z-index:5;right:12px;top:calc(150px + var(--top));display:flex;flex-direction:column;gap:8px;align-items:center}
+.round{width:48px;height:48px;border-radius:16px;display:grid;place-items:center;color:var(--ink);font:800 13px var(--display);cursor:pointer;padding:0}
+.round.on{background:var(--leaf);color:var(--night);border-color:transparent}
+.round svg{width:22px;height:22px}
+.tilt{width:48px;height:140px;border-radius:16px;position:relative}
+.tilt input{position:absolute;width:120px;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-90deg);margin:0;accent-color:var(--leaf)}
 .tilt-label{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
 
 /* ---- barre du bas ---- */
 .nav{position:absolute;z-index:5;left:12px;right:12px;bottom:calc(12px + var(--bot));display:grid;grid-template-columns:repeat(4,1fr);gap:4px;border-radius:22px;padding:6px}
-.nav button{background:none;border:0;color:var(--muted);font:500 11px var(--body);display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 2px;border-radius:16px;cursor:pointer}
+.nav button{background:none;border:0;color:var(--muted);font:600 11px var(--body);display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 2px;border-radius:16px;cursor:pointer}
 .nav button svg{width:22px;height:22px}
-.nav button.on{color:#fff;background:var(--ink)}
-button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-#status{position:absolute;z-index:5;left:50%;transform:translateX(-50%);bottom:calc(84px + var(--bot));font-size:12px;padding:5px 12px;border-radius:99px;white-space:nowrap;max-width:92%;overflow:hidden;text-overflow:ellipsis}
-#status::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--accent);margin-right:7px;vertical-align:1px}
-#status.warn::before{background:var(--hist)}
+.nav button.on{color:var(--night);background:var(--leaf)}
+button:focus-visible{outline:2px solid var(--lime);outline-offset:2px}
+#status{position:absolute;z-index:5;left:50%;transform:translateX(-50%);bottom:calc(86px + var(--bot));font-size:12px;padding:5px 12px;border-radius:99px;white-space:nowrap;max-width:92%;overflow:hidden;text-overflow:ellipsis}
+#status::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--leaf);margin-right:7px;vertical-align:1px;box-shadow:0 0 8px var(--leaf)}
+#status.warn::before{background:var(--hist);box-shadow:0 0 8px var(--hist)}
 
 /* ---- tiroirs ---- */
-.sheet{position:absolute;z-index:8;left:0;right:0;bottom:0;max-height:82%;overflow:auto;background:var(--panel-solid);border-radius:26px 26px 0 0;padding:10px 18px calc(24px + var(--bot));box-shadow:0 -14px 50px rgba(30,42,58,.18);animation:up .3s cubic-bezier(.2,.8,.2,1)}
+.sheet{position:absolute;z-index:8;left:0;right:0;bottom:0;max-height:82%;overflow:auto;background:linear-gradient(180deg,#132f23,#0d2219);border-top:1px solid var(--line);
+  border-radius:26px 26px 0 0;padding:10px 18px calc(24px + var(--bot));box-shadow:0 -20px 60px rgba(0,0,0,.5);animation:up .3s cubic-bezier(.2,.8,.2,1)}
 @keyframes up{from{transform:translateY(40px);opacity:0}}
 .grab{width:40px;height:5px;border-radius:9px;background:var(--line);margin:0 auto 14px}
-.sheet h2{font:600 24px var(--display);margin:0 0 2px;text-wrap:balance;letter-spacing:-.01em}
+.sheet h2{font:800 26px var(--display);margin:0 0 2px;text-wrap:balance}
 .sub{color:var(--muted);font-size:13px;margin-bottom:16px}
-.close{position:absolute;right:14px;top:16px;background:rgba(30,42,58,.05);border:1px solid var(--line);color:var(--ink);border-radius:12px;padding:7px 12px;font:500 13px var(--body);cursor:pointer}
-.card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:10px}
-.card h3{margin:0 0 10px;font:600 15px var(--display);text-transform:capitalize;display:flex;justify-content:space-between;gap:8px}
+.close{position:absolute;right:14px;top:16px;background:rgba(255,255,255,.06);border:1px solid var(--line);color:var(--ink);border-radius:12px;padding:7px 12px;font:600 13px var(--body);cursor:pointer}
+.card{background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:10px}
+.card h3{margin:0 0 10px;font:700 15px var(--display);text-transform:capitalize;display:flex;justify-content:space-between;gap:8px}
 .card h3 small{font:500 12px var(--body);color:var(--muted);text-transform:none}
-.card.today{border-color:rgba(61,106,148,.35);background:linear-gradient(180deg,#fff,var(--accent-soft))}
+.card.today{background:linear-gradient(135deg,rgba(95,208,143,.18),rgba(200,241,105,.08));border-color:rgba(95,208,143,.4)}
 .grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 .grid4 div{font-size:11px;color:var(--muted);min-width:0}
-.grid4 b{display:block;font:600 15px var(--display);color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+.grid4 b{display:block;font:700 16px var(--display);color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
 .chart{display:flex;align-items:flex-end;gap:6px;height:110px;padding:0 2px 18px;margin:6px 0 18px;position:relative}
-.chart .goal{position:absolute;left:0;right:0;border-top:1px dashed rgba(61,106,148,.5)}
-.chart .goal span{position:absolute;right:0;top:-15px;font-size:10px;color:var(--accent)}
-.chart .b{flex:1;border-radius:8px 8px 3px 3px;background:#c9d6e3;min-height:3px;position:relative}
-.chart .b.best{background:var(--accent)}
+.chart .goal{position:absolute;left:0;right:0;border-top:1px dashed rgba(200,241,105,.5)}
+.chart .goal span{position:absolute;right:0;top:-15px;font-size:10px;color:var(--lime)}
+.chart .b{flex:1;border-radius:8px 8px 3px 3px;background:linear-gradient(180deg,var(--leaf),var(--moss));min-height:3px;position:relative}
+.chart .b.best{background:linear-gradient(180deg,var(--lime),var(--leaf))}
 .chart .b span{position:absolute;bottom:-17px;left:0;right:0;text-align:center;font-size:10px;color:var(--muted)}
 .found{font-size:12px;color:var(--muted);margin-top:10px}
 .poi{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer}
-.poi .ic{width:34px;height:34px;border-radius:12px;display:grid;place-items:center;flex:none;font:600 14px var(--display);color:#fff}
+.poi .ic{width:34px;height:34px;border-radius:12px;display:grid;place-items:center;flex:none;font:800 14px var(--display);color:var(--night)}
 .poi small{color:var(--muted);display:block;font-size:12px}
-a{color:var(--accent)}
+a{color:var(--lime)}
 .filters{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
-.chip{border:1px solid var(--line);background:#fff;color:var(--muted);border-radius:99px;padding:6px 12px;font:500 12px var(--body);cursor:pointer}
-.chip.on{background:var(--ink);color:#fff;border-color:transparent}
+.chip{border:1px solid var(--line);background:none;color:var(--muted);border-radius:99px;padding:6px 12px;font:600 12px var(--body);cursor:pointer}
+.chip.on{background:var(--leaf);color:var(--night);border-color:transparent}
 .opt{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--line)}
 .opt small{display:block;color:var(--muted)}
-.switch{appearance:none;width:46px;height:28px;border-radius:99px;background:rgba(30,42,58,.15);position:relative;cursor:pointer;flex:none;transition:background .2s}
-.switch::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:transform .2s}
-.switch:checked{background:var(--accent)} .switch:checked::after{transform:translateX(18px)}
-.btn{background:#fff;border:1px solid var(--line);color:var(--ink);border-radius:14px;padding:11px 14px;font:500 14px var(--body);cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.switch{appearance:none;width:46px;height:28px;border-radius:99px;background:rgba(255,255,255,.12);position:relative;cursor:pointer;flex:none;transition:background .2s}
+.switch::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .2s}
+.switch:checked{background:var(--leaf)} .switch:checked::after{transform:translateX(18px)}
+.btn{background:rgba(255,255,255,.06);border:1px solid var(--line);color:var(--ink);border-radius:14px;padding:11px 14px;font:600 14px var(--body);cursor:pointer;display:inline-flex;align-items:center;gap:6px}
 .btn svg{width:16px;height:16px}
-.btn.main{background:var(--ink);color:#fff;border-color:transparent}
-.btn.danger{color:#a8442f}
+.btn.main{background:var(--leaf);color:var(--night);border-color:transparent}
+.btn.danger{color:#ffb4a8}
 .row{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
-select{background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px}
+select{background:var(--panel-solid);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px}
+
+/* ---- calques ---- */
+.layer{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.layer .sw{width:30px;height:30px;border-radius:10px;display:grid;place-items:center;flex:none;font:800 13px var(--display);color:var(--night)}
+.layer .sw svg{width:17px;height:17px}
+.layer .tx{flex:1;min-width:0}.layer small{display:block;color:var(--muted);font-size:12px}
+.layer input{appearance:none;width:24px;height:24px;border-radius:8px;border:2px solid var(--line);flex:none;display:grid;place-items:center;cursor:pointer;margin:0}
+.layer input:checked{background:var(--leaf);border-color:var(--leaf)}
+.layer input:checked::after{content:"";width:6px;height:11px;border:solid var(--night);border-width:0 2.5px 2.5px 0;transform:rotate(45deg) translate(-1px,-1px)}
 
 /* ---- choix du personnage ---- */
 .avgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:14px}
-.avcard{background:#fff;border:2px solid var(--line);border-radius:20px;padding:14px 10px 12px;text-align:center;cursor:pointer;color:var(--ink);font:inherit;position:relative;overflow:hidden}
-.avcard.on{border-color:var(--accent);background:linear-gradient(180deg,#fff,var(--accent-soft))}
-.avcard.on::after{content:"✓";position:absolute;top:8px;right:10px;width:22px;height:22px;border-radius:50%;background:var(--accent);color:#fff;font:600 12px/22px var(--display)}
+.avcard{background:rgba(255,255,255,.04);border:2px solid var(--line);border-radius:20px;padding:14px 10px 12px;text-align:center;cursor:pointer;color:var(--ink);font:inherit;position:relative;overflow:hidden}
+.avcard.on{border-color:var(--lime);background:linear-gradient(160deg,rgba(200,241,105,.16),rgba(95,208,143,.06))}
+.avcard.on::after{content:"✓";position:absolute;top:8px;right:10px;width:22px;height:22px;border-radius:50%;background:var(--lime);color:var(--night);font:800 13px/22px var(--display)}
 .avcard .stage{height:70px;display:grid;place-items:center}
-.avcard b{display:block;font:600 15px var(--display);margin-top:4px}
+.avcard b{display:block;font:700 15px var(--display);margin-top:4px}
 .avcard small{display:block;color:var(--muted);font-size:11.5px;line-height:1.3;margin-top:2px}
-.sticky-go{position:sticky;bottom:calc(-24px - var(--bot));margin:0 -18px calc(-24px - var(--bot));padding:12px 18px calc(16px + var(--bot));background:linear-gradient(180deg,rgba(251,252,253,0),var(--panel-solid) 35%)}
+.sticky-go{position:sticky;bottom:calc(-24px - var(--bot));margin:0 -18px calc(-24px - var(--bot));padding:12px 18px calc(16px + var(--bot));background:linear-gradient(180deg,rgba(13,34,25,0),#0d2219 35%)}
 .sticky-go .btn{width:100%;padding:15px;font-size:16px;justify-content:center}
 
-/* ---- personnages ---- */
+/* ---- personnages et direction du regard ---- */
 .me{position:relative;width:60px;height:66px;display:grid;place-items:end center;pointer-events:none}
-.me .halo{position:absolute;bottom:2px;left:50%;width:34px;height:12px;margin-left:-17px;border-radius:50%;background:rgba(61,106,148,.35);filter:blur(2px);animation:halo 2.2s infinite}
+.me .halo{position:absolute;bottom:2px;left:50%;width:34px;height:12px;margin-left:-17px;border-radius:50%;background:rgba(200,241,105,.45);filter:blur(2px);animation:halo 2.2s infinite}
 @keyframes halo{50%{transform:scale(1.5);opacity:.4}}
-.me .e{font-size:40px;line-height:1;position:relative;bottom:6px;filter:drop-shadow(0 4px 4px rgba(0,0,0,.25))}
-.dotav{width:22px;height:22px;border-radius:50%;background:var(--accent);border:3px solid #fff;box-shadow:0 0 0 0 rgba(61,106,148,.5);animation:pulse 2.2s infinite;margin-bottom:8px}
-@keyframes pulse{70%{box-shadow:0 0 0 18px rgba(61,106,148,0)}100%{box-shadow:0 0 0 0 rgba(61,106,148,0)}}
+.me .e{font-size:40px;line-height:1;position:relative;bottom:6px;filter:drop-shadow(0 4px 4px rgba(0,0,0,.35))}
+.dotav{width:22px;height:22px;border-radius:50%;background:var(--lime);border:3px solid #fff;box-shadow:0 0 0 0 rgba(200,241,105,.6);animation:pulse 2.2s infinite;margin-bottom:8px}
+@keyframes pulse{70%{box-shadow:0 0 0 18px rgba(200,241,105,0)}100%{box-shadow:0 0 0 0 rgba(200,241,105,0)}}
+.cone{width:150px;height:150px;pointer-events:none;transition:opacity .4s}
+.cone svg{width:100%;height:100%;display:block}
 .a-hop{animation:hop 1.1s infinite cubic-bezier(.3,0,.4,1)}
 @keyframes hop{0%,100%{transform:translateY(0) scaleY(1)}10%{transform:translateY(0) scale(1.15,.85)}45%{transform:translateY(-14px) scale(.95,1.08)}80%{transform:translateY(0) scale(1.1,.9)}}
 .a-float{animation:float 2.6s infinite ease-in-out}
@@ -134,68 +146,74 @@ select{background:#fff;color:var(--ink);border:1px solid var(--line);border-radi
 @keyframes wobble{0%,100%{transform:rotate(0)}25%{transform:rotate(14deg)}75%{transform:rotate(-14deg)}}
 .a-wiggle{animation:wiggle 2.2s infinite ease-in-out}
 @keyframes wiggle{0%,100%{transform:scale(1) rotate(0)}33%{transform:scale(1.08,.94) rotate(-6deg)}66%{transform:scale(.94,1.08) rotate(6deg)}}
-.beam{position:absolute;bottom:4px;left:50%;width:26px;height:34px;margin-left:-13px;background:linear-gradient(180deg,rgba(255,236,140,.7),rgba(255,236,140,0));clip-path:polygon(35% 0,65% 0,100% 100%,0 100%);animation:beam 1.8s infinite}
+.beam{position:absolute;bottom:4px;left:50%;width:26px;height:34px;margin-left:-13px;background:linear-gradient(180deg,rgba(200,241,105,.55),rgba(200,241,105,0));clip-path:polygon(35% 0,65% 0,100% 100%,0 100%);animation:beam 1.8s infinite}
 @keyframes beam{50%{opacity:.35}}
 .sparks{position:absolute;inset:0;pointer-events:none}
-.sparks i{position:absolute;width:5px;height:5px;border-radius:50%;background:#e9c35a;opacity:0;animation:spark 1.6s infinite}
+.sparks i{position:absolute;width:5px;height:5px;border-radius:50%;background:var(--lime);opacity:0;animation:spark 1.6s infinite}
 .sparks i:nth-child(1){left:8px;top:14px}.sparks i:nth-child(2){right:8px;top:8px;animation-delay:.5s}.sparks i:nth-child(3){right:16px;top:30px;animation-delay:1s}
 @keyframes spark{30%{opacity:1;transform:translateY(-6px) scale(1.3)}60%{opacity:0}}
 
 /* ---- notifications ---- */
-.toast{position:absolute;z-index:9;left:50%;top:calc(128px + var(--top));transform:translateX(-50%);display:flex;gap:12px;align-items:center;background:var(--ink);color:#fff;padding:12px 16px 12px 12px;border-radius:18px;font-weight:500;max-width:92%;box-shadow:0 14px 40px rgba(30,42,58,.3);animation:pop .45s cubic-bezier(.2,1.4,.3,1)}
-.toast .ic{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;font:600 15px var(--display);flex:none;background:var(--accent);color:#fff}
-.toast small{display:block;font-weight:400;color:#c3ccd8}
+.toast{position:absolute;z-index:9;left:50%;top:calc(132px + var(--top));transform:translateX(-50%);display:flex;gap:12px;align-items:center;
+  background:#ecf7ee;color:#0b1d15;padding:12px 16px 12px 12px;border-radius:18px;font-weight:600;max-width:92%;box-shadow:0 14px 40px rgba(0,0,0,.45);animation:pop .45s cubic-bezier(.2,1.4,.3,1)}
+.toast .ic{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;font:800 16px var(--display);flex:none;background:var(--leaf)}
+.toast small{display:block;font-weight:500;color:#3d5a4a}
 @keyframes pop{from{transform:translate(-50%,-14px) scale(.9);opacity:0}}
 
-/* ---- épingles ---- */
-.pin{width:32px;height:32px;border-radius:50% 50% 50% 4px;transform:rotate(-45deg);display:grid;place-items:center;border:2px solid #fff;box-shadow:0 4px 10px rgba(30,42,58,.25);cursor:pointer}
-.pin i{transform:rotate(45deg);font:600 13px var(--display);font-style:normal;color:#fff}
-.pin.unknown{background:#fff;border-color:#c3cdd9} .pin.unknown i{color:var(--accent)}
-.rpin{height:28px;padding:0 9px 0 6px;border-radius:99px;background:#fff;border:2px solid var(--hike);color:var(--hike);display:flex;align-items:center;gap:4px;font:600 11px var(--body);box-shadow:0 4px 10px rgba(30,42,58,.2);cursor:pointer;white-space:nowrap}
-.rpin.run{border-color:var(--run);color:var(--run)}
-.rpin svg{width:16px;height:16px}
-.maplibregl-popup-content{background:var(--panel-solid);color:var(--ink);border-radius:18px;padding:14px 16px;font:13px/1.45 var(--body);max-width:280px;box-shadow:var(--shadow)}
+/* ---- épingles et fiches ---- */
+.pin{width:34px;height:34px;border-radius:50% 50% 50% 4px;transform:rotate(-45deg);display:grid;place-items:center;border:2px solid #fff;box-shadow:0 4px 10px rgba(0,0,0,.4);cursor:pointer}
+.pin i{transform:rotate(45deg);font:800 14px var(--display);font-style:normal;color:#0b1d15}
+.pin.unknown{background:#173a2b;border-color:var(--leaf)} .pin.unknown i{color:var(--lime)}
+.rpin{height:30px;padding:0 9px 0 6px;border-radius:99px;background:#2a1d10;border:2px solid var(--hike);color:var(--hike);display:flex;align-items:center;gap:4px;font:700 11px var(--body);box-shadow:0 4px 10px rgba(0,0,0,.4);cursor:pointer;white-space:nowrap}
+.rpin.run{background:#2a1020;border-color:var(--run);color:var(--run)}
+.rpin svg{width:17px;height:17px}
+.maplibregl-popup-content{background:var(--panel-solid);color:var(--ink);border-radius:16px;border:1px solid var(--line);padding:14px 16px;font:13px/1.45 var(--body);max-width:280px;overflow:hidden}
 .maplibregl-popup-tip{border-top-color:var(--panel-solid)!important;border-bottom-color:var(--panel-solid)!important}
-.maplibregl-popup-close-button{color:var(--muted);font-size:20px;padding:2px 8px}
-.pop h4{margin:0 22px 2px 0;font:600 16px var(--display);display:flex;gap:8px;align-items:center}
-.pop h4 img{width:22px;height:22px;flex:none}
+.maplibregl-popup-close-button{color:#fff;font-size:20px;padding:2px 8px;z-index:2;text-shadow:0 1px 4px rgba(0,0,0,.7)}
+.pop h4{margin:0 22px 2px 0;font:700 16px var(--display);display:flex;gap:8px;align-items:center}
+.pop h4 img{width:22px;height:22px;flex:none;background:#fff;border-radius:4px}
 .pop .meta{color:var(--muted);font-size:12px;margin-bottom:8px}
 .pop ul{margin:6px 0 0;padding:0;list-style:none;display:grid;gap:6px}
-.pop li{display:flex;gap:8px}.pop li::before{content:"";flex:none;width:6px;height:6px;border-radius:50%;background:var(--accent);margin-top:6px}
+.pop li{display:flex;gap:7px}.pop li::before{content:"✦";color:var(--lime);flex:none}
 .pop .kv{display:grid;grid-template-columns:repeat(2,1fr);gap:6px 10px;margin:8px 0}
-.pop .kv div{font-size:11px;color:var(--muted)}.pop .kv b{display:block;font:600 15px var(--display);color:var(--ink)}
+.pop .kv div{font-size:11px;color:var(--muted)}.pop .kv b{display:block;font:700 15px var(--display);color:var(--ink)}
 .pop .src{font-size:11px;color:var(--muted);margin-top:8px}.pop .src a{color:var(--muted)}
 .pop .row{margin:8px 0 0}.pop .btn{padding:7px 11px;font-size:13px}
-.badge{display:inline-block;padding:2px 9px;border-radius:99px;font:600 11px var(--body);color:#fff}
+.photo{margin:-14px -16px 10px;position:relative;height:140px;background:#173a2b;overflow:hidden}
+.photo img{width:100%;height:100%;object-fit:cover;display:block;animation:fadein .5s}
+@keyframes fadein{from{opacity:0}}
+.photo figcaption{position:absolute;left:0;right:0;bottom:0;padding:16px 10px 5px;font-size:10px;color:#e6efe8;background:linear-gradient(180deg,rgba(0,0,0,0),rgba(0,0,0,.65));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.photo figcaption a{color:#e6efe8}
+.photo.loading::after{content:"Recherche d'un point de vue…";position:absolute;inset:0;display:grid;place-items:center;font-size:12px;color:var(--muted)}
+.badge{display:inline-block;padding:2px 9px;border-radius:99px;font:700 11px var(--body);color:#0b1d15}
 .warm{display:flex;justify-content:space-between;align-items:center;margin:6px 0 4px;font-size:12px}
-.maplibregl-ctrl-attrib{background:rgba(255,255,255,.6)!important;color:var(--muted)} .maplibregl-ctrl-attrib a{color:var(--muted)}
-.maplibregl-ctrl-bottom-right{bottom:calc(82px + var(--bot))}
+.maplibregl-ctrl-attrib{background:rgba(12,34,25,.6)!important;color:var(--muted)} .maplibregl-ctrl-attrib a{color:var(--muted)}
+.maplibregl-ctrl-bottom-right{bottom:calc(84px + var(--bot))}
 
-/* ---- ouverture : les nuages s'écartent ---- */
-#splash{position:absolute;inset:0;z-index:30;background:linear-gradient(180deg,#d7dfe8,#eef2f6 60%,#f7f9fb);overflow:hidden;transition:background-color 1.2s}
-#splash .cl{position:absolute;filter:blur(7px);transition:transform 2.4s cubic-bezier(.65,0,.25,1),opacity 2.4s ease;will-change:transform,opacity}
+/* ---- ouverture : une brume qui s'écarte ---- */
+#splash{position:absolute;inset:0;z-index:30;background:radial-gradient(120% 80% at 50% 110%,#1f5a3e,#0b1d15 60%);overflow:hidden;transition:opacity 1.6s ease 1s}
+#splash .cl{position:absolute;filter:blur(10px);opacity:.55;transition:transform 2.4s cubic-bezier(.65,0,.25,1),opacity 2s ease;will-change:transform,opacity}
 #splash .cl.l{animation:driftL 9s ease-in-out infinite}
 #splash .cl.r{animation:driftR 10s ease-in-out infinite}
 @keyframes driftL{50%{translate:-14px 4px}}
 @keyframes driftR{50%{translate:14px -4px}}
 .cl{background:
-  radial-gradient(closest-side at 30% 60%,#fff 0,rgba(255,255,255,.95) 40%,rgba(255,255,255,0) 100%),
-  radial-gradient(closest-side at 62% 45%,#fff 0,rgba(255,255,255,.9) 45%,rgba(255,255,255,0) 100%),
-  radial-gradient(closest-side at 80% 70%,rgba(244,247,250,1) 0,rgba(244,247,250,.85) 40%,rgba(244,247,250,0) 100%),
-  radial-gradient(closest-side at 45% 85%,rgba(214,222,232,.9) 0,rgba(214,222,232,0) 100%)}
+  radial-gradient(closest-side at 30% 60%,rgba(220,240,228,.9) 0,rgba(220,240,228,.6) 40%,rgba(220,240,228,0) 100%),
+  radial-gradient(closest-side at 62% 45%,rgba(236,247,238,.85) 0,rgba(236,247,238,.5) 45%,rgba(236,247,238,0) 100%),
+  radial-gradient(closest-side at 80% 70%,rgba(200,226,210,.8) 0,rgba(200,226,210,0) 100%)}
 .c1{width:120vw;height:46vh;left:-40vw;top:-8vh}
 .c2{width:120vw;height:44vh;right:-45vw;top:6vh}
 .c3{width:110vw;height:42vh;left:-35vw;top:30vh}
 .c4{width:120vw;height:48vh;right:-40vw;top:38vh}
 .c5{width:130vw;height:46vh;left:-45vw;bottom:-10vh}
 .c6{width:120vw;height:44vh;right:-40vw;bottom:-6vh}
-.c7{width:140vw;height:60vh;left:-20vw;top:20vh;opacity:.9}
-#splash h1{position:absolute;left:0;right:0;top:44%;transform:translateY(-50%);margin:0;text-align:center;font:600 56px var(--display);letter-spacing:.04em;color:#2b3a4d;transition:opacity 1s ease,letter-spacing 2.4s ease,transform 2.4s ease}
+.c7{width:140vw;height:60vh;left:-20vw;top:20vh}
+#splash h1{position:absolute;left:0;right:0;top:44%;transform:translateY(-50%);margin:0;text-align:center;font:800 64px/1 var(--display);letter-spacing:-.02em;background:linear-gradient(180deg,#ecf7ee,#7fe3a5);-webkit-background-clip:text;background-clip:text;color:transparent;transition:opacity 1s ease,letter-spacing 2.4s ease,transform 2.4s ease}
 #splash.go .cl.l{transform:translate(-115vw,-4vh) scale(1.25);opacity:0}
 #splash.go .cl.r{transform:translate(115vw,4vh) scale(1.25);opacity:0}
 #splash.go .c7{transform:scale(2.2);opacity:0}
-#splash.go h1{opacity:0;letter-spacing:.3em;transform:translateY(-60%)}
-#splash.go{background:transparent;pointer-events:none}
+#splash.go h1{opacity:0;letter-spacing:.2em;transform:translateY(-60%)}
+#splash.go{opacity:0;pointer-events:none}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}#splash.go{display:none}}
 </style>
 </head>
@@ -204,8 +222,9 @@ select{background:#fff;color:var(--ink);border:1px solid var(--line);border-radi
 
 <div class="hud glass" id="hud">
   <div class="ring" title="Objectif de pas du jour">
-    <svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.5" fill="none" stroke="rgba(30,42,58,.08)" stroke-width="3.5"/>
-      <circle id="ringFill" cx="18" cy="18" r="15.5" fill="none" stroke="#3d6a94" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="97.4" stroke-dashoffset="97.4"/></svg>
+    <svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.5" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="4"/>
+      <circle id="ringFill" cx="18" cy="18" r="15.5" fill="none" stroke="url(#g)" stroke-width="4" stroke-linecap="round" stroke-dasharray="97.4" stroke-dashoffset="97.4"/>
+      <defs><linearGradient id="g"><stop offset="0" stop-color="#5fd08f"/><stop offset="1" stop-color="#c8f169"/></linearGradient></defs></svg>
     <b id="ringPct">0%</b>
   </div>
   <div class="stats">
@@ -220,7 +239,8 @@ select{background:#fff;color:var(--ink);border:1px solid var(--line);border-radi
   <button class="round glass on" id="b3d" title="Vue 3D">3D</button>
   <div class="tilt glass"><input type="range" id="tilt" min="0" max="75" value="60" aria-label="Inclinaison de la carte"></div>
   <span class="tilt-label">Incliner</span>
-  <button class="round glass" id="bNorth" title="Remettre le nord en haut"><svg viewBox="0 0 24 24" id="compass"><path d="M12 2l4 10h-8z" fill="#3d6a94"/><path d="M12 22l-4-10h8z" fill="#aab5c3"/></svg></button>
+  <button class="round glass" id="bNorth" title="Remettre le nord en haut"><svg viewBox="0 0 24 24" id="compass"><path d="M12 2l4 10h-8z" fill="#c8f169"/><path d="M12 22l-4-10h8z" fill="#9dbfaa"/></svg></button>
+  <button class="round glass" id="bLayers" title="Choisir ce qui s'affiche"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg></button>
   <button class="round glass" id="bTrails" title="Randos et courses autour de moi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20l5-9 4 5 3-4 6 8z"/><circle cx="16" cy="5" r="2"/></svg></button>
 </div>
 
@@ -235,6 +255,12 @@ select{background:#fff;color:var(--ink);border:1px solid var(--line);border-radi
 
 <div class="sheet" id="sDay" hidden></div>
 <div class="sheet" id="sJournal" hidden></div>
+<div class="sheet" id="sLayers" hidden>
+  <div class="grab"></div><button class="close" data-close>Fermer</button>
+  <h2>Calques</h2>
+  <div class="sub">Coche ce que tu veux voir sur la carte.</div>
+  <div id="layerList"></div>
+</div>
 <div class="sheet" id="sAvatar" hidden>
   <div class="grab"></div><button class="close" data-close>Fermer</button>
   <h2>Mon explorateur</h2>
@@ -245,12 +271,11 @@ select{background:#fff;color:var(--ink);border:1px solid var(--line);border-radi
 <div class="sheet" id="sMenu" hidden>
   <div class="grab"></div><button class="close" data-close>Fermer</button>
   <h2>Réglages</h2>
-  <div class="sub">&nbsp;</div>
   <div class="opt"><div>Mon explorateur<small id="avName">Luciole</small></div><button class="btn" id="bAvatar">Changer</button></div>
-  <div class="opt" id="optBgRow" hidden><div>Exploration en arrière-plan<small>Les nuages se dissipent même écran éteint (notification permanente)</small></div><input type="checkbox" class="switch" id="optBg" checked></div>
+  <div class="opt" id="optBgRow" hidden><div>Exploration en arrière-plan<small>La brume se dissipe même écran éteint (notification permanente)</small></div><input type="checkbox" class="switch" id="optBg" checked></div>
   <div class="opt"><div>Objectif de pas<small>Le cercle en haut se remplit vers cet objectif</small></div>
     <select id="goal"><option>5000</option><option>8000</option><option selected>10000</option><option>12000</option><option>15000</option></select></div>
-  <div class="opt"><div>Randos et courses<small>Affiche les départs de sentiers autour de toi</small></div><input type="checkbox" class="switch" id="optTrails" checked></div>
+  <div class="opt"><div>Calques<small>Lieux, panoramas, randos, courses…</small></div><button class="btn" id="bLayers2">Choisir</button></div>
   <div class="opt"><div>Bâtiments en 3D<small>Désactive si le téléphone rame</small></div><input type="checkbox" class="switch" id="opt3d" checked></div>
   <div class="opt"><div>Mode test<small>Touche la carte pour te déplacer, sans GPS</small></div><input type="checkbox" class="switch" id="demo"></div>
   <div class="row">
@@ -261,7 +286,7 @@ select{background:#fff;color:var(--ink);border:1px solid var(--line);border-radi
     Effacer toute ta progression ? C'est définitif.
     <div class="row"><button class="btn main" id="bResetYes">Oui, effacer</button><button class="btn" id="bResetNo">Annuler</button></div>
   </div>
-  <p class="sub">Carte © OpenStreetMap, tuiles OpenFreeMap, moteur MapLibre. Lieux et parcours de course : OpenStreetMap. Randonnées : Waymarked Trails. Altitudes : Open-Meteo.</p>
+  <p class="sub">Carte © OpenStreetMap, tuiles OpenFreeMap, moteur MapLibre. Lieux et parcours de course : OpenStreetMap. Randonnées : Waymarked Trails. Altitudes : Open-Meteo. Photos : Wikimedia Commons.</p>
 </div>
 
 <div id="splash" aria-hidden="true">
@@ -294,7 +319,7 @@ if(!window.maplibregl){ document.write('<script src="https://unpkg.com/maplibre-
 "use strict";
 if(!window.maplibregl) showErr("la carte n'a pas pu se charger (connexion Internet ?)");
 /* ================= réglages ================= */
-const CELL = 0.0002;               // case de nuage : 0,0002° ≈ 22,3 m de côté
+const CELL = 0.0002;               // case de brume : 0,0002° ≈ 22,3 m de côté
 const CELL_M = CELL*111320;
 const CELL_M2 = CELL_M*CELL_M;     // ≈ 496 m² par case
 const REVEAL_M = 40;               // rayon dévoilé autour de toi
@@ -305,9 +330,9 @@ const STEP_LEN = 0.75;
 const NATIVE = window.BrumeNative || null;
 const WMT = "https://hiking.waymarkedtrails.org/api/v1";
 const CAT = {
-  hist:{label:"Histoire", color:"#b7874a", pts:30, letter:"H"},
-  land:{label:"Paysage",  color:"#5d8c72", pts:25, letter:"P"},
-  cult:{label:"Culture",  color:"#7479b3", pts:20, letter:"C"},
+  hist:{label:"Histoire", color:"#f0c96a", pts:30, letter:"H"},
+  land:{label:"Paysages et panoramas", color:"#7fe3a5", pts:25, letter:"P"},
+  cult:{label:"Culture",  color:"#8fe6dc", pts:20, letter:"C"},
 };
 const AVATARS = [
   {id:"dot",     name:"Luciole",        e:null, anim:"",         tag:"Sobre, lumineuse, efficace"},
@@ -331,7 +356,9 @@ let routes = load("routes", {});
 let days = load("days", {});
 let stepState = load("stepState", {last:null});
 let lastFetch = load("lastFetch", null), lastRouteFetch = load("lastRouteFetch", null);
-let prefs = Object.assign({goal:10000, b3d:true, avatar:"dot", trails:true, bg:true}, load("prefs", {}));
+let prefs = Object.assign({goal:10000, b3d:true, avatar:"dot", bg:true}, load("prefs", {}));
+prefs.layers = Object.assign({mystery:true, found:true, hist:true, land:true, cult:true, hike:true, run:true}, prefs.layers||{});
+const routesOn = ()=>prefs.layers.hike || prefs.layers.run;
 try{ localStorage.removeItem("brume_trails"); localStorage.removeItem("brume_lastTrailFetch"); }catch(e){}
 let saveTimer = null;
 function saveAll(){ clearTimeout(saveTimer); saveTimer = setTimeout(()=>{
@@ -357,12 +384,12 @@ map.touchPitch.enable();
 map.on("load", ()=>{
   for(const l of map.getStyle().layers){
     try{
-      if(l.type==="background") map.setPaintProperty(l.id,"background-color","#eef0ee");
-      if(l.type==="fill" && /park|wood|grass|landcover|landuse/.test(l.id)) map.setPaintProperty(l.id,"fill-color","#dae5d9");
-      if(l.type==="fill" && /water/.test(l.id)) map.setPaintProperty(l.id,"fill-color","#c9dbe8");
+      if(l.type==="background") map.setPaintProperty(l.id,"background-color","#e4efe3");
+      if(l.type==="fill" && /park|wood|grass|landcover|landuse/.test(l.id)) map.setPaintProperty(l.id,"fill-color","#bfe0c2");
+      if(l.type==="fill" && /water/.test(l.id)) map.setPaintProperty(l.id,"fill-color","#9fd6cf");
       if(l.type==="fill-extrusion"){
-        map.setPaintProperty(l.id,"fill-extrusion-color",["interpolate",["linear"],["to-number",["get","render_height"],10],0,"#f1f3f6",40,"#dfe4ea",120,"#c3ccd7"]);
-        map.setPaintProperty(l.id,"fill-extrusion-opacity",0.95);
+        map.setPaintProperty(l.id,"fill-extrusion-color",["interpolate",["linear"],["to-number",["get","render_height"],10],0,"#dcebdc",40,"#a9d1b2",120,"#6fae86"]);
+        map.setPaintProperty(l.id,"fill-extrusion-opacity",0.92);
       }
     }catch(e){}
   }
@@ -386,12 +413,36 @@ function avatarEl(id){
   const e = document.createElement("span"); e.className = "e "+a.anim; e.textContent = a.e; d.append(e);
   return d;
 }
+/* direction du regard : boussole du téléphone (ou sens de la marche si pas de boussole) */
+let heading = null, hasCompass = false, coneMarker = null;
+function coneEl(){
+  const d = el("div","cone");
+  d.innerHTML = '<svg viewBox="0 0 150 150"><defs><radialGradient id="cg" cx="75" cy="75" r="75" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#c8f169" stop-opacity=".8"/><stop offset=".35" stop-color="#c8f169" stop-opacity=".45"/><stop offset="1" stop-color="#c8f169" stop-opacity="0"/></radialGradient></defs><path d="M75 75 L47 5.5 A75 75 0 0 1 103 5.5 Z" fill="url(#cg)"/></svg>';
+  d.style.zIndex = "1";
+  return d;
+}
+function setHeading(h){
+  heading = ((h % 360) + 360) % 360;
+  if(!me) return;
+  if(!coneMarker) coneMarker = new maplibregl.Marker({element:coneEl(), anchor:"center", rotationAlignment:"map", pitchAlignment:"map"}).setLngLat([me[1],me[0]]).addTo(map);
+  coneMarker.setRotation(heading);
+}
+window.brumeHeading = function(h, fromNative){
+  if(fromNative && !hasCompass) console.log("BRUME_HEADING "+Math.round(h));
+  if(fromNative) hasCompass = true;
+  if(heading == null){ setHeading(h); return; }
+  const d = ((h - heading + 540) % 360) - 180;          // plus court chemin, lissé
+  setHeading(heading + d*0.35);
+};
+addEventListener("deviceorientationabsolute", e=>{ if(e.alpha == null) return; hasCompass = true; if(!NATIVE) window.brumeHeading(360 - e.alpha); });
 function placeAvatar(){
   if(meMarker){ meMarker.remove(); meMarker = null; }
   if(!me) return;
+  if(coneMarker) coneMarker.setLngLat([me[1],me[0]]); else if(heading != null) setHeading(heading);
   const a = AVATARS.find(x=>x.id===prefs.avatar) || AVATARS[0];
   meMarker = new maplibregl.Marker({element:avatarEl(prefs.avatar), anchor:"bottom", pitchAlignment: a.e ? "viewport" : "map", rotationAlignment: a.e ? "viewport" : "map"})
     .setLngLat([me[1],me[0]]).addTo(map);
+  meMarker.getElement().style.zIndex = "3";
 }
 function renderAvatars(){
   const g = document.getElementById("avgrid"); g.replaceChildren();
@@ -409,44 +460,32 @@ function openAvatars(){ renderAvatars(); openSheet("sAvatar"); }
 document.getElementById("bAvGo").onclick = ()=>closeSheets();
 document.getElementById("bAvatar").onclick = openAvatars;
 
-/* ================= nuages =================
+/* ================= brume =================
    Couche dessinée à chaque image de la carte ("render") : elle suit le doigt sans décalage.
-   Une texture de nuages accrochée au sol bouge avec la carte ; chaque case découverte l'efface en douceur.
-   Le tracé de la rando ou de la course choisie est dessiné par-dessus les nuages. */
+   Brume verte translucide (on devine la carte dessous) ; chaque case découverte l'efface en douceur.
+   Le tracé de la rando ou de la course choisie est dessiné par-dessus. */
 const fog = document.createElement("canvas"); fog.id = "fog";
 map.getCanvasContainer().appendChild(fog);
 const ctx = fog.getContext("2d");
 const FOG_DPR = Math.min(devicePixelRatio||1, 1.5);
 const brush = document.createElement("canvas"); brush.width = brush.height = 128;
-{ const b = brush.getContext("2d"), g = b.createRadialGradient(64,64,20,64,64,64); g.addColorStop(0,"rgba(0,0,0,1)"); g.addColorStop(.5,"rgba(0,0,0,.85)"); g.addColorStop(1,"rgba(0,0,0,0)"); b.fillStyle = g; b.fillRect(0,0,128,128); }
-const TEX = 512, tex = document.createElement("canvas"); tex.width = tex.height = TEX;
-{ const t = tex.getContext("2d"); let seed = 7; const rnd = ()=>((seed = (seed*16807) % 2147483647)/2147483647);
-  const puff = (x,y,r,inner,outer)=>{ for(const dx of [-TEX,0,TEX]) for(const dy of [-TEX,0,TEX]){ const g = t.createRadialGradient(x+dx,y+dy,0,x+dx,y+dy,r); g.addColorStop(0,inner); g.addColorStop(1,outer); t.fillStyle = g; t.beginPath(); t.arc(x+dx,y+dy,r,0,Math.PI*2); t.fill(); } };
-  for(let i=0;i<46;i++){ const x = rnd()*TEX, y = rnd()*TEX, r = 40+rnd()*90; puff(x+r*.18, y+r*.22, r, "rgba(150,165,186,.20)", "rgba(150,165,186,0)"); }
-  for(let i=0;i<70;i++){ const x = rnd()*TEX, y = rnd()*TEX, r = 30+rnd()*80; puff(x, y, r, "rgba(255,255,255,.75)", "rgba(255,255,255,0)"); }
-}
-let fogW = 0, fogH = 0, fogGrad = null, fogPat = null, fogDraws = 0, selRoute = null;
+{ const b = brush.getContext("2d"), g = b.createRadialGradient(64,64,14,64,64,64); g.addColorStop(0,"rgba(0,0,0,1)"); g.addColorStop(.45,"rgba(0,0,0,.8)"); g.addColorStop(1,"rgba(0,0,0,0)"); b.fillStyle = g; b.fillRect(0,0,128,128); }
+let fogW = 0, fogH = 0, fogGrad = null, fogDraws = 0, selRoute = null;
 function resizeFog(){
   const c = map.getContainer(); fogW = c.clientWidth; fogH = c.clientHeight;
   fog.width = Math.round(fogW*FOG_DPR); fog.height = Math.round(fogH*FOG_DPR);
   fog.style.width = fogW+"px"; fog.style.height = fogH+"px";
   ctx.setTransform(FOG_DPR,0,0,FOG_DPR,0,0);
   fogGrad = ctx.createLinearGradient(0,0,0,fogH);
-  fogGrad.addColorStop(0,"rgba(220,227,235,.985)"); fogGrad.addColorStop(.5,"rgba(232,237,242,.97)"); fogGrad.addColorStop(1,"rgba(240,243,247,.95)");
-  fogPat = ctx.createPattern(tex,"repeat");
+  fogGrad.addColorStop(0,"rgba(10,30,22,.9)"); fogGrad.addColorStop(.55,"rgba(16,46,33,.82)"); fogGrad.addColorStop(1,"rgba(24,62,44,.74)");
   drawFog();
 }
-const ANCHOR = [startCenter[1], startCenter[0]];
 function drawFog(){
   if(!fogGrad) return;
   fogDraws++;
   ctx.globalCompositeOperation = "source-over";
   ctx.clearRect(0,0,fogW,fogH);
   ctx.fillStyle = fogGrad; ctx.fillRect(0,0,fogW,fogH);
-  // texture de nuages qui suit la carte
-  const a = map.project(ANCHOR), s = Math.max(.5, Math.min(2.2, Math.pow(2, map.getZoom()-16.5)));
-  if(fogPat.setTransform) fogPat.setTransform(new DOMMatrix().translate(a.x % (TEX*s), a.y % (TEX*s)).scale(s));
-  ctx.fillStyle = fogPat; ctx.fillRect(0,0,fogW,fogH);
   // éclaircies
   ctx.globalCompositeOperation = "destination-out";
   const b = map.getBounds(), padLa = (b.getNorth()-b.getSouth())*.15+CELL, padLo = (b.getEast()-b.getWest())*.15+CELL;
@@ -462,15 +501,15 @@ function drawFog(){
     ctx.drawImage(brush, p.x-r, p.y-r, r*2, r*2);
   }
   ctx.globalCompositeOperation = "source-over";
-  // tracé choisi, au-dessus des nuages
+  // tracé choisi, au-dessus de la brume
   if(selRoute){
     const pts = selRoute.geom.map(p=>map.project([p[1],p[0]]));
-    const col = selRoute.kind==="run" ? "#b9476a" : "#b8683b";
+    const col = selRoute.kind==="run" ? "#ff8fb1" : "#ffb36b";
     ctx.lineJoin = ctx.lineCap = "round";
     ctx.beginPath(); pts.forEach((p,i)=> i ? ctx.lineTo(p.x,p.y) : ctx.moveTo(p.x,p.y));
-    ctx.strokeStyle = "rgba(255,255,255,.95)"; ctx.lineWidth = 8; ctx.setLineDash([]); ctx.stroke();
+    ctx.strokeStyle = "rgba(11,29,21,.85)"; ctx.lineWidth = 8; ctx.setLineDash([]); ctx.stroke();
     ctx.strokeStyle = col; ctx.lineWidth = 4; ctx.setLineDash([9,6]); ctx.stroke(); ctx.setLineDash([]);
-    const s0 = pts[0]; ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(s0.x,s0.y,7,0,Math.PI*2); ctx.fill();
+    const s0 = pts[0]; ctx.fillStyle = "#0b1d15"; ctx.beginPath(); ctx.arc(s0.x,s0.y,7,0,Math.PI*2); ctx.fill();
     ctx.fillStyle = col; ctx.beginPath(); ctx.arc(s0.x,s0.y,4.5,0,Math.PI*2); ctx.fill();
   }
 }
@@ -498,7 +537,7 @@ function reveal(lat,lng,t){
 /* ================= lieux mystère (OpenStreetMap via Overpass) ================= */
 const markers = {};
 const KIND = {
-  castle:["un château","Des remparts qui ont vu passer des chevaliers."],
+  castle:["un château","Une demeure de seigneurs, ou ce qu'il en reste."],
   ruins:["des ruines","Il n'en reste que des fragments… mais quels fragments."],
   monument:["un monument","On l'a élevé pour que personne n'oublie."],
   memorial:["un mémorial","Un souvenir gravé pour toujours."],
@@ -506,30 +545,30 @@ const KIND = {
   church:["une église","Une cloche y sonne peut-être encore."],
   chapel:["une chapelle","Un petit refuge de pierre et de silence."],
   wayside_cross:["une croix de chemin","Elle veille sur les passants depuis longtemps."],
-  wayside_shrine:["un oratoire","Une niche discrète où l'on dépose des vœux."],
+  wayside_shrine:["un oratoire","Un petit abri où l'on venait se recueillir."],
   fort:["un fort","Un poste de garde qui surveillait l'horizon."],
   city_gate:["une porte de ville","Autrefois, il fallait passer par là pour entrer."],
-  tower:["une tour","Ça monte haut, et ça voit loin."],
+  tower:["une tour","Elle monte haut et voit loin."],
   manor:["un manoir","Une belle demeure aux airs d'autrefois."],
   viewpoint:["un point de vue","D'ici, le regard porte très loin."],
   artwork:["une œuvre d'art","Quelqu'un a laissé sa marque artistique ici."],
-  statue:["une statue","Quelqu'un t'attend, immobile depuis des années."],
+  statue:["une statue","Une silhouette immobile t'attend."],
   mural:["une fresque","Un mur qui raconte une histoire en couleurs."],
   sculpture:["une sculpture","Une forme qui intrigue les passants."],
   bust:["un buste","Un visage de pierre te regarde passer."],
   museum:["un musée","Des trésors dorment derrière ces murs."],
-  gallery:["une galerie","Des œuvres s'y exposent aux curieux."],
-  attraction:["une attraction","Les curieux s'y pressent, et pour cause."],
+  gallery:["une galerie","Des œuvres y sont exposées aux curieux."],
+  attraction:["une attraction","Une curiosité locale qui vaut le coup d'œil."],
   peak:["un sommet","Le sommet se mérite. Ça grimpe."],
-  waterfall:["une cascade","Tu l'entendras sûrement avant de la voir."],
+  waterfall:["une cascade","Tu l'entendras peut-être avant de la voir."],
   cave_entrance:["une grotte","Une bouche sombre s'ouvre dans la roche."],
   spring:["une source","Ici, l'eau sort tout droit de la terre."],
-  tree:["un arbre remarquable","Un vieux géant feuillu t'attend."],
+  tree:["un arbre remarquable","Un arbre qui mérite le détour."],
   park:["un parc","Un coin de verdure pour souffler un peu."],
   garden:["un jardin","Des allées à parcourir sans se presser."],
-  fountain:["une fontaine","L'eau y chante depuis longtemps."],
-  theatre:["un théâtre","Les applaudissements y résonnent encore."],
-  place_of_worship:["un lieu de culte","Un endroit calme, chargé d'histoire."]
+  fountain:["une fontaine","Une fontaine t'attend, avec ou sans eau."],
+  theatre:["un théâtre","On y a beaucoup applaudi."],
+  place_of_worship:["un lieu de culte","Un lieu de recueillement, souvent chargé d'histoire."]
 };
 function kindKey(t){
   for(const k of [t.artwork_type, t.memorial, t.historic, t.building==="church"?"church":null, t.tourism, t.natural, t.leisure, t.amenity]) if(k && KIND[k]) return k;
@@ -547,23 +586,23 @@ function poiName(t){
 }
 function hintsFor(t){
   const h = [], k = kindKey(t);
-  h.push(k ? KIND[k][1] : "Un endroit que peu de gens remarquent.");
+  h.push(k ? KIND[k][1] : "Un endroit à découvrir par toi-même.");
   const y = parseInt(String(t.start_date||t.year_of_construction||t.construction_date||"").match(/-?\d{3,4}/)?.[0]);
   if(y && y > 0 && y < 2100){
     const age = new Date().getFullYear() - y;
-    h.push(age >= 1000 ? "Plus de mille ans d'histoire sous les pieds." : age >= 200 ? "Il a traversé plus de "+Math.floor(age/100)+" siècles." : age >= 100 ? "Plus de cent ans au compteur." : "Plutôt jeune, mais il a déjà son charme.");
+    h.push(age >= 1000 ? "Plus de mille ans d'histoire sous les pieds." : age >= 200 ? "Plus de "+Math.floor(age/100)+" siècles d'histoire." : age >= 100 ? "Plus de cent ans au compteur." : "Plutôt récent, mais déjà du caractère.");
   }
   if(t.ele && !isNaN(+t.ele)) h.push("Perché à "+Math.round(+t.ele).toLocaleString("fr-FR")+" m d'altitude.");
   if(t.heritage || t["heritage:operator"]) h.push("Classé au patrimoine. Du sérieux.");
-  if(t.wikipedia || t.wikidata) h.push("Les encyclopédies parlent de lui.");
+  if(t.wikipedia || t.wikidata) h.push("Les encyclopédies en parlent.");
   return h.slice(0,4);
 }
 function rarity(t){ return 1 + (t.wikipedia||t.wikidata ? 1 : 0) + (t.heritage ? 1 : 0); }
 function warmth(d){
-  if(d < 100) return ["Tu brûles !","#c0392b"];
-  if(d < 300) return ["Tu chauffes","#d4762c"];
-  if(d < 800) return ["Tiède","#c9a441"];
-  return ["Froid… très froid","#5b84b1"];
+  if(d < 100) return ["Tu brûles !","#ff8a6b"];
+  if(d < 300) return ["Tu chauffes","#ffb36b"];
+  if(d < 800) return ["Tiède","#f0c96a"];
+  return ["Froid… très froid","#8fd3e6"];
 }
 async function overpass(q){
   const urls = ["https://overpass-api.de/api/interpreter","https://overpass.kumi.systems/api/interpreter"];
@@ -599,7 +638,7 @@ async function fetchPois(lat,lng){
     }
     for(const [la,ln,t] of pending) checkPois(la,ln,t);
     pending = [];
-    saveAll(); drawPois(); setStatus(n ? n+" lieux cachés dans les nuages" : "Continue d'explorer !");
+    saveAll(); drawPois(); setStatus(n ? n+" lieux cachés dans la brume" : "Continue d'explorer !");
   }catch(err){ setStatus("Lieux indisponibles pour l'instant, nouvel essai dans 1 min", true); lastFetch = null; poiRetryAt = Date.now()+60000; }
 }
 function pinEl(p){
@@ -626,7 +665,7 @@ function popupContent(p){
   }
   const ul = el("ul");
   const hints = (p.hints||[]).filter(h=>!/lettres|commence par|C'est (un|une|des) /.test(h));
-  for(const h of (hints.length ? hints : ["Un endroit que peu de gens remarquent."])) ul.append(el("li",null,h));
+  for(const h of (hints.length ? hints : ["Un endroit à découvrir par toi-même."])) ul.append(el("li",null,h));
   box.append(ul, el("div","src","Approche-toi à moins de "+DISCOVER_M+" m pour le révéler."));
   return box;
 }
@@ -636,8 +675,10 @@ function showPopup(lngLat, content){
   openPopup = new maplibregl.Popup({offset:24, closeButton:true, maxWidth:"290px"}).setLngLat(lngLat).setDOMContent(content).addTo(map);
   return openPopup;
 }
+function poiVisible(p){ const L = prefs.layers; return !!L[p.cat] && (p.found ? L.found : L.mystery); }
 function drawPois(){
   for(const p of Object.values(pois)){
+    if(!poiVisible(p)){ if(markers[p.id]){ markers[p.id].m.remove(); delete markers[p.id]; } continue; }
     const key = p.found ? "f" : "u";
     if(markers[p.id]?.key === key) continue;
     markers[p.id]?.m.remove();
@@ -679,7 +720,8 @@ function chain(lines){
 function lineLength(l){ let s = 0; for(let i=1;i<l.length;i++) s += dist(l[i-1],l[i]); return s; }
 function simplify(l, max){ const o = l.length <= max ? l : Array.from({length:max}, (_,i)=>l[Math.round(i*(l.length-1)/(max-1))]); return o.map(p=>[+p[0].toFixed(5),+p[1].toFixed(5)]); }
 const SAC = {hiking:0, mountain_hiking:1, demanding_mountain_hiking:2, alpine_hiking:3, demanding_alpine_hiking:4, difficult_alpine_hiking:5};
-const SAC_FR = [["Facile · T1","#5d8c72"],["Moyenne · T2","#6f8f3d"],["Difficile · T3","#c08a2f"],["Alpine · T4","#c0603a"],["Alpine · T5","#a8442f"],["Alpine · T6","#7d2f27"]];
+const SAC_FR = [["Facile · T1","#7fe3a5"],["Montagne · T2","#c8f169"],["Montagne exigeante · T3","#f0c96a"],["Alpine · T4","#ffb36b"],["Alpine exigeante · T5","#ff8a6b"],["Alpine difficile · T6","#ff6b6b"]];
+const EST_FR = [["Facile","#7fe3a5"],["Moyenne","#c8f169"],["Difficile","#f0c96a"],["Très difficile","#ff8a6b"]];
 async function fetchHikes(lat,lng){
   const a = toMerc(lat-0.045, lng-0.065), b = toMerc(lat+0.045, lng+0.065);
   const r = await fetch(`${WMT}/list/by_area?bbox=${Math.round(a[0])},${Math.round(a[1])},${Math.round(b[0])},${Math.round(b[1])}&limit=30`);
@@ -751,7 +793,11 @@ async function routeStats(id){
       const e = (await (await fetch(u)).json()).elevation || [];
       let up = 0, down = 0, ref = e[0];
       for(let i=1;i<e.length;i++){ const d = e[i]-ref; if(Math.abs(d) >= 4){ if(d>0) up += d; else down -= d; ref = e[i]; } }
-      if(e.length){ r.dplus = Math.round(up); r.dminus = Math.round(down); }
+      if(e.length){
+        r.dplus = Math.round(up); r.dminus = Math.round(down);
+        let mi = 0; e.forEach((v,i)=>{ if(v > e[mi]) mi = i; });
+        r.view = [pts[mi][0], pts[mi][1], Math.round(e[mi])];      // point culminant du parcours
+      }
       saveAll();
     }catch(err){}
   }
@@ -766,6 +812,27 @@ async function routeStats(id){
   }
   return r;
 }
+const strip = h=>String(h||"").replace(/<[^>]*>/g,"").replace(/\s+/g," ").trim();
+async function fetchPhoto(r){
+  if(r.photo !== undefined) return r.photo;
+  const pt = r.view || r.geom[Math.floor(r.geom.length/2)];
+  const u = "https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=geosearch&ggscoord="+pt[0].toFixed(5)+"%7C"+pt[1].toFixed(5)+
+            "&ggsradius=2000&ggslimit=40&ggsnamespace=6&prop=imageinfo&iiprop=url%7Csize%7Cmime%7Cextmetadata&iiurlwidth=640";
+  try{
+    const j = await (await fetch(u)).json();
+    const good = /vue|view|panorama|sommet|summit|lac|lake|mont|col |pic |alpes|alps|crête|ridge|vallée|valley|paysage|landscape/i;
+    const bad = /carte|map|plan|logo|panneau|sign|blason|coat of arms|diagram|schéma|\.svg/i;
+    const list = Object.values(j.query?.pages||{}).map(p=>({t:p.title||"", ii:p.imageinfo?.[0]}))
+      .filter(x=>x.ii && /jpeg|png/.test(x.ii.mime||"") && x.ii.width >= 800 && x.ii.width >= x.ii.height*1.2 && !bad.test(x.t))
+      .map(x=>({...x, sc:(good.test(x.t)?3:0) + (x.ii.width >= 2000 ? 1 : 0)}))
+      .sort((a,b)=>b.sc-a.sc);
+    const best = list[0];
+    r.photo = best ? { thumb: best.ii.thumburl || best.ii.url, page: best.ii.descriptionurl,
+      author: strip(best.ii.extmetadata?.Artist?.value) || "auteur inconnu", license: strip(best.ii.extmetadata?.LicenseShortName?.value) } : null;
+  }catch(e){ return null; }
+  saveAll();
+  return r.photo;
+}
 function fmtHours(h){ const m = Math.max(5, Math.round(h*60/5)*5); return m < 60 ? m+" min" : Math.floor(m/60)+" h "+String(m%60).padStart(2,"0"); }
 function share(title, url){
   if(NATIVE && NATIVE.share){ try{ NATIVE.share(title, url); return; }catch(e){} }
@@ -776,6 +843,8 @@ const ICON_SHARE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" s
 const ICON_LINE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19c4 0 3-6 8-6s4-8 8-8"/><circle cx="4" cy="19" r="2"/></svg>';
 function routePopup(r){
   const box = el("div","pop"), h = el("h4");
+  let fig = null;
+  if(r.kind === "hike" && r.photo !== null){ fig = document.createElement("figure"); fig.className = "photo loading"; box.append(fig); }
   if(r.symbol){ const img = document.createElement("img"); img.src = r.symbol; img.alt = ""; img.onerror = ()=>img.remove(); h.append(img); }
   h.append(el("span",null,r.name)); box.append(h);
   const what = r.kind==="hike" ? "Randonnée" : r.type;
@@ -785,15 +854,23 @@ function routePopup(r){
   stat("distance", (r.len/1000).toFixed(1).replace(".",",")+" km");
   const dP = stat("dénivelé +", r.dplus != null ? r.dplus+" m" : "…");
   const du = stat(r.kind==="hike" ? "durée estimée" : "à 6 min/km", r.hours ? fmtHours(r.hours) : "…");
-  const lv = stat("difficulté", "…");
+  const lv = stat(r.kind==="hike" && r.sac == null ? "difficulté estimée" : "difficulté", "…");
   box.append(kv);
   if(r.kind==="run" && (r.surface || r.lit)) box.append(el("div","meta", [r.surface ? "Sol : "+r.surface : null, r.lit ? "éclairé la nuit" : null].filter(Boolean).join(" · ")));
   if(r.kind==="hike" && r.from && r.to) box.append(el("div","meta", r.from+" → "+r.to));
   routeStats(r.id).then(()=>{
     dP.firstChild.textContent = r.dplus != null ? r.dplus+" m" : "–";
     du.firstChild.textContent = r.hours ? fmtHours(r.hours) : "–";
-    const L = r.kind==="hike" ? SAC_FR[r.level ?? 0] : [["Facile","#5d8c72"],["Moyen","#c08a2f"],["Exigeant","#a8442f"]][r.level ?? 0];
+    const L = r.kind==="hike" ? (r.sac != null ? SAC_FR[r.level ?? 0] : EST_FR[r.level ?? 0]) : [["Facile","#7fe3a5"],["Moyen","#f0c96a"],["Exigeant","#ff8a6b"]][r.level ?? 0];
     const b = el("span","badge",L[0]); b.style.background = L[1]; lv.firstChild.replaceChildren(b);
+    if(fig) fetchPhoto(r).then(ph=>{
+      if(!ph || !ph.thumb.startsWith("https://")){ fig.remove(); return; }
+      const img = document.createElement("img"); img.src = ph.thumb; img.alt = "Point de vue près de "+r.name; img.onerror = ()=>fig.remove();
+      const cap = document.createElement("figcaption");
+      cap.append((r.view ? "À moins de 2 km du point culminant ("+r.view[2].toLocaleString("fr-FR")+" m)" : "À moins de 2 km du parcours")+" · ");
+      const a = el("a",null,"Photo : "+ph.author+(ph.license ? " ("+ph.license+")" : "")+", Wikimedia Commons"); a.href = ph.page; a.target = "_blank";
+      cap.append(a); fig.classList.remove("loading"); fig.replaceChildren(img, cap);
+    });
   });
   const row = el("div","row");
   const see = el("button","btn"); see.innerHTML = ICON_LINE; see.append(" Tracé"); see.onclick = ()=>showRouteLine(r, true);
@@ -816,10 +893,9 @@ function openRoute(id){ const r = routes[id]; if(!r) return; selRoute = r; map.t
 const ICON_HIKE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20l5-9 4 5 3-4 6 8z"/></svg>';
 const ICON_RUN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="14" cy="4" r="2"/><path d="M8 21l3-6 3 2v4M6 12l3-4 4 1 3 4 3 1"/></svg>';
 function drawRoutes(){
-  for(const id in routeMarkers){ if(!prefs.trails || !routes[id]){ routeMarkers[id].remove(); delete routeMarkers[id]; } }
-  if(!prefs.trails) return;
+  for(const id in routeMarkers){ if(!routes[id] || !prefs.layers[routes[id].kind]){ routeMarkers[id].remove(); delete routeMarkers[id]; } }
   for(const r of Object.values(routes)){
-    if(routeMarkers[r.id]) continue;
+    if(routeMarkers[r.id] || !prefs.layers[r.kind]) continue;
     const d = el("div","rpin"+(r.kind==="run"?" run":""));
     d.innerHTML = r.kind==="run" ? ICON_RUN : ICON_HIKE;
     d.append(el("span",null,(r.len/1000).toFixed(r.len < 3000 ? 1 : 0).replace(".",",")+" km"));
@@ -843,12 +919,14 @@ function processPoint(lat,lng,t){
   return true;
 }
 function moveTo(lat,lng){
-  const first = !me;
+  const first = !me, prev = me;
   if(!processPoint(lat,lng) && !first) return;
   if(first || !meMarker) placeAvatar(); else meMarker.setLngLat([lng,lat]);
+  if(coneMarker) coneMarker.setLngLat([lng,lat]);
+  if(!hasCompass && prev && dist(prev,[lat,lng]) > 4) window.brumeHeading(bearing(prev,[lat,lng]));
   if(follow) map.easeTo({center:[lng,lat], duration:900});
   if(Date.now() > poiRetryAt && (!lastFetch || dist(lastFetch, me) > POI_RADIUS*0.6)) fetchPois(lat,lng);
-  if(prefs.trails && Date.now() > routeRetryAt && (!lastRouteFetch || dist(lastRouteFetch, me) > ROUTE_RADIUS*0.5)) fetchRoutes(lat,lng);
+  if(routesOn() && Date.now() > routeRetryAt && (!lastRouteFetch || dist(lastRouteFetch, me) > ROUTE_RADIUS*0.5)) fetchRoutes(lat,lng);
   updateHud(); saveAll();
 }
 window.brumeBackground = function(pts){
@@ -1014,8 +1092,36 @@ const goalSel = document.getElementById("goal"); goalSel.value = String(prefs.go
 goalSel.onchange = ()=>{ prefs.goal = +goalSel.value; updateHud(); saveAll(); };
 const opt3d = document.getElementById("opt3d"); opt3d.checked = prefs.b3d;
 opt3d.onchange = ()=>{ prefs.b3d = opt3d.checked; if(map.isStyleLoaded()) apply3d(); saveAll(); };
-const optTrails = document.getElementById("optTrails"); optTrails.checked = prefs.trails;
-optTrails.onchange = ()=>{ prefs.trails = optTrails.checked; if(!prefs.trails){ selRoute = null; map.triggerRepaint(); } drawRoutes(); if(prefs.trails && me) fetchRoutes(me[0],me[1]); saveAll(); };
+const LAYERS = [
+  ["mystery","Lieux mystère","Les épingles « ? » encore à découvrir","?","#173a2b"],
+  ["found","Lieux découverts","Ceux que tu as déjà révélés","✓","#5fd08f"],
+  ["hist","Histoire","Monuments, ruines, églises, châteaux","H","#f0c96a"],
+  ["land","Paysages et panoramas","Points de vue, sommets, cascades, parcs","P","#7fe3a5"],
+  ["cult","Culture","Œuvres d'art, musées, fontaines, théâtres","C","#8fe6dc"],
+  ["hike","Randonnées","Départs de sentiers balisés","ICON_HIKE","#ffb36b"],
+  ["run","Courses","Parcours de course, parcours sportifs, pistes d'athlétisme","ICON_RUN","#ff8fb1"],
+];
+function renderLayers(){
+  const box = document.getElementById("layerList"); box.replaceChildren();
+  for(const [k,label,desc,ic,col] of LAYERS){
+    const row = el("label","layer"), sw = el("span","sw"); sw.style.background = col;
+    if(ic.startsWith("ICON_")) sw.innerHTML = ic==="ICON_HIKE" ? ICON_HIKE : ICON_RUN; else sw.textContent = ic;
+    if(k==="mystery"){ sw.style.color = "var(--lime)"; sw.style.border = "2px solid var(--leaf)"; }
+    const tx = el("span","tx"); tx.append(el("span",null,label), el("small",null,desc));
+    const cb = document.createElement("input"); cb.type = "checkbox"; cb.id = "ly-"+k; cb.checked = !!prefs.layers[k];
+    cb.onchange = ()=>{
+      prefs.layers[k] = cb.checked;
+      if(selRoute && !prefs.layers[selRoute.kind]){ selRoute = null; if(openPopup) openPopup.remove(); }
+      drawPois(); drawRoutes(); map.triggerRepaint();
+      if((k==="hike"||k==="run") && cb.checked && me && Date.now() > routeRetryAt) fetchRoutes(me[0],me[1]);
+      saveAll();
+    };
+    row.append(sw, tx, cb); box.append(row);
+  }
+}
+function openLayers(){ renderLayers(); openSheet("sLayers"); }
+document.getElementById("bLayers").onclick = openLayers;
+document.getElementById("bLayers2").onclick = openLayers;
 if(NATIVE){
   document.getElementById("optBgRow").hidden = false;
   const optBg = document.getElementById("optBg"); optBg.checked = prefs.bg;
@@ -1028,7 +1134,7 @@ document.getElementById("bResetNo").onclick = ()=>{ document.getElementById("res
 document.getElementById("bResetYes").onclick = ()=>{ try{ Object.keys(localStorage).filter(k=>k.startsWith("brume_")).forEach(k=>localStorage.removeItem(k)); }catch(e){} location.reload(); };
 document.getElementById("bExport").onclick = async ()=>{
   try{ await navigator.clipboard.writeText(JSON.stringify({cells:[...cells], pois, days})); toast("✓","Sauvegarde copiée","Colle-la dans une note pour la garder"); }
-  catch(e){ toast("!","Copie impossible","Ce téléphone refuse le presse-papiers", "#b7874a"); }
+  catch(e){ toast("!","Copie impossible","Ce téléphone refuse le presse-papiers", "#f0c96a"); }
 };
 
 /* ================= démarrage ================= */

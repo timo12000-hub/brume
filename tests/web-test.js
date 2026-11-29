@@ -33,6 +33,12 @@ const check = (name, cond, info) => { R.checks.push({ name, ok: !!cond, info });
   check("brouillard dessine (cases revelees)", await p.evaluate(() => cells.size), await p.evaluate(() => cells.size));
   const fogInfo = await p.evaluate(() => { const f = document.getElementById("fog"); const c = f.getContext("2d").getImageData(Math.floor(f.width/2), 40, 1, 1).data; return { w: f.clientWidth, h: f.clientHeight, alphaTop: c[3] }; });
   check("brouillard visible a l'ecran", fogInfo.h > 500 && fogInfo.alphaTop > 150, fogInfo);
+  // direction du regard
+  await p.evaluate(() => window.brumeHeading(90, true)); await p.waitForTimeout(300);
+  const hd = await p.evaluate(() => ({ cone: !!coneMarker, rot: coneMarker ? Math.round(coneMarker.getRotation()) : null }));
+  check("cone de direction du regard (90° = est)", hd.cone && hd.rot === 90, hd);
+  await p.evaluate(() => window.brumeHeading(180, true)); await p.waitForTimeout(200);
+  check("le cone tourne avec la boussole", await p.evaluate(() => Math.round(coneMarker.getRotation())) !== 90);
   check("marqueur = soucoupe", await p.evaluate(() => !!meMarker && meMarker.getElement().textContent.includes("🛸")));
   // fluidite : le brouillard est redessine a chaque image pendant un glissement
   await p.evaluate(() => { window.__renders = 0; map.on("render", () => window.__renders++); window.__fog0 = fogDraws; });
@@ -106,11 +112,30 @@ const check = (name, cond, info) => { R.checks.push({ name, ok: !!cond, info });
   await p.waitForTimeout(4000);
   await shot("05b-sentier");
   await p.evaluate((t) => showRouteLine(routes[t.id], true), tr); await p.waitForTimeout(2500);
-  check("trace dessine au-dessus des nuages", await p.evaluate(() => !!selRoute));
+  check("trace dessine au-dessus de la brume", await p.evaluate(() => !!selRoute));
+  const ph = await p.evaluate(async (t) => { const r = routes[t.id]; const x = await fetchPhoto(r); return x ? { ok: x.thumb.startsWith("https://"), author: x.author, lic: x.license, view: r.view } : null; }, tr);
+  check("photo de point de vue (Wikimedia Commons)", ph && ph.ok, ph);
+  await p.evaluate((t) => { map.jumpTo({ center: [t.start[1], t.start[0]], zoom: 14, pitch: 50 }); openRoute(t.id); }, tr);
+  await p.waitForTimeout(4500);
+  await shot("05d-fiche-photo");
   await shot("05c-trace");
   const ptxt = await p.evaluate(() => document.querySelector(".maplibregl-popup")?.textContent || "");
   check("fiche du sentier affichee", /km/.test(ptxt) && /Waymarked Trails/.test(ptxt) && !/Visorando|google/.test(ptxt), ptxt.slice(0, 200));
   await p.evaluate(() => { openPopup && openPopup.remove(); map.jumpTo({ center: [me[1], me[0]], zoom: 16.5, pitch: 60 }); setFollow(true); });
+
+  // calques
+  await p.tap("#bLayers"); await p.waitForTimeout(500);
+  check("liste des calques (7 cases)", (await p.$$("#layerList .layer")).length === 7);
+  await shot("08b-calques");
+  const pinsBefore = await p.evaluate(() => document.querySelectorAll(".pin").length);
+  await p.tap('label.layer:has(#ly-mystery)'); await p.waitForTimeout(400);
+  const after = await p.evaluate(() => document.querySelectorAll(".pin").length);
+  check("decocher « lieux mystere » cache les ?", after < pinsBefore && await p.evaluate(() => document.querySelectorAll(".pin.unknown").length) === 0, { avant: pinsBefore, apres: after });
+  await p.tap('label.layer:has(#ly-mystery)'); await p.waitForTimeout(400);
+  check("recocher les fait revenir", await p.evaluate(() => document.querySelectorAll(".pin").length) === pinsBefore);
+  await p.tap("#sLayers .close"); await p.waitForTimeout(300);
+  // indices : plus de lettres, enigmes
+  check("indices sans lettres", await p.evaluate(() => !Object.values(pois).some(x => (x.hints||[]).some(h => /lettres|commence par/.test(h)))));
 
   // tiroirs
   for (const [btn, sheet, name] of [["#bDay", "#sDay", "06-journees"], ["#bJournal", "#sJournal", "07-carnet"], ["#bMenu", "#sMenu", "08-reglages"]]) {

@@ -2,7 +2,11 @@ name: Construire l'APK
 
 on:
   push:
+    branches: [main]
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -27,3 +31,13 @@ jobs:
         with:
           name: Brume-apk
           path: app/build/outputs/apk/debug/*.apk
+      - name: Publier l'APK (lien direct)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir pub && cp app/build/outputs/apk/debug/app-debug.apk pub/Brume.apk
+          gh release delete latest -y --cleanup-tag || true
+          gh release create latest pub/Brume.apk --title "Brume - derniere version" --notes "Telecharge Brume.apk sur ton telephone et ouvre-le pour l'installer."
+          cd pub && git init -q && git checkout -q -b apk && git add -A
+          git -c user.name=ci -c user.email=ci@local commit -qm "APK ${GITHUB_SHA::7}"
+          git push -qf https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }} apk

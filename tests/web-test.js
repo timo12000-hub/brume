@@ -37,11 +37,13 @@ const check = (name, cond, info) => { R.checks.push({ name, ok: !!cond, info });
   check("brouillard visible a l'ecran", fogInfo.h > 500 && fogInfo.alphaTop > 150, fogInfo);
   check("marqueur = soucoupe", await p.evaluate(() => !!meMarker && meMarker.getElement().textContent.includes("🛸")));
   // fluidite : le brouillard est redessine a chaque image pendant un glissement
-  const d0 = await p.evaluate(() => fogDraws);
-  await p.evaluate(() => { setFollow(false); map.panBy([180, 120], { duration: 1000 }); });
-  await p.waitForTimeout(1300);
-  const d1 = await p.evaluate(() => fogDraws);
-  check("brouillard suit le glissement (images redessinees)", d1 - d0 >= 20, d1 - d0);
+  await p.evaluate(() => { window.__renders = 0; map.on("render", () => window.__renders++); window.__fog0 = fogDraws; });
+  // glissement au doigt simule
+  await p.mouse.move(206, 450); await p.mouse.down();
+  for (let i = 1; i <= 20; i++) { await p.mouse.move(206 + i * 8, 450 + i * 5); await p.waitForTimeout(30); }
+  await p.mouse.up(); await p.waitForTimeout(800);
+  const sync = await p.evaluate(() => ({ images_carte: window.__renders, images_brouillard: fogDraws - window.__fog0 }));
+  check("brouillard redessine a chaque image de la carte pendant le glissement", sync.images_carte > 3 && sync.images_brouillard >= sync.images_carte, sync);
   const fogPerf = await p.evaluate(() => { const t = performance.now(); for (let i = 0; i < 20; i++) drawFog(); return (performance.now() - t) / 20; });
   check("dessin du brouillard rapide (< 8 ms)", fogPerf < 8, Math.round(fogPerf * 100) / 100 + " ms");
   await p.evaluate(() => { setFollow(true); map.easeTo({ center: [me[1], me[0]], duration: 0 }); });

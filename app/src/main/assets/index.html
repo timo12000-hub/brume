@@ -774,7 +774,7 @@ function stepsOf(d){ return hasSensor || d.steps > 0 ? d.steps : Math.round(d.es
 
 /* ================= HUD ================= */
 function fmtArea(m2){ return Math.round(m2).toLocaleString("fr-FR")+" m²"; }
-function fmtDist(m){ return m >= 1000 ? (m/1000).toFixed(1).replace(".",",")+" km" : Math.round(m)+" m"; }
+function fmtDist(m){ return m >= 10000 ? Math.round(m/1000).toLocaleString("fr-FR")+" km" : m >= 1000 ? (m/1000).toFixed(1).replace(".",",")+" km" : Math.round(m)+" m"; }
 function fmtN(n){ return n.toLocaleString("fr-FR"); }
 function score(){ let s = cells.size; for(const p of Object.values(pois)) if(p.found) s += CAT[p.cat].pts; return s; }
 function level(s){ return Math.floor(Math.sqrt(s/60))+1; }

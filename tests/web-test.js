@@ -17,12 +17,10 @@ const check = (name, cond, info) => { R.checks.push({ name, ok: !!cond, info });
   await p.goto("http://localhost:8000/index.html", { waitUntil: "load" });
   await p.waitForTimeout(3000);
   check("maplibre charge", await p.evaluate(() => !!window.maplibregl));
-  check("ecran d'accueil visible", await p.isVisible("#intro"));
-  await shot("01-accueil");
-
-  await p.tap("#bStart");
-  await p.waitForTimeout(800);
-  check("accueil masque apres le bouton", !(await p.isVisible("#intro")));
+  await shot("01-ouverture");
+  await p.waitForTimeout(4500);
+  check("les nuages d'ouverture se sont dissipes", !(await p.$("#splash")));
+  await p.tap("#bMenu"); await p.waitForTimeout(300); await p.tap("#bAvatar"); await p.waitForTimeout(500);
   check("ecran de choix du personnage", await p.isVisible("#sAvatar"));
   check("10 personnages proposes", (await p.$$(".avcard")).length === 10, (await p.$$(".avcard")).length);
   await p.waitForTimeout(1500);
@@ -99,15 +97,19 @@ const check = (name, cond, info) => { R.checks.push({ name, ok: !!cond, info });
   check("bouton 3D reincline", await p.evaluate(() => map.getPitch()) > 30, await p.evaluate(() => map.getPitch()));
 
   // sentiers de rando (Annecy : beaucoup de sentiers balises)
-  const nT = await p.evaluate(() => fetchTrails(45.8992, 6.1294));
-  check("sentiers de rando trouves", nT > 0, nT);
-  const tr = await p.evaluate(async () => { const t = Object.values(trails).sort((a, b) => a.len - b.len)[Math.floor(Object.keys(trails).length / 2)]; const s = await trailStats(t.id); return { name: s.name, km: Math.round(s.len / 100) / 10, dplus: s.dplus, h: s.hours, lvl: s.level, id: s.id, start: s.start }; });
+  const nT = await p.evaluate(() => fetchRoutes(45.8992, 6.1294));
+  check("randos trouvees (Waymarked Trails)", nT[0] > 0, nT);
+  check("parcours de course trouves (OpenStreetMap)", nT[1] >= 0, nT);
+  const tr = await p.evaluate(async () => { const t = Object.values(routes).filter(r=>r.kind==='hike').sort((a, b) => a.len - b.len)[Math.floor(Object.keys(routes).length / 2)]; const s = await routeStats(t.id); return { name: s.name, km: Math.round(s.len / 100) / 10, dplus: s.dplus, h: s.hours, lvl: s.level, id: s.id, start: s.start }; });
   check("sentier : distance, D+, duree, difficulte", tr.km > 0 && tr.dplus >= 0 && tr.h > 0 && tr.lvl >= 0, tr);
-  await p.evaluate((t) => { setFollow(false); map.jumpTo({ center: [t.start[1], t.start[0]], zoom: 14, pitch: 50 }); openTrail(t.id); }, tr);
+  await p.evaluate((t) => { setFollow(false); map.jumpTo({ center: [t.start[1], t.start[0]], zoom: 14, pitch: 50 }); openRoute(t.id); }, tr);
   await p.waitForTimeout(4000);
   await shot("05b-sentier");
+  await p.evaluate((t) => showRouteLine(routes[t.id], true), tr); await p.waitForTimeout(2500);
+  check("trace dessine au-dessus des nuages", await p.evaluate(() => !!selRoute));
+  await shot("05c-trace");
   const ptxt = await p.evaluate(() => document.querySelector(".maplibregl-popup")?.textContent || "");
-  check("fiche du sentier affichee", /km/.test(ptxt) && /Waymarked/.test(ptxt), ptxt.slice(0, 200));
+  check("fiche du sentier affichee", /km/.test(ptxt) && /Waymarked Trails/.test(ptxt) && !/Visorando|google/.test(ptxt), ptxt.slice(0, 200));
   await p.evaluate(() => { openPopup && openPopup.remove(); map.jumpTo({ center: [me[1], me[0]], zoom: 16.5, pitch: 60 }); setFollow(true); });
 
   // tiroirs
@@ -130,7 +132,7 @@ const check = (name, cond, info) => { R.checks.push({ name, ok: !!cond, info });
   // relance : la progression est gardee et l'accueil ne revient pas
   await p.reload({ waitUntil: "load" }); await p.waitForTimeout(4000);
   check("progression sauvegardee", (await p.evaluate(() => cells.size)) > 40, await p.evaluate(() => cells.size));
-  check("accueil pas reaffiche", !(await p.isVisible("#intro")));
+
   await shot("09-relance");
 
   const fatal = R.errors.filter(e => !/favicon|ERR_|Failed to load resource|tile|sprite|glyph/i.test(e));

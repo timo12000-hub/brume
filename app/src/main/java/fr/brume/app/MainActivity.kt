@@ -44,6 +44,14 @@ class MainActivity : Activity(), SensorEventListener {
             runOnUiThread { if (on) startBackground() else LocationService.stop(this@MainActivity) }
         }
         @JavascriptInterface fun isBackground(): Boolean = LocationService.running
+        @JavascriptInterface fun share(title: String, url: String) {
+            runOnUiThread {
+                val i = Intent(Intent.ACTION_SEND).setType("text/plain")
+                    .putExtra(Intent.EXTRA_SUBJECT, title)
+                    .putExtra(Intent.EXTRA_TEXT, "$title\n$url")
+                startActivity(Intent.createChooser(i, "Partager"))
+            }
+        }
         @JavascriptInterface fun ready() { runOnUiThread { pageReady = true; deliverBackground(); startStepSensor() } }
     }
 

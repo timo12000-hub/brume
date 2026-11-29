@@ -266,12 +266,13 @@ map.on("load", ()=>{
       if(l.type==="fill" && /park|wood|grass|landcover|landuse/.test(l.id)) map.setPaintProperty(l.id,"fill-color","#bfe0c2");
       if(l.type==="fill" && /water/.test(l.id)) map.setPaintProperty(l.id,"fill-color","#9fd6cf");
       if(l.type==="fill-extrusion"){
-        map.setPaintProperty(l.id,"fill-extrusion-color",["interpolate",["linear"],["coalesce",["get","render_height"],10],0,"#dcebdc",40,"#a9d1b2",120,"#6fae86"]);
+        map.setPaintProperty(l.id,"fill-extrusion-color",["interpolate",["linear"],["to-number",["get","render_height"],10],0,"#dcebdc",40,"#a9d1b2",120,"#6fae86"]);
         map.setPaintProperty(l.id,"fill-extrusion-opacity",0.92);
       }
     }catch(e){}
   }
-  apply3d(); resizeFog();
+  try{ apply3d(); }catch(e){}
+  resizeFog();
 });
 function apply3d(){
   for(const l of map.getStyle().layers) if(l.type==="fill-extrusion") map.setLayoutProperty(l.id,"visibility", prefs.b3d ? "visible" : "none");
@@ -424,7 +425,7 @@ function onGps(p){
   moveTo(latitude, longitude);
 }
 var gpsOn = false;
-function startGps(){
+function beginGps(){
   if(gpsOn) return; gpsOn = true;
   if("geolocation" in navigator) navigator.geolocation.watchPosition(onGps, ()=>setStatus("GPS refusé ou indisponible — mode test dans Réglages", true), {enableHighAccuracy:true, maximumAge:3000, timeout:20000});
   else setStatus("Pas de GPS — active le mode test dans Réglages", true);
@@ -563,8 +564,9 @@ document.getElementById("bExport").onclick = async ()=>{
 
 /* ================= démarrage ================= */
 const intro = document.getElementById("intro");
-window.startGps = ()=>{ prefs.seenIntro = true; saveAll(); startGps(); };
-if(prefs.seenIntro) startGps(); else intro.hidden = false;
+window.startGps = ()=>{ prefs.seenIntro = true; saveAll(); beginGps(); };
+if(prefs.seenIntro) beginGps(); else intro.hidden = false;
+resizeFog(); addEventListener("resize", resizeFog);
 drawPois(); updateHud();
 </script>
 </body>

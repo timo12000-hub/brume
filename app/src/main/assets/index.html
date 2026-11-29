@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0b1d15">
 <title>Brume</title>
-<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<link rel="stylesheet" href="lib/maplibre-gl.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Inter:wght@400;500;600&display=swap">
 <style>
 /* Carte 3D plein écran sous un brouillard vert ; HUD vitré en haut, commandes 3D à droite, barre de navigation en bas */
@@ -17,6 +17,7 @@
   --top:env(safe-area-inset-top,0px); --bot:env(safe-area-inset-bottom,0px);
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
 html,body{margin:0;height:100%;background:var(--night);color:var(--ink);font:14px/1.4 var(--body);overflow:hidden}
 #map{position:absolute;inset:0}
 #fog{position:absolute;inset:0;pointer-events:none}
@@ -191,9 +192,28 @@ select{background:var(--panel-solid);color:var(--ink);border:1px solid var(--lin
   <button class="btn main" id="bStart" style="padding:16px;font-size:16px">Commencer l'exploration</button>
 </div>
 
-<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script>
+/* Le bouton d'accueil et l'affichage des erreurs marchent même si la carte plante */
+window.__errs = [];
+function showErr(msg){
+  window.__errs.push(msg);
+  var s = document.getElementById("status"); if(s){ s.textContent = "Erreur : " + msg; s.classList.add("warn"); s.style.whiteSpace = "normal"; }
+}
+window.addEventListener("error", function(e){ showErr((e.message || "script") + (e.lineno ? " (ligne " + e.lineno + ")" : "")); });
+window.addEventListener("unhandledrejection", function(e){ showErr(String(e.reason && e.reason.message || e.reason)); });
+document.getElementById("bStart").addEventListener("click", function(){
+  document.getElementById("intro").hidden = true;
+  try{ var p = JSON.parse(localStorage.getItem("brume_prefs") || "{}"); p.seenIntro = true; localStorage.setItem("brume_prefs", JSON.stringify(p)); }catch(e){}
+  if(window.startGps) window.startGps();
+});
+</script>
+<script src="lib/maplibre-gl.js"></script>
+<script>
+if(!window.maplibregl){ document.write('<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"><\/script>'); }
+</script>
 <script>
 "use strict";
+if(!window.maplibregl) showErr("la carte n'a pas pu se charger (connexion Internet ?)");
 /* ================= réglages ================= */
 const CELL = 0.0002;          // case de brouillard (~22 m)
 const REVEAL_M = 40;          // rayon dévoilé autour de toi
@@ -225,6 +245,7 @@ function today(){ const k = todayKey(); if(!days[k]) days[k] = {steps:0, dist:0,
 
 /* ================= carte 3D ================= */
 const startCenter = cells.size ? cellCenter([...cells][cells.size-1]) : [48.8566, 2.3522];
+if(!document.createElement("canvas").getContext("webgl")) showErr("ce téléphone ne gère pas la 3D (WebGL)");
 const map = new maplibregl.Map({
   container:"map",
   style:"https://tiles.openfreemap.org/styles/liberty",
@@ -402,7 +423,9 @@ function onGps(p){
   setStatus("GPS actif · ±"+Math.round(accuracy)+" m");
   moveTo(latitude, longitude);
 }
+var gpsOn = false;
 function startGps(){
+  if(gpsOn) return; gpsOn = true;
   if("geolocation" in navigator) navigator.geolocation.watchPosition(onGps, ()=>setStatus("GPS refusé ou indisponible — mode test dans Réglages", true), {enableHighAccuracy:true, maximumAge:3000, timeout:20000});
   else setStatus("Pas de GPS — active le mode test dans Réglages", true);
 }
@@ -540,7 +563,7 @@ document.getElementById("bExport").onclick = async ()=>{
 
 /* ================= démarrage ================= */
 const intro = document.getElementById("intro");
-document.getElementById("bStart").onclick = ()=>{ intro.hidden = true; prefs.seenIntro = true; saveAll(); startGps(); };
+window.startGps = ()=>{ prefs.seenIntro = true; saveAll(); startGps(); };
 if(prefs.seenIntro) startGps(); else intro.hidden = false;
 drawPois(); updateHud();
 </script>

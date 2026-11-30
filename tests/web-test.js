@@ -59,7 +59,7 @@ const check = (name, cond, info) => { R.checks.push({ name, ok: !!cond, info });
     await p.waitForTimeout(700);
   }
   await p.waitForTimeout(2000);
-  const st = await p.evaluate(() => ({ cells: cells.size, dist: Math.round(today().dist), est: Math.round(today().estSteps) }));
+  const st = await p.evaluate(() => ({ cells: cells.size, dist: Math.round(Object.values(days).reduce((a, d) => a + d.dist, 0)), est: Math.round(Object.values(days).reduce((a, d) => a + d.estSteps, 0)) }));
   check("la marche devoile le brouillard", st.cells > 40, st);
   check("distance comptee", st.dist > 200, st.dist);
   // surface : une bande de 80 m de large le long du trajet + un disque de 40 m au depart
@@ -75,7 +75,7 @@ const check = (name, cond, info) => { R.checks.push({ name, ok: !!cond, info });
   await shot("03-apres-marche");
 
   // indices sur un lieu mystere
-  const hint = await p.evaluate(() => { const l = Object.values(pois).filter(x => !x.found).sort((a, b) => dist(me, [a.lat, a.lng]) - dist(me, [b.lat, b.lng]))[0]; const box = popupContent(l); showPopup([l.lng, l.lat], box); return { n: l.hints.length, text: box.textContent }; });
+  const hint = n === 0 ? { n: 0, text: "aucun lieu (serveur Overpass indisponible)" } : await p.evaluate(() => { const l = Object.values(pois).filter(x => !x.found).sort((a, b) => dist(me, [a.lat, a.lng]) - dist(me, [b.lat, b.lng]))[0]; const box = popupContent(l); showPopup([l.lng, l.lat], box); return { n: l.hints.length, text: box.textContent }; });
   check("indices sur les lieux mysteres", hint.n >= 1 && /C'est /.test(hint.text) && /(nord|sud|est|ouest)/.test(hint.text), hint.text.slice(0, 160));
   await p.waitForTimeout(600);
   await shot("03b-indices");

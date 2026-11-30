@@ -62,7 +62,7 @@ const check = (name, cond, info) => { R.checks.push({ name, ok: !!cond, info });
   const hosts = new Set();
   p.on("request", rq => { try { hosts.add(new URL(rq.url()).hostname); } catch (e) {} });
   p.on("console", m => { if (/BRUME_PHOTO/.test(m.text())) R.errors.push("photo: " + m.text()); });
-  p.on("pageerror", e => R.errors.push("pageerror: " + e.message));
+  p.on("pageerror", e => R.errors.push("pageerror: " + e.message + " @ " + String(e.stack || "").split("\n").slice(1, 4).join(" | ")));
   p.on("console", m => { if (m.type() === "error") R.errors.push("console: " + m.text()); });
   const shot = n => p.screenshot({ path: `${out}/${n}.png` });
 

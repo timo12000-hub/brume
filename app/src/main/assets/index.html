@@ -1503,7 +1503,7 @@ async function routeStats(id){
     const pts = simplify(r.geom, 100);
     try{
       const u = "https://api.open-meteo.com/v1/elevation?latitude="+pts.map(p=>p[0].toFixed(5)).join(",")+"&longitude="+pts.map(p=>p[1].toFixed(5)).join(",");
-      const e = ((await getJSON(u)).elevation || []).filter(v=>typeof v === "number" && isFinite(v));
+      const e = ((await getJSONRetry(u, 20000)).elevation || []).filter(v=>typeof v === "number" && isFinite(v));
       let up = 0, down = 0, ref = e[0];
       for(let i=1;i<e.length;i++){ const d = e[i]-ref; if(Math.abs(d) >= 4){ if(d>0) up += d; else down -= d; ref = e[i]; } }
       if(e.length){

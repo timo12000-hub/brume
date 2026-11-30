@@ -17,6 +17,45 @@ const check = (name, cond, info) => { R.checks.push({ name, ok: !!cond, info });
   }
   check("fiches officielles autorisees pour l'appli (CORS)", Object.values(cors).every(v => /^200 (\*|https:\/\/appassets)/.test(v)), cors);
   const p = await ctx.newPage();
+  // textes qui debordent de leur case : contenu plus large que la boite (hors defilement voulu), ou qui sort de son parent
+  const overflowScan = (label) => p.evaluate((label) => {
+    const bad = [], seen = new Set();
+    const vis = e => { const r = e.getBoundingClientRect(); const cs = getComputedStyle(e); return r.width > 0 && r.height > 0 && cs.visibility !== "hidden" && cs.display !== "none"; };
+    for (const e of document.querySelectorAll("body *")) {
+      if (!vis(e) || /^(svg|path|circle|canvas|img|i|input|select|option|textarea)$/i.test(e.tagName) || e.closest(".maplibregl-canvas-container,.maplibregl-ctrl,.maplibregl-ctrl-attrib,.avgrid .stage,svg")) continue;
+      if (![...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())) continue;
+      const cs = getComputedStyle(e), txt = e.textContent.trim().slice(0, 60);
+      const scrolls = /(auto|scroll)/.test(cs.overflowX + cs.overflowY);
+      if (!scrolls && e.scrollWidth > e.clientWidth + 2 && cs.textOverflow !== "ellipsis") bad.push({ ou: label, txt, pb: "trop large", w: e.clientWidth, contenu: e.scrollWidth });
+      if (!scrolls && e.scrollHeight > e.clientHeight + 2 && /hidden|clip/.test(cs.overflowY) && !cs.webkitLineClamp?.match(/\d/)) bad.push({ ou: label, txt, pb: "coupe en hauteur", h: e.clientHeight, contenu: e.scrollHeight });
+      const par = e.parentElement; if (par && vis(par)) { const a = e.getBoundingClientRect(), b = par.getBoundingClientRect(), pcs = getComputedStyle(par);
+        if (pcs.position !== "static" || pcs.overflow !== "visible") if (a.right > b.right + 3 || a.left < b.left - 3) if (!/absolute|fixed/.test(cs.position)) bad.push({ ou: label, txt, pb: "sort de sa case", dx: Math.round(Math.max(a.right - b.right, b.left - a.left)) }); }
+      const r = e.getBoundingClientRect(); if (!e.closest(".maplibregl-marker,.maplibregl-popup") && (r.right > innerWidth + 2 || r.left < -2)) bad.push({ ou: label, txt, pb: "hors ecran" });
+    }
+    return bad.filter(x => { const k = x.ou + x.txt + x.pb; if (seen.has(k)) return false; seen.add(k); return true; });
+  }, label);
+  const allBad = [];
+  const scanScreens = async (tag) => {
+    allBad.push(...await overflowScan(tag + " carte"));
+    for (const [btn, sheet] of [["#bDay", "#sDay"], ["#bJournal", "#sJournal"], ["#bMenu", "#sMenu"], ["#bLayers", "#sLayers"]]) {
+      await p.evaluate(() => closeSheets()); await p.tap(btn).catch(() => {}); await p.waitForTimeout(500);
+      allBad.push(...await overflowScan(tag + " " + sheet));
+    }
+    await p.evaluate(() => { closeSheets(); avFor = "avatar"; renderAvatars(); openSheet("sAvatar"); }); await p.waitForTimeout(500);
+    allBad.push(...await overflowScan(tag + " #sAvatar")); await p.evaluate(() => closeSheets());
+    for (const k of ["w", "g", "s"]) {
+      const id = await p.evaluate((k) => (Object.values(routes).find(r => r.id[0] === k) || {}).id, k); if (!id) continue;
+      await p.evaluate((i) => openRoute(i), id); await p.waitForTimeout(2500);
+      allBad.push(...await overflowScan(tag + " fiche rando " + k)); await p.evaluate(() => closeRoute());
+    }
+    for (const kind of ["mystere", "decouvert", "coin"]) {
+      const ok = await p.evaluate((kind) => { const l = Object.values(pois).find(x => kind === "decouvert" ? x.found : kind === "coin" ? x.cat === "love" && !x.found : !x.found && x.cat !== "love"); if (!l) return false; showPopup([l.lng, l.lat], popupContent(l)); return true; }, kind);
+      if (ok) { await p.waitForTimeout(1500); allBad.push(...await overflowScan(tag + " fiche lieu " + kind)); await p.evaluate(() => openPopup && openPopup.remove()); }
+    }
+    await p.evaluate(() => { toast("♥", "Belvédère de la Grande Promenade des Amoureux", "Coin à deux découvert · +25 pts", "#ff9ec4"); }); await p.waitForTimeout(300);
+    allBad.push(...await overflowScan(tag + " alerte"));
+  };
+
   // la machine de test n'a pas de carte graphique : le relief 3D (trop lourd en rendu logiciel) y est désactivé d'avance
   await p.addInitScript(() => { try { if (!localStorage.getItem("brume_prefs")) localStorage.setItem("brume_prefs", JSON.stringify({ slowRelief: true })); } catch (e) {} });
   const hosts = new Set();
@@ -259,6 +298,13 @@ const check = (name, cond, info) => { R.checks.push({ name, ok: !!cond, info });
   await p.mouse.click(206, 330); await p.waitForTimeout(1200);
   check("mode test : toucher la carte deplace", (await p.evaluate(() => cells.size)) > before);
 
+  // tous les textes rentrent dans leurs cases (telephone 412 px, puis petit telephone 360 px)
+  await scanScreens("412px");
+  await p.setViewportSize({ width: 360, height: 740 }); await p.waitForTimeout(800);
+  await scanScreens("360px");
+  await p.setViewportSize({ width: 412, height: 870 }); await p.waitForTimeout(500);
+  check("tous les textes rentrent dans leurs cases", allBad.length === 0, allBad.slice(0, 25));
+  fs.writeFileSync(`${out}/debordements.json`, JSON.stringify(allBad, null, 1));
   // relance : la progression est gardee et l'accueil ne revient pas
   await p.reload({ waitUntil: "load" }); await p.waitForTimeout(4000);
   check("progression sauvegardee", (await p.evaluate(() => cells.size)) > 40, await p.evaluate(() => cells.size));

@@ -200,6 +200,8 @@ select{background:var(--panel-solid);color:var(--ink);border:1px solid var(--lin
 .pop .extract:empty{display:none}
 .badge{display:inline-block;padding:2px 9px;border-radius:99px;font:700 11px var(--body);color:#0b1d15}
 .warm{display:flex;justify-content:space-between;align-items:center;margin:6px 0 4px;font-size:12px}
+.maplibregl-marker{position:absolute!important}          /* les marqueurs restent posés sur la carte */
+.maplibregl-popup{z-index:6}                               /* les fiches passent devant le personnage */
 .maplibregl-ctrl-attrib{background:rgba(12,34,25,.6)!important;color:var(--muted)}
 .maplibregl-ctrl-bottom-right{right:auto;left:0} .maplibregl-ctrl-attrib a{color:var(--muted)}
 .maplibregl-ctrl-bottom-right{bottom:calc(84px + var(--bot))}
@@ -583,7 +585,7 @@ const MODE_ICON = {
 let mode = prefs.travel !== "auto" ? prefs.travel : "walk", pendingMode = null, pendingSince = 0, speedKmh = null;
 const track = [];
 function updateMode(p, t, gpsSpeed){
-  if(track.length && t < track[track.length-1][0]) track.length = 0;   // horodatages non croissants : on repart de zéro
+  if(track.length && t < track[track.length-1][0]){ track.length = 0; pendingMode = null; }   // horodatages non croissants : on repart de zéro
   track.push([t,p]);
   while(track.length > 2 && t - track[0][0] > 45000) track.shift();
   let kmh = null;
@@ -597,7 +599,7 @@ function updateMode(p, t, gpsSpeed){
   if(kmh == null) return;
   const target = kmh < 12 ? "walk" : kmh < 30 ? "bike" : kmh < 130 ? "vehicle" : "train";
   if(target === mode){ pendingMode = null; return; }
-  if(pendingMode !== target){ pendingMode = target; pendingSince = t; return; }
+  if(pendingMode !== target || t < pendingSince){ pendingMode = target; pendingSince = t; return; }
   if(t - pendingSince >= 20000){ pendingMode = null; setMode(target, t); }
 }
 function setMode(m, t){
@@ -773,7 +775,7 @@ async function fetchPoisWiki(lat,lng){
     const k = WIKI_KIND.find(([re])=>re.test(title)), key = k ? k[2] : null;
     pois[id] = {id, lat:g.lat, lng:g.lon, name:title, cat: k ? k[1] : "cult",
       wiki:"https://fr.wikipedia.org/wiki/"+encodeURIComponent(title.replace(/ /g,"_")),
-      hints:[key ? KIND[key][1] : "Un lieu assez connu pour avoir sa page Wikipédia.", "Les encyclopédies en parlent."].filter((h,i,a)=>a.indexOf(h)===i), rare:2, found:null};
+      hints:[key ? KIND[key][1] : "Un lieu qui a son histoire.", "Les encyclopédies en parlent."], rare:2, found:null};
     n++;
   }
   return n;

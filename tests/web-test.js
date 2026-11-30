@@ -142,7 +142,11 @@ const check = (name, cond, info) => { R.checks.push({ name, ok: !!cond, info });
   check("detection vehicule : brume seulement eclaircie", mv.mode === "vehicle" && mv.casesEclaircies > 50, mv);
   check("retour a pied detecte", mv.modeApres === "walk", mv.modeApres);
 
-  // calques
+  // calques (on se place au milieu des lieux mysteres)
+  await p.evaluate(() => { const u = Object.values(pois).filter(x => !x.found); if (u.length) { setFollow(false); map.jumpTo({ center: [u[0].lng, u[0].lat], zoom: 16, pitch: 45 }); } });
+  await p.waitForTimeout(800);
+  check("epingles « ? » posees sur la carte (dans l'ecran)", await p.evaluate(() => { const els = [...document.querySelectorAll(".pin.unknown")]; return els.length > 0 && els.some(e => { const r = e.getBoundingClientRect(); return r.top > 0 && r.top < innerHeight && r.left > 0 && r.left < innerWidth; }); }));
+  await shot("08a-epingles");
   await p.tap("#bLayers"); await p.waitForTimeout(500);
   check("liste des calques (7 cases)", (await p.$$("#layerList .layer")).length === 7);
   await shot("08b-calques");

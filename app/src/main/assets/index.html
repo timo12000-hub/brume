@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0b1d15">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://upload.wikimedia.org https://thumb.wikimedia.org https://hiking.waymarkedtrails.org https://tiles.openfreemap.org https://geotrek-admin.ecrins-parcnational.fr https://admin.rando-alpes-haute-provence.fr https://geotrek-admin.parc-livradois-forez.org https://geotrek-admin.cevennes-parcnational.net; connect-src 'self' https://tiles.openfreemap.org https://overpass-api.de https://overpass.kumi.systems https://overpass.private.coffee https://hiking.waymarkedtrails.org https://api.open-meteo.com https://commons.wikimedia.org https://*.wikipedia.org https://geotrek-admin.ecrins-parcnational.fr https://admin.rando-alpes-haute-provence.fr https://geotrek-admin.parc-livradois-forez.org https://geotrek-admin.cevennes-parcnational.net; worker-src 'self' blob:; child-src blob:; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://upload.wikimedia.org https://thumb.wikimedia.org https://hiking.waymarkedtrails.org https://tiles.openfreemap.org https://geotrek-admin.ecrins-parcnational.fr https://admin.rando-alpes-haute-provence.fr https://geotrek-admin.parc-livradois-forez.org https://geotrek-admin.cevennes-parcnational.net https://adminrando.vanoise.com https://admin-rando.loire-atlantique.fr https://admin-pnrgca.openig.org https://admin-geotrek.forets-parcnational.fr; connect-src 'self' https://tiles.openfreemap.org https://overpass-api.de https://overpass.kumi.systems https://overpass.private.coffee https://hiking.waymarkedtrails.org https://api.open-meteo.com https://commons.wikimedia.org https://*.wikipedia.org https://api3.geo.admin.ch https://geotrek-admin.ecrins-parcnational.fr https://admin.rando-alpes-haute-provence.fr https://geotrek-admin.parc-livradois-forez.org https://geotrek-admin.cevennes-parcnational.net https://adminrando.vanoise.com https://admin-rando.loire-atlantique.fr https://admin-pnrgca.openig.org https://admin-geotrek.forets-parcnational.fr; worker-src 'self' blob:; child-src blob:; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <title>Brume</title>
 <link rel="stylesheet" href="lib/maplibre-gl.css">
@@ -71,7 +71,9 @@ button:focus-visible{outline:2px solid var(--lime);outline-offset:2px}
 .sheet{position:absolute;z-index:8;left:0;right:0;bottom:0;max-height:82%;overflow:auto;background:linear-gradient(180deg,#132f23,#0d2219);border-top:1px solid var(--line);
   border-radius:26px 26px 0 0;padding:10px 18px calc(24px + var(--bot));box-shadow:0 -20px 60px rgba(0,0,0,.5);animation:up .3s cubic-bezier(.2,.8,.2,1)}
 @keyframes up{from{transform:translateY(40px);opacity:0}}
-.grab{width:40px;height:5px;border-radius:9px;background:var(--line);margin:0 auto 14px}
+.grab{width:40px;height:5px;border-radius:9px;background:var(--line);margin:0 auto 14px;position:relative;touch-action:none}
+.grab::before{content:"";position:absolute;inset:-16px -60px}          /* zone tactile large pour glisser vers le bas */
+#rcard .grab{position:absolute;top:7px;left:50%;margin:0 0 0 -20px;z-index:4;background:rgba(255,255,255,.55)}
 .sheet h2{font:800 26px var(--display);margin:0 0 2px;text-wrap:balance}
 .sub{color:var(--muted);font-size:13px;margin-bottom:16px}
 .close{position:absolute;right:14px;top:16px;background:rgba(255,255,255,.06);border:1px solid var(--line);color:var(--ink);border-radius:12px;padding:7px 12px;font:600 13px var(--body);cursor:pointer}
@@ -208,6 +210,8 @@ select{background:var(--panel-solid);color:var(--ink);border:1px solid var(--lin
 .photo.loading::after{content:"Recherche d'un point de vue…";position:absolute;inset:0;display:grid;place-items:center;font-size:12px;color:var(--muted)}
 .pop .extract{margin:2px 0 8px;color:#cfe3d5;font-size:12.5px;line-height:1.5}
 .pop .extract:empty{display:none}
+.pop .extract.short{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.pop .diff{grid-template-columns:auto auto 1fr!important}.pop .diff small{grid-column:auto!important}
 .badge{display:inline-block;padding:2px 9px;border-radius:99px;font:700 11px var(--body);color:#0b1d15}
 .warm{display:flex;justify-content:space-between;align-items:center;margin:6px 0 4px;font-size:12px}
 .maplibregl-marker{position:absolute!important}          /* les marqueurs restent posés sur la carte */
@@ -932,7 +936,11 @@ const GEOTREK = [
   {api:"https://geotrek-admin.ecrins-parcnational.fr", site:"https://destination.ecrins-parcnational.fr", name:"Parc national des Écrins", bb:[5.7,44.4,6.8,45.25]},
   {api:"https://admin.rando-alpes-haute-provence.fr", site:"https://www.rando-alpes-haute-provence.fr", name:"Rando Alpes-de-Haute-Provence", bb:[5.45,43.6,7.05,44.7]},
   {api:"https://geotrek-admin.parc-livradois-forez.org", site:"https://rando.parc-livradois-forez.org", name:"Parc Livradois-Forez", bb:[3.2,44.95,4.15,46.1]},
-  {api:"https://geotrek-admin.cevennes-parcnational.net", site:"https://destination.cevennes-parcnational.fr", name:"Parc national des Cévennes", bb:[2.9,43.4,4.9,45.0]}
+  {api:"https://geotrek-admin.cevennes-parcnational.net", site:"https://destination.cevennes-parcnational.fr", name:"Parc national des Cévennes", bb:[2.9,43.4,4.9,45.0]},
+  {api:"https://adminrando.vanoise.com", site:"https://rando.vanoise.com", name:"Parc national de la Vanoise", bb:[6.4,45.05,7.25,45.65]},
+  {api:"https://admin-rando.loire-atlantique.fr", site:"https://rando.loire-atlantique.fr", name:"Rando Loire-Atlantique", bb:[-2.65,46.8,-0.9,47.85]},
+  {api:"https://admin-pnrgca.openig.org", site:"https://rando.parc-grands-causses.fr", name:"Parc des Grands Causses", bb:[2.3,43.55,3.6,44.45]},
+  {api:"https://admin-geotrek.forets-parcnational.fr", site:"https://rando.forets-parcnational.fr", name:"Parc national de Forêts", bb:[4.4,47.35,5.5,48.25]}
 ];
 const GT_HOSTS = GEOTREK.map(g=>new URL(g.api).hostname), GT_SITES = GEOTREK.map(g=>new URL(g.site).hostname);
 const gtRef = {};
@@ -984,19 +992,49 @@ async function fetchGeotrek(lat,lng,radius){
   }));
   return n;
 }
+/* Suisse : itinéraires officiels « La Suisse à pied » (SuisseMobile, données ouvertes de la Confédération via geo.admin.ch) */
+const CH_BB = [5.95,45.8,10.5,47.82];
+async function fetchSwiss(lat,lng,radius){
+  const dLa = radius/111320, dLo = dLa/Math.cos(lat*Math.PI/180), box = [lng-dLo, lat-dLa, lng+dLo, lat+dLa];
+  if(!(box[0] < CH_BB[2] && box[2] > CH_BB[0] && box[1] < CH_BB[3] && box[3] > CH_BB[1])) return 0;
+  const j = await getJSON("https://api3.geo.admin.ch/rest/services/api/MapServer/identify?geometryType=esriGeometryEnvelope&geometry="+box.map(v=>v.toFixed(4)).join(",")+
+    "&sr=4326&layers=all:ch.astra.wanderland&tolerance=0&returnGeometry=true&geometryFormat=geojson&limit=50&lang=fr", null, 20000);
+  let n = 0;
+  for(const x of j.results||[]){
+    const fid = String(x.id||""), m = fid.match(/^(\d{1,4})\.(\d{2})$/); if(!m) continue;
+    const id = "s"+fid; if(routes[id]) continue;
+    const pr = x.properties || x.attributes || {}, title = clean(pr.chmobil_title || pr.label).slice(0,140); if(!title) continue;
+    const g = x.geometry; if(!g) continue;
+    const parts = (g.type === "MultiLineString" ? g.coordinates : g.type === "LineString" ? [g.coordinates] : []).map(l=>l.filter(p=>isFinite(p[0]) && isFinite(p[1])).map(p=>[p[1],p[0]]));
+    const line = chain(parts); if(line.length < 2) continue;
+    const len = lineLength(line); if(len < 2000 || len > 35000) continue;
+    const t = title.match(/^(.*?)\s*\((.+?)\s+-\s+(.+)\)\s*$/);
+    const rn = +m[1], st = +m[2];
+    routes[id] = {
+      id, kind:"hike", name: t ? (st ? t[2]+" – "+t[3] : t[1]) : title, route: t && st ? t[1] : null,
+      from: t ? t[2] : null, to: t ? t[3] : null, start: line[0], geom: simplify(line, 220), len, loop: dist(line[0], line[line.length-1]) < 500,
+      url: "https://schweizmobil.ch/fr/suisse-a-pied/route-"+rn+(st ? "/etape-"+st : ""), source:"SuisseMobile"
+    };
+    n++;
+  }
+  return n;
+}
 /* Randos OpenStreetMap (Waymarked Trails) : seulement les vrais itinéraires nommés, pas les « Randonnée » ni les tronçons */
 const GENERIC = /^(randonn[ée]es?|rando|sentiers?|boucles?|circuits?|promenades?|balades?|chemins?|itin[ée]raires?|parcours|liaisons?|variantes?|raccourcis?|wanderweg|wanderung|hiking( route| trail)?|trail|walk|pr|gr|gr ?p)( (p[ée]destres?|vtt|local|n°))?[\s\d°.\-–—()#]{0,8}$/i;
 const goodName = (nm, ref)=>{ nm = String(nm||"").trim(); return nm.length >= 4 && !GENERIC.test(nm) && !/^[\d\s.\-–—#n°]+$/i.test(nm) && nm !== ref && !/^(PR|GR|GRP|SL|PL)\s*\d+[a-z]?$/i.test(nm); };
 async function fetchHikes(lat,lng,radius){
-  const [gt, wm] = await Promise.allSettled([fetchGeotrek(lat,lng,radius||ROUTE_RADIUS), fetchWaymarked(lat,lng,radius||ROUTE_RADIUS)]);
-  if(gt.status === "rejected" && wm.status === "rejected") throw wm.reason;
-  return (gt.value||0) + (wm.value||0);
+  const R = radius||ROUTE_RADIUS;
+  const off = await Promise.allSettled([fetchGeotrek(lat,lng,R), fetchSwiss(lat,lng,R)]);      // fiches officielles d'abord (pour éviter les doublons)
+  const wm = await Promise.allSettled([fetchWaymarked(lat,lng,R)]);
+  const all = off.concat(wm);
+  if(all.every(x=>x.status === "rejected")) throw wm[0].reason;
+  return all.reduce((a,x)=>a+(x.value||0), 0);
 }
 async function fetchWaymarked(lat,lng,radius){
   const dLa = radius/111320, dLo = dLa/Math.cos(lat*Math.PI/180);
   const a = toMerc(lat-dLa, lng-dLo), b = toMerc(lat+dLa, lng+dLo);
   const j = await getJSON(`${WMT}/list/by_area?bbox=${Math.round(a[0])},${Math.round(a[1])},${Math.round(b[0])},${Math.round(b[1])}&limit=100`);
-  const list = (j.results||[]).filter(x=>Number.isInteger(x.id) && x.group!=="INT" && x.group!=="NAT" && x.linear !== "yes" && !routes["w"+x.id] && goodName(x.name, x.ref)).slice(0,40);
+  const list = (j.results||[]).filter(x=>Number.isInteger(x.id) && x.group!=="INT" && x.group!=="NAT" && !routes["w"+x.id] && goodName(x.name, x.ref)).slice(0,60);
   let n = 0;
   for(let i=0;i<list.length;i+=6){
     await Promise.all(list.slice(i,i+6).map(async item=>{
@@ -1011,14 +1049,14 @@ async function fetchWaymarked(lat,lng,radius){
         const line = chain(lines); if(line.length < 2) return;
         const t = d.tags||{}, len = d.route?.length || lineLength(line);
         if(len < 3000 || len > 25000) return;                           // une vraie rando à la journée
-        if(!(d.route?.linear === "no" || dist(line[0], line[line.length-1]) < 300)) return;   // hors fiches officielles : les boucles seulement
+        if(dist(line[0], line[line.length-1]) > 500) return;            // hors fiches officielles : les boucles seulement
         const name = String(d.name || item.name).slice(0,120);
         // déjà présente en fiche officielle ? on garde la fiche
-        if(Object.values(routes).some(o=>o.kind==="hike" && o.id[0]==="g" && dist(o.start,line[0]) < 400 && Math.abs(o.len-len) < len*0.2)) return;
+        if(Object.values(routes).some(o=>o.kind==="hike" && (o.id[0]==="g" || o.id[0]==="s") && dist(o.start,line[0]) < 400 && Math.abs(o.len-len) < len*0.2)) return;
         routes["w"+item.id] = {
           id:"w"+item.id, kind:"hike", name, ref: item.ref || t.ref || null, net: {lwn:"locale", rwn:"régionale", nwn:"nationale"}[t.network] || null,
           colour: COLOUR_FR[String(t["osmc:symbol"]||"").split(":")[0].toLowerCase()] || COLOUR_FR[String(t.colour||"").toLowerCase()] || null, osmDesc: t["description:fr"] || t.description ? clean(t["description:fr"] || t.description).slice(0,260) : null,
-          start: line[0], geom: simplify(line, 220), len, loop: d.route?.linear === "no" || dist(line[0], line[line.length-1]) < 300,
+          start: line[0], geom: simplify(line, 220), len, loop: true,
           sac: sac >= 0 ? sac : null, symbol: item.symbol_id ? `${WMT}/symbols/id/${encodeURIComponent(item.symbol_id)}.svg` : null,
           url: `https://hiking.waymarkedtrails.org/#route?id=${item.id}`, source:"Waymarked Trails",
           from: t.from || null, to: t.to || null
@@ -1086,13 +1124,14 @@ async function ensureRoutes(lat,lng,r){
 /* ce que l'écran montre : rayon = demi-largeur de la vue (de 300 m à 3 km) */
 let viewT = 0, zoomHinted = false;
 function scanView(){
-  if(map.getZoom() < 12.5){ if(!zoomHinted){ zoomHinted = true; setStatus("Rapproche-toi pour révéler les secrets de cette zone"); } return; }
-  zoomHinted = false;
+  const z = map.getZoom(); if(z < 10.5) return;
   const c = map.getCenter(), W = map.getContainer().clientWidth, H = map.getContainer().clientHeight;
   const side = map.unproject([0, H/2]), far = map.unproject([W/2, H*0.3]);     // bord de l'écran, et loin devant quand la carte est inclinée
-  const r = Math.min(3000, Math.max(300, Math.max(dist([c.lat,c.lng],[side.lat,side.lng]), dist([c.lat,c.lng],[far.lat,far.lng])) * 1.2));
-  ensurePois(c.lat, c.lng, r);
-  ensureRoutes(c.lat, c.lng, Math.min(8000, Math.max(2500, r*2.5)));
+  const half = Math.max(dist([c.lat,c.lng],[side.lat,side.lng]), dist([c.lat,c.lng],[far.lat,far.lng])) * 1.2;
+  ensureRoutes(c.lat, c.lng, Math.min(15000, Math.max(2500, half)));          // randos : même vue d'assez loin, n'importe où
+  if(z < 12.5){ if(!zoomHinted){ zoomHinted = true; setStatus("Rapproche-toi pour révéler les secrets de cette zone"); } return; }
+  zoomHinted = false;
+  ensurePois(c.lat, c.lng, Math.min(3000, Math.max(300, half)));
 }
 async function routeStats(id){
   const r = routes[id]; if(!r) return null;
@@ -1194,7 +1233,7 @@ async function photoNear(pt, radius){
 }
 function fmtHours(h){ const m = Math.max(5, Math.round(h*60/5)*5); return m < 60 ? m+" min" : Math.floor(m/60)+" h "+String(m%60).padStart(2,"0"); }
 function share(title, url){
-  if(!okUrl(url,["hiking.waymarkedtrails.org","www.openstreetmap.org","www.alltrails.com",...GT_SITES])) return;
+  if(!okUrl(url,["hiking.waymarkedtrails.org","www.openstreetmap.org","www.alltrails.com","schweizmobil.ch",...GT_SITES])) return;
   if(NATIVE && NATIVE.share){ try{ NATIVE.share(title, url); return; }catch(e){} }
   if(navigator.share){ navigator.share({title, url}).catch(()=>{}); return; }
   (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(()=>toast("↗","Lien copié", title), ()=>toast("↗","Partage", url));
@@ -1216,12 +1255,12 @@ async function prefetchPhotos(){
 }
 /* difficulté : une seule échelle en 4 niveaux, expliquée en clair, avec d'où elle vient */
 const LEVELS = [
-  ["Facile","#7fe3a5","Chemin facile, peu de montée : pour tout le monde, enfants compris."],
-  ["Moyenne","#d6e86a","Quelques montées et un sentier parfois caillouteux : bonnes chaussures conseillées."],
-  ["Difficile","#f0b35a","Longue ou raide, sentier de montagne : il faut être en forme."],
-  ["Très difficile","#ff7b6b","Terrain de haute montagne, passages délicats : pour randonneurs expérimentés."]
+  ["Facile","#7fe3a5","pour tous"],
+  ["Moyenne","#d6e86a","bonnes chaussures"],
+  ["Difficile","#f0b35a","être en forme"],
+  ["Très difficile","#ff7b6b","randonneurs aguerris"]
 ];
-const RUN_LEVELS = [["Facile","#7fe3a5","Court et plutôt plat."],["Moyenne","#d6e86a","Distance moyenne ou quelques côtes."],["Difficile","#f0b35a","Long ou vallonné."]];
+const RUN_LEVELS = [["Facile","#7fe3a5","court et plat"],["Moyenne","#d6e86a","quelques côtes"],["Difficile","#f0b35a","long ou vallonné"]];
 function showDiff(box, r){
   let i, why;
   if(r.kind === "run"){ i = r.level ?? 0; why = "estimée d'après la distance et le dénivelé"; }
@@ -1231,21 +1270,20 @@ function showDiff(box, r){
   const L = (r.kind === "run" ? RUN_LEVELS : LEVELS)[i], n = r.kind === "run" ? 3 : 4;
   const g = el("span","gauge"); for(let k=0;k<n;k++){ const t = document.createElement("i"); if(k <= i) t.style.background = L[1]; g.append(t); }
   const name = el("b",null,L[0]); name.style.color = L[1];
-  box.replaceChildren(g, name, el("small",null,L[2]+" Difficulté "+why+"."));
+  const sm = el("small",null,L[2]+(/^estimée/.test(why) ? " · estimée" : "")); sm.title = "Difficulté "+why;
+  box.replaceChildren(g, name, sm);
 }
 /* petite description factuelle, écrite à partir des données du parcours (rien d'inventé) */
+function oneLine(t){ t = String(t||"").trim(); if(!t) return ""; const s1 = (t.match(/^[^.!?]+[.!?]/) || [t])[0].trim(); return s1.length > 150 ? s1.slice(0,149).replace(/\s+\S*$/,"")+"…" : s1; }
 function hikeText(r){
-  const km = (r.len/1000).toFixed(1).replace(".",","), f = [];
-  let a = (r.loop ? "Boucle de " : "Itinéraire de ")+km+" km";
-  if(r.colour) a += ", balisage "+r.colour;
-  if(r.net) a += " (réseau "+r.net+")";
-  if(r.from && r.to && r.from !== r.to) a += ", de "+r.from+" à "+r.to;
-  f.push(a+".");
-  const named = (r.vps||[]).filter(v=>v.name);
-  if(named.length) f.push("Passe par "+named.slice(0,2).map(v=>(v.kind==="vp" ? "le point de vue « " : "le sommet « ")+v.name+" »").join(" et ")+".");
-  else if((r.vps||[]).some(v=>v.kind==="vp")) f.push("Un point de vue jalonne le parcours.");
-  if(r.view && r.view[2] > 0) f.push("Point culminant vers "+(Math.round(r.view[2]/10)*10).toLocaleString("fr-FR")+" m"+(r.dplus ? ", pour "+r.dplus.toLocaleString("fr-FR")+" m de montée." : "."));
-  return f.join(" ");
+  const f = [];
+  if(r.route) f.push("Étape de « "+r.route+" »");
+  if(r.colour) f.push("Balisage "+r.colour);
+  const v = (r.vps||[]).find(v=>v.name);
+  if(v) f.push((v.kind==="vp" ? "point de vue « " : "sommet « ")+v.name+" »");
+  else if((r.vps||[]).some(v=>v.kind==="vp")) f.push("point de vue");
+  if(r.view && r.view[2] > 0) f.push("culmine vers "+(Math.round(r.view[2]/10)*10).toLocaleString("fr-FR")+" m");
+  const t = f.join(" · "); return t ? t[0].toUpperCase()+t.slice(1) : "";
 }
 const ICON_SHARE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 002 2h10a2 2 0 002-2v-6"/></svg>';
 const ICON_LINE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19c4 0 3-6 8-6s4-8 8-8"/><circle cx="4" cy="19" r="2"/></svg>';
@@ -1270,7 +1308,7 @@ function routePopup(r){
   h.append(el("span",null,r.name)); box.append(h);
   const what = r.kind==="hike" ? "Randonnée" : r.type;
   box.append(el("div","meta", what+" · "+(r.loop ? "boucle" : "aller simple")+(me ? " · départ à "+fmtDist(dist(me,r.start))+" "+direction(me,r.start) : "")));
-  const desc = r.kind==="hike" ? el("p","extract", r.desc || r.osmDesc || hikeText(r)) : null;
+  const desc = r.kind==="hike" ? el("p","extract short", oneLine(r.desc || r.osmDesc) || hikeText(r)) : null;
   if(desc) box.append(desc);
   const kv = el("div","kv");
   const stat = (label,val)=>{ const d = el("div",null,label); d.prepend(el("b",null,val)); kv.append(d); return d; };
@@ -1279,10 +1317,9 @@ function routePopup(r){
   const du = stat(r.kind==="hike" ? "durée estimée" : "à 6 min/km", r.hours ? fmtHours(r.hours) : "…");
   box.append(kv);
   const lv = el("div","diff"); box.append(lv);
-  if(r.diff || r.sac != null) showDiff(lv, r); else lv.append(el("small",null,"Difficulté : calcul en cours…"));
+  if(r.diff || r.sac != null) showDiff(lv, r); else lv.append(el("small",null,"difficulté…"));
   if(r.kind==="run" && (r.surface || r.lit)) box.append(el("div","meta", [r.surface ? "Sol : "+r.surface : null, r.lit ? "éclairé la nuit" : null].filter(Boolean).join(" · ")));
-  if(r.kind==="hike" && r.from && r.to && r.from !== r.to) box.append(el("div","meta", r.from+" → "+r.to));
-  const vpsP = r.kind==="hike" && r.id[0]==="w" && !r.desc && !r.osmDesc ? Promise.race([viewpointsOf(r), new Promise(ok=>setTimeout(()=>ok(null), 9000))]).catch(()=>null) : null;
+  const vpsP = r.kind==="hike" && r.id[0]!=="g" && !r.desc && !r.osmDesc ? Promise.race([viewpointsOf(r), new Promise(ok=>setTimeout(()=>ok(null), 9000))]).catch(()=>null) : null;
   routeStats(r.id).then(async ()=>{
     dP.firstChild.textContent = r.dplus != null ? r.dplus+" m" : "–";
     du.firstChild.textContent = r.hours ? fmtHours(r.hours) : "–";
@@ -1291,9 +1328,9 @@ function routePopup(r){
     if(fig && !(r.photo && r.photo.own)) fetchPhoto(r).then(showPhoto);
   });
   const row = el("div","row");
-  const see = el("button","btn"); see.innerHTML = ICON_LINE; see.append(" Tracé"); see.onclick = ()=>showRouteLine(r, true);
+  const fiche = el("a","btn","Fiche ↗"); fiche.href = r.url; fiche.target = "_blank"; fiche.style.textDecoration = "none";
   const sh = el("button","btn"); sh.innerHTML = ICON_SHARE; sh.append(" Partager"); sh.onclick = ()=>share(r.name, r.url);
-  row.append(see, sh); box.append(row);
+  row.append(fiche, sh); box.append(row);
   if(r.kind === "hike"){
     // AllTrails n'a pas d'API publique : on ouvre leur carte cadrée sur le départ (photos et avis y sont)
     const la = r.start[0], ln = r.start[1], d = 0.02;
@@ -1301,8 +1338,7 @@ function routePopup(r){
     at.href = "https://www.alltrails.com/explore?b_tl_lat="+(la+d).toFixed(4)+"&b_tl_lng="+(ln-d*1.4).toFixed(4)+"&b_br_lat="+(la-d).toFixed(4)+"&b_br_lng="+(ln+d*1.4).toFixed(4);
     at.target = "_blank"; row.append(at);
   }
-  const src = el("div","src"), a = el("a",null,r.source+" ↗"); a.href = r.url; a.target = "_blank";
-  src.append("Source : ", a); box.append(src);
+  box.append(el("div","src","Source : "+r.source));
   return box;
 }
 /* la fiche se pose en bas de l'écran et le tracé est cadré dans l'espace libre au-dessus : jamais caché */
@@ -1323,7 +1359,7 @@ function openRoute(id){
   const r = routes[id]; if(!r) return;
   if(openPopup) openPopup.remove();
   const x = el("button","x","×"); x.setAttribute("aria-label","Fermer"); x.onclick = closeRoute;
-  rcard.replaceChildren(x, routePopup(r)); rcard.hidden = false; rcard.scrollTop = 0;
+  rcard.replaceChildren(el("div","grab"), x, routePopup(r)); rcard.hidden = false; rcard.scrollTop = 0;
   showRouteLine(r, true);
 }
 const ICON_HIKE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20l5-9 4 5 3-4 6 8z"/></svg>';
@@ -1365,7 +1401,7 @@ function groupPopup(items){
   for(const r of items.slice().sort((a,b)=>a.len-b.len)){
     const row = el("button","grow");
     const ic = el("span","gic"); ic.innerHTML = r.kind==="run" ? ICON_RUN : ICON_HIKE; ic.style.color = r.kind==="run" ? "var(--run)" : "var(--hike)";
-    const tx = el("span","gtx"); tx.append(el("b",null,r.name), el("small",null,(r.len/1000).toFixed(1).replace(".",",")+" km · "+(r.kind==="run" ? r.type : r.id[0]==="g" ? "fiche officielle" : "Randonnée")));
+    const tx = el("span","gtx"); tx.append(el("b",null,r.name), el("small",null,(r.len/1000).toFixed(1).replace(".",",")+" km · "+(r.kind==="run" ? r.type : r.id[0]==="g" || r.id[0]==="s" ? "itinéraire officiel" : "Randonnée")));
     row.append(ic, tx);
     row.onclick = ()=>openRoute(r.id);
     list.append(row);
@@ -1376,21 +1412,26 @@ function groupPopup(items){
 
 /* ================= déplacements ================= */
 let lastPos = null;
-function processPoint(lat,lng,t,gpsSpeed){
+let lastT = 0;
+function processPoint(lat,lng,t,gpsSpeed,acc){
   if(!isFinite(lat) || !isFinite(lng) || Math.abs(lat) > 85 || Math.abs(lng) > 180) return false;
   const p = [lat,lng];
   updateMode(p, t || Date.now(), gpsSpeed);
   if(lastPos){
     const d = dist(lastPos, p);
-    if(d < 2){ if(mode === "walk" || mode === "bike") checkPois(lat,lng,t); return false; }
-    if(d < 3000){
+    // micro-sauts du GPS : on ne bouge le point de référence que si l'écart dépasse le bruit (≈ précision du GPS)
+    const noise = Math.min(25, Math.max(4, (acc ?? gpsAcc) * 0.8));
+    if(d < noise){ if(mode === "walk" || mode === "bike") checkPois(lat,lng,t); return false; }
+    const now = t || Date.now(), dt = lastT ? (now - lastT)/1000 : 0;
+    const jump = dt > 0 && d/dt > 4.5 && mode === "walk";          // plus de 16 km/h « à pied » : un saut de GPS, pas des pas
+    if(d < 3000 && !jump){
       const day = dayOf(t);
       if(mode === "walk"){ if(d < 300){ day.dist += d; day.estSteps += d/STEP_LEN; } }
       else if(mode === "bike") day.distBike = (day.distBike||0) + d;
       else day.distVeh = (day.distVeh||0) + d;
     }
   }
-  lastPos = p; me = p;
+  lastPos = p; me = p; lastT = t || Date.now();
   reveal(lat,lng,t);
   if(mode === "walk" || mode === "bike") checkPois(lat,lng,t);
   return true;
@@ -1412,7 +1453,7 @@ window.brumeBackground = function(pts){
   for(const q of pts.slice(-20000)){
     if(!Array.isArray(q) || q.length < 4 || !q.every(v=>typeof v === "number" && isFinite(v))) continue;
     const [la,ln,acc,t] = q; if(acc > 60) continue;
-    if(processPoint(la,ln,t)) pending.push([la,ln,t]);
+    if(processPoint(la,ln,t,undefined,acc)) pending.push([la,ln,t]);
   }
   if(pending.length > 3000) pending = pending.slice(-3000);
   const dc = cells.size-c0, dd = Object.values(days).reduce((a,d)=>a+d.dist,0)-d0, df = Object.values(pois).filter(p=>p.found).length-f0;
@@ -1451,7 +1492,14 @@ window.brumeSteps = function(total){
 function stepsOf(d){ return hasSensor || d.steps > 0 ? d.steps : Math.round(d.estSteps); }
 
 /* ================= HUD ================= */
-function fmtArea(m2){ return Math.round(m2).toLocaleString("fr-FR")+" m²"; }
+/* surface lisible à toute échelle : m², puis km² (avec ce qu'il faut de décimales) */
+function fmtArea(m2){
+  m2 = Math.max(0, m2||0);
+  if(m2 < 100000) return Math.round(m2).toLocaleString("fr-FR")+" m²";
+  const k = m2/1e6, d = k < 10 ? 2 : k < 100 ? 1 : 0;
+  if(k < 100000) return k.toLocaleString("fr-FR",{maximumFractionDigits:d, minimumFractionDigits:d})+" km²";
+  return (k/1e6).toLocaleString("fr-FR",{maximumFractionDigits:2})+" M km²";
+}
 function fmtDist(m){ return m >= 10000 ? Math.round(m/1000).toLocaleString("fr-FR")+" km" : m >= 1000 ? (m/1000).toFixed(1).replace(".",",")+" km" : Math.round(m)+" m"; }
 function fmtN(n){ return n.toLocaleString("fr-FR"); }
 function score(){ let s = cells.size - halfCells.size/2; for(const p of Object.values(pois)) if(p.found) s += CAT[p.cat].pts * (p.half ? .5 : 1); return Math.round(s); }
@@ -1494,6 +1542,32 @@ function openSheet(id){
 }
 function closeSheets(){ document.querySelectorAll(".sheet").forEach(s=>s.hidden = true); setFollow(follow); }
 document.addEventListener("click", e=>{ if(e.target.closest("[data-close]")) closeSheets(); });
+/* glisser le petit trait (ou le haut de la fenêtre) vers le bas pour fermer */
+(function(){
+  let pan = null;
+  document.addEventListener("touchstart", e=>{
+    const box = e.target.closest(".sheet, #rcard"); if(!box || e.touches.length !== 1) return;
+    const y = e.touches[0].clientY, top = box.getBoundingClientRect().top;
+    if(!e.target.closest(".grab") && !(y - top < 44 && box.scrollTop <= 0)) return;
+    pan = {box, y0:y, t0:Date.now(), dy:0}; box.style.transition = "none";
+  }, {passive:true});
+  document.addEventListener("touchmove", e=>{
+    if(!pan) return;
+    pan.dy = Math.max(0, e.touches[0].clientY - pan.y0);
+    pan.box.style.transform = "translateY("+pan.dy+"px)"; pan.box.style.opacity = String(1 - Math.min(.5, pan.dy/600));
+    if(pan.dy > 4 && e.cancelable) e.preventDefault();
+  }, {passive:false});
+  const end = ()=>{
+    if(!pan) return; const {box, dy, t0} = pan; pan = null;
+    const close = dy > 90 || (dy > 30 && dy/(Date.now()-t0) > 0.6);
+    box.style.transition = "transform .22s ease, opacity .22s ease";
+    if(close){
+      box.style.transform = "translateY(110%)"; box.style.opacity = "0";
+      setTimeout(()=>{ box.style.transform = box.style.opacity = box.style.transition = ""; if(box.id === "rcard") closeRoute(); else closeSheets(); }, 220);
+    } else { box.style.transform = ""; box.style.opacity = ""; setTimeout(()=>box.style.transition = "", 230); }
+  };
+  document.addEventListener("touchend", end); document.addEventListener("touchcancel", end);
+})();
 function head(s, title, sub){ s.replaceChildren(el("div","grab")); const c = el("button","close","Fermer"); c.dataset.close = ""; s.append(c, el("h2",null,title), el("div","sub",sub)); }
 function dayCard(k, d, isToday){
   const box = el("div", isToday ? "card today" : "card");

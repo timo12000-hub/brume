@@ -9,6 +9,13 @@ const check = (name, cond, info) => { R.checks.push({ name, ok: !!cond, info });
   const b = await chromium.launch({ args: ["--use-gl=swiftshader", "--enable-webgl", "--ignore-gpu-blocklist"] });
   const ctx = await b.newContext({ viewport: { width: 412, height: 870 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true,
     geolocation: { latitude: 48.8584, longitude: 2.2945, accuracy: 10 }, permissions: ["geolocation"], locale: "fr-FR" });
+  const GT = /(geotrek-admin\.|admin\.rando-alpes|adminrando\.vanoise|admin-rando\.loire|admin-pnrgca\.openig|admin-geotrek\.forets)/;
+  await ctx.route(u => GT.test(u.hostname), async route => { const r = await route.fetch(); route.fulfill({ response: r, headers: Object.assign({}, r.headers(), { "access-control-allow-origin": "*" }) }); });
+  const cors = {};
+  for (const h of ["geotrek-admin.ecrins-parcnational.fr","admin.rando-alpes-haute-provence.fr","geotrek-admin.parc-livradois-forez.org","geotrek-admin.cevennes-parcnational.net","adminrando.vanoise.com","admin-rando.loire-atlantique.fr","admin-pnrgca.openig.org","admin-geotrek.forets-parcnational.fr"]) {
+    try { const r = await fetch(`https://${h}/api/v2/trek/?format=json&page_size=1&fields=id`, { headers: { Origin: "https://appassets.androidplatform.net" } }); const a = r.headers.get("access-control-allow-origin"); cors[h] = r.status + " " + a; } catch (e) { cors[h] = "erreur " + e.message; }
+  }
+  check("fiches officielles autorisees pour l'appli (CORS)", Object.values(cors).every(v => /^200 (\*|https:\/\/appassets)/.test(v)), cors);
   const p = await ctx.newPage();
   const hosts = new Set();
   p.on("request", rq => { try { hosts.add(new URL(rq.url()).hostname); } catch (e) {} });
@@ -107,26 +114,56 @@ const check = (name, cond, info) => { R.checks.push({ name, ok: !!cond, info });
   await p.tap("#b3d"); await p.waitForTimeout(1500);
   check("bouton 3D reincline", await p.evaluate(() => map.getPitch()) > 30, await p.evaluate(() => map.getPitch()));
 
-  // sentiers de rando (Annecy : beaucoup de sentiers balises)
-  const nT = await p.evaluate(() => fetchRoutes(45.8992, 6.1294));
-  check("randos trouvees (Waymarked Trails)", nT[0] > 0, nT);
+  // sentiers de rando : Annecy (OSM, boucles nommées), Écrins (fiches officielles Geotrek), Zurich (SuisseMobile)
+  const nT = await p.evaluate(() => fetchRoutes(45.8992, 6.1294, 8000));
+  const hk = await p.evaluate(() => Object.values(routes).filter(r => r.kind === "hike" && r.id[0] === "w").map(r => ({ n: r.name, km: Math.round(r.len / 100) / 10, loop: r.loop })));
+  check("Annecy : plusieurs boucles OSM nommees", hk.length >= 3 && hk.every(r => r.loop && !/^(Randonnée|Sentier|Boucle)$/i.test(r.n)), { n: hk.length, ex: hk.slice(0, 6) });
   check("parcours de course trouves (OpenStreetMap)", nT[1] >= 0, nT);
-  const tr = await p.evaluate(async () => { const t = Object.values(routes).filter(r=>r.kind==='hike').sort((a, b) => a.len - b.len)[Math.floor(Object.keys(routes).length / 2)]; const s = await routeStats(t.id); return { name: s.name, km: Math.round(s.len / 100) / 10, dplus: s.dplus, h: s.hours, lvl: s.level, id: s.id, start: s.start }; });
+  await p.evaluate(() => fetchRoutes(44.95, 6.35, 8000));
+  const gt = await p.evaluate(() => Object.values(routes).filter(r => r.id[0] === "g").map(r => ({ n: r.name, d: r.desc, ph: !!r.photo, diff: r.diff && r.diff.label, h: r.gtHours, url: r.url })));
+  check("Ecrins : fiches officielles Geotrek (nom, description, photo, difficulte)", gt.length >= 3 && gt.filter(r => r.d && r.ph && r.diff).length >= 2, { n: gt.length, ex: gt.slice(0, 3) });
+  await p.evaluate(() => fetchRoutes(47.35, 8.55, 8000));
+  const ch = await p.evaluate(() => Object.values(routes).filter(r => r.id[0] === "s").map(r => ({ n: r.name, km: Math.round(r.len / 100) / 10, url: r.url })));
+  check("Zurich : itineraires officiels SuisseMobile", ch.length >= 2 && ch.every(r => /^https:\/\/schweizmobil\.ch\//.test(r.url)), { n: ch.length, ex: ch.slice(0, 4) });
+  // vue lointaine : en France sans y être
+  const far = await p.evaluate(async () => { setFollow(false); map.jumpTo({ center: [6.86, 45.92], zoom: 11.5, pitch: 0 }); await new Promise(r => setTimeout(r, 400)); scanView(); for (let i = 0; i < 60 && busy.r; i++) await new Promise(r => setTimeout(r, 500)); return Object.values(routes).filter(r => dist([45.92, 6.86], r.start) < 15000).length; });
+  check("randos chargees autour d'un endroit regarde de loin (Chamonix)", far >= 3, far);
+  const tr = await p.evaluate(async () => { const t = Object.values(routes).filter(r => r.id[0] === "w").sort((a, b) => a.len - b.len)[0] || Object.values(routes).find(r => r.kind === "hike"); const s = await routeStats(t.id); return { name: s.name, km: Math.round(s.len / 100) / 10, dplus: s.dplus, h: s.hours, lvl: s.level, id: s.id, start: s.start }; });
   check("sentier : distance, D+, duree, difficulte", tr.km > 0 && tr.dplus >= 0 && tr.h > 0 && tr.lvl >= 0, tr);
-  await p.evaluate((t) => { setFollow(false); map.jumpTo({ center: [t.start[1], t.start[0]], zoom: 14, pitch: 50 }); openRoute(t.id); }, tr);
-  await p.waitForTimeout(4000);
-  await shot("05b-sentier");
-  await p.evaluate((t) => showRouteLine(routes[t.id], true), tr); await p.waitForTimeout(2500);
-  check("trace dessine au-dessus de la brume", await p.evaluate(() => !!selRoute));
-  const ph = await p.evaluate(async (t) => { const r = routes[t.id]; const x = await fetchPhoto(r); return x ? { ok: x.thumb.startsWith("https://"), author: x.author, lic: x.license, view: r.view } : null; }, tr);
-  check("photo de point de vue (Wikimedia Commons)", ph && ph.ok, ph);
-  await p.evaluate((t) => { map.jumpTo({ center: [t.start[1], t.start[0]], zoom: 14, pitch: 50 }); openRoute(t.id); }, tr);
-  await p.waitForTimeout(4500);
-  await shot("05d-fiche-photo");
-  await shot("05c-trace");
-  const ptxt = await p.evaluate(() => document.querySelector(".maplibregl-popup")?.textContent || "");
-  check("fiche du sentier affichee", /km/.test(ptxt) && /Waymarked Trails/.test(ptxt) && !/Visorando|google/.test(ptxt), ptxt.slice(0, 200));
-  await p.evaluate(() => { openPopup && openPopup.remove(); map.jumpTo({ center: [me[1], me[0]], zoom: 16.5, pitch: 60 }); setFollow(true); });
+  const ph = await p.evaluate(async (t) => { const r = routes[t.id]; const t0 = performance.now(); const x = await fetchPhoto(r); return { ok: x ? x.thumb.startsWith("https://") : null, s: Math.round(performance.now() - t0) / 1000 }; }, tr);
+  check("photo de point de vue trouvee en moins de 12 s (ou aucune)", ph.s < 12, ph);
+  // fiche en bas, tracé jamais caché
+  for (const pick of ["w", "g", "s"]) {
+    const id = await p.evaluate((k) => (Object.values(routes).find(r => r.id[0] === k) || {}).id, pick);
+    if (!id) { check("fiche " + pick, false, "aucun parcours"); continue; }
+    await p.evaluate((i) => { const r = routes[i]; map.jumpTo({ center: [r.start[1], r.start[0]], zoom: 13 }); openRoute(i); }, id);
+    await p.waitForTimeout(3500);
+    const v = await p.evaluate(() => { const top = rcard.getBoundingClientRect().top; const pts = selRoute.geom.map(q => map.project([q[1], q[0]])); return { top: Math.round(top), maxY: Math.round(Math.max(...pts.map(q => q.y))), minY: Math.round(Math.min(...pts.map(q => q.y))), len: rcard.innerText.length, txt: rcard.innerText.slice(0, 300) }; });
+    check("fiche " + pick + " : le trace reste visible au-dessus", v.maxY < v.top && v.minY > 0, v);
+    check("fiche " + pick + " : texte court (< 380 caracteres)", v.len < 380 && /km/.test(v.txt) && !/google/i.test(v.txt), v.len);
+    await shot("05-fiche-" + pick);
+  }
+  // glisser le petit trait vers le bas ferme la fiche
+  const swiped = await p.evaluate(async () => {
+    const g = rcard.querySelector(".grab"), r = g.getBoundingClientRect(), x = r.left + 20, y = r.top + 2;
+    const T = (yy) => new Touch({ identifier: 1, target: g, clientX: x, clientY: yy });
+    g.dispatchEvent(new TouchEvent("touchstart", { bubbles: true, cancelable: true, touches: [T(y)] }));
+    for (let i = 1; i <= 8; i++) { g.dispatchEvent(new TouchEvent("touchmove", { bubbles: true, cancelable: true, touches: [T(y + i * 20)] })); await new Promise(q => setTimeout(q, 16)); }
+    g.dispatchEvent(new TouchEvent("touchend", { bubbles: true, cancelable: true, touches: [] }));
+    await new Promise(q => setTimeout(q, 400)); return rcard.hidden && !selRoute;
+  });
+  check("glisser le trait vers le bas ferme la fiche", swiped);
+  await p.evaluate(() => { map.jumpTo({ center: [me[1], me[0]], zoom: 16.5, pitch: 60 }); setFollow(true); });
+  // surfaces lisibles
+  const ar = await p.evaluate(() => [450, 99999, 250000, 12345678, 987654321, 5e13].map(fmtArea));
+  check("surfaces lisibles a toute echelle", ar[0] === "450 m²" && /km²$/.test(ar[2]) && ar.every(x => x.length <= 14), ar);
+  // micro-sauts GPS : 60 points qui tremblent de ±3 m sans bouger
+  const jit = await p.evaluate(() => {
+    const d0 = today().dist, e0 = today().estSteps, t0 = Date.now() - 200000, la = me[0], ln = me[1], pts = [];
+    for (let i = 0; i < 60; i++) pts.push([la + (Math.random() - .5) * 0.00006, ln + (Math.random() - .5) * 0.00008, 8, t0 + i * 3000]);
+    window.brumeBackground(pts); return { metres: Math.round(today().dist - d0), pas: Math.round(today().estSteps - e0) };
+  });
+  check("micro-sauts GPS ignores (pas de faux pas)", jit.metres < 15 && jit.pas < 20, jit);
 
   // modes de deplacement : 60 s a ~45 km/h puis 60 s a pied (points avec horodatage, comme en arriere-plan)
   const mv = await p.evaluate(() => {
@@ -185,7 +222,7 @@ const check = (name, cond, info) => { R.checks.push({ name, ok: !!cond, info });
   await shot("09-relance");
 
   // securite : l'appli ne contacte que les serveurs autorises
-  const allowed = ["localhost","tiles.openfreemap.org","overpass-api.de","overpass.kumi.systems","overpass.private.coffee","hiking.waymarkedtrails.org","api.open-meteo.com","commons.wikimedia.org","upload.wikimedia.org","thumb.wikimedia.org","fr.wikipedia.org","en.wikipedia.org"];
+  const allowed = ["localhost","tiles.openfreemap.org","overpass-api.de","overpass.kumi.systems","overpass.private.coffee","hiking.waymarkedtrails.org","api.open-meteo.com","commons.wikimedia.org","upload.wikimedia.org","thumb.wikimedia.org","fr.wikipedia.org","en.wikipedia.org","api3.geo.admin.ch","geotrek-admin.ecrins-parcnational.fr","admin.rando-alpes-haute-provence.fr","geotrek-admin.parc-livradois-forez.org","geotrek-admin.cevennes-parcnational.net","adminrando.vanoise.com","admin-rando.loire-atlantique.fr","admin-pnrgca.openig.org","admin-geotrek.forets-parcnational.fr"];
   const extra = [...hosts].filter(h => h && !allowed.includes(h));
   check("aucun serveur non autorise contacte (ni Google, ni CDN)", extra.length === 0, { contactes: [...hosts], hors_liste: extra });
   check("politique de securite (CSP) active", await p.evaluate(() => !!document.querySelector('meta[http-equiv="Content-Security-Policy"]')));

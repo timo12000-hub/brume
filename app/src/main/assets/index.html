@@ -1132,7 +1132,7 @@ function scanView(){
   const c = map.getCenter(), W = map.getContainer().clientWidth, H = map.getContainer().clientHeight;
   const side = map.unproject([0, H/2]), far = map.unproject([W/2, H*0.3]);     // bord de l'écran, et loin devant quand la carte est inclinée
   const half = Math.max(dist([c.lat,c.lng],[side.lat,side.lng]), dist([c.lat,c.lng],[far.lat,far.lng])) * 1.2;
-  ensureRoutes(c.lat, c.lng, Math.min(15000, Math.max(2500, half)));          // randos : même vue d'assez loin, n'importe où
+  ensureRoutes(c.lat, c.lng, Math.min(15000, Math.max(6000, half*1.6)));          // randos : même vue d'assez loin, n'importe où
   if(z < 12.5){ if(!zoomHinted){ zoomHinted = true; setStatus("Rapproche-toi pour révéler les secrets de cette zone"); } return; }
   zoomHinted = false;
   ensurePois(c.lat, c.lng, Math.min(3000, Math.max(300, half)));
@@ -1202,17 +1202,21 @@ async function viewpointsOf(r){
 }
 async function fetchPhoto(r){
   if(r.photo !== undefined && r.photoV === PHOTO_V) return r.photo;
+  // le point culminant est cherché tout de suite, en même temps que les points de vue du tracé
+  const top = r.view ? {pt:[r.view[0],r.view[1]], label:"Point culminant du parcours", ele:r.view[2], near:400} : null;
+  const pTop = top ? photoNear(top.pt, top.near) : Promise.resolve(null);
   let vps = [];
-  try{ vps = await Promise.race([viewpointsOf(r), new Promise((_,no)=>setTimeout(()=>no(new Error("lent")), 9000))]); }catch(e){}
+  try{ vps = await Promise.race([viewpointsOf(r), new Promise((_,no)=>setTimeout(()=>no(new Error("lent")), 6000))]); }catch(e){}
   const spots = vps.map(v=>({pt:[v.lat,v.lng], label: v.kind==="vp" ? "Point de vue"+(v.name ? " « "+v.name+" »" : "") : "Sommet"+(v.name ? " « "+v.name+" »" : ""), ele:v.ele, near:300}));
-  if(r.view) spots.push({pt:[r.view[0],r.view[1]], label:"Point culminant du parcours", ele:r.view[2], near:400});
-  // toutes les recherches en même temps ; on garde la première dans l'ordre de préférence
-  for(const k of [1, 2]){
-    const res = await Promise.all(spots.map(sp=>photoNear(sp.pt, sp.near*k)));
-    const i = res.findIndex(x=>x);
-    if(i >= 0){ r.photo = Object.assign(res[i], {spot: spots[i].label, ele: spots[i].ele}); r.photoV = PHOTO_V; saveAll(); return r.photo; }
-    if(res.length && res.every(x=>x === undefined)) return null;    // réseau en panne : on réessaiera plus tard
-  }
+  const res = await Promise.all(spots.map(sp=>photoNear(sp.pt, sp.near)).concat([pTop]));
+  if(top) spots.push(top);
+  const done = (i, ph)=>{ r.photo = Object.assign(ph, {spot: spots[i].label, ele: spots[i].ele}); r.photoV = PHOTO_V; saveAll(); return r.photo; };
+  let i = res.findIndex(x=>x); if(i >= 0) return done(i, res[i]);
+  if(res.length && res.every(x=>x === undefined)) return null;    // réseau en panne : on réessaiera plus tard
+  // rien tout près : on élargit une fois
+  const res2 = await Promise.all(spots.map(sp=>photoNear(sp.pt, sp.near*2)));
+  i = res2.findIndex(x=>x); if(i >= 0) return done(i, res2[i]);
+  if(res2.length && res2.every(x=>x === undefined)) return null;
   r.photo = null; r.photoV = PHOTO_V; saveAll(); return null;
 }
 async function photoNear(pt, radius){

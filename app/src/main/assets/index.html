@@ -133,7 +133,8 @@ select{background:var(--panel-solid);color:var(--ink);border:1px solid var(--lin
 .me .halo{position:absolute;bottom:2px;left:50%;width:34px;height:12px;margin-left:-17px;border-radius:50%;background:rgba(200,241,105,.45);filter:blur(2px);animation:halo 2.2s infinite}
 @keyframes halo{50%{transform:scale(1.5);opacity:.4}}
 .me .e{font-size:40px;line-height:1;position:relative;bottom:6px;filter:drop-shadow(0 4px 4px rgba(0,0,0,.35))}
-.dotav{width:22px;height:22px;border-radius:50%;background:var(--lime);border:3px solid #fff;box-shadow:0 0 0 0 rgba(200,241,105,.6);animation:pulse 2.2s infinite;margin-bottom:8px}
+.dotav{width:22px;height:22px;border-radius:50%;background:var(--lime);border:3px solid #fff;box-shadow:0 0 0 0 rgba(200,241,105,.6);animation:pulse 2.2s infinite}
+.me.dotme{width:22px;height:22px;place-items:center}
 @keyframes pulse{70%{box-shadow:0 0 0 18px rgba(200,241,105,0)}100%{box-shadow:0 0 0 0 rgba(200,241,105,0)}}
 .cone{width:190px;height:190px;pointer-events:none;transition:opacity .4s}
 .cone svg{width:100%;height:100%;display:block}
@@ -178,6 +179,12 @@ select{background:var(--panel-solid);color:var(--ink);border:1px solid var(--lin
 .rpin{height:30px;padding:0 9px 0 6px;border-radius:99px;background:#2a1d10;border:2px solid var(--hike);color:var(--hike);display:flex;align-items:center;gap:4px;font:700 11px var(--body);box-shadow:0 4px 10px rgba(0,0,0,.4);cursor:pointer;white-space:nowrap}
 .rpin.run{background:#2a1020;border-color:var(--run);color:var(--run)}
 .rpin svg{width:17px;height:17px}
+.rpin.group{background:#2a1d10;box-shadow:0 0 0 3px rgba(255,179,107,.25),0 4px 10px rgba(0,0,0,.4)}
+.glist{display:grid;gap:2px;max-height:240px;overflow:auto;margin-top:4px}
+.grow{display:flex;gap:10px;align-items:center;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:8px 0;color:var(--ink);font:inherit;cursor:pointer;width:100%}
+.grow:last-child{border-bottom:0}
+.gic svg{width:18px;height:18px;display:block}
+.gtx{min-width:0}.gtx b{display:block;font:600 13px var(--body)}.gtx small{color:var(--muted);font-size:11.5px}
 .maplibregl-popup-content{background:var(--panel-solid);color:var(--ink);border-radius:16px;border:1px solid var(--line);padding:14px 16px;font:13px/1.45 var(--body);max-width:280px;overflow:hidden}
 .maplibregl-popup-tip{border-top-color:var(--panel-solid)!important;border-bottom-color:var(--panel-solid)!important}
 .maplibregl-popup-close-button{color:#fff;font-size:20px;padding:2px 8px;z-index:2;text-shadow:0 1px 4px rgba(0,0,0,.7)}
@@ -431,7 +438,7 @@ function setFollow(v){ follow = v; document.getElementById("bCenter").classList.
 function avatarEl(id){
   const a = AVATARS.find(x=>x.id===id) || AVATARS[0];
   const d = document.createElement("div"); d.className = "me";
-  if(!a.e){ const dot = document.createElement("div"); dot.className = "dotav"; d.append(dot); return d; }
+  if(!a.e){ d.className = "me dotme"; const dot = document.createElement("div"); dot.className = "dotav"; d.append(dot); return d; }
   const h = document.createElement("div"); h.className = "halo"; d.append(h);
   if(a.extra==="beam"){ const b = document.createElement("div"); b.className = "beam"; d.append(b); }
   if(a.extra==="sparks"){ const s = document.createElement("div"); s.className = "sparks"; s.append(document.createElement("i"), document.createElement("i"), document.createElement("i")); d.append(s); }
@@ -465,7 +472,8 @@ function placeAvatar(){
   if(!me) return;
   if(coneMarker) coneMarker.setLngLat([me[1],me[0]]); else if(heading != null) setHeading(heading);
   const a = AVATARS.find(x=>x.id===prefs.avatar) || AVATARS[0];
-  meMarker = new maplibregl.Marker({element:avatarEl(prefs.avatar), anchor:"bottom", pitchAlignment: a.e ? "viewport" : "map", rotationAlignment: a.e ? "viewport" : "map"})
+  // le point lumineux est centré sur la position ; les personnages ont les pieds (le halo) sur la position, comme le centre du cône
+  meMarker = new maplibregl.Marker({element:avatarEl(prefs.avatar), anchor: a.e ? "bottom" : "center", offset: a.e ? [0, 8] : [0, 0], pitchAlignment: a.e ? "viewport" : "map", rotationAlignment: a.e ? "viewport" : "map"})
     .setLngLat([me[1],me[0]]).addTo(map);
   meMarker.getElement().style.zIndex = "3";
 }
@@ -554,6 +562,7 @@ function drawFog(){
 }
 map.on("render", drawFog);
 map.on("moveend", ()=>{ drawPois(); drawRoutes(); });
+map.on("zoomend", ()=>{ routeGroupsKey = ""; });
 /* sans réseau : message clair, puis reprise automatique au retour de la connexion */
 let netWarned = false;
 map.on("error", e=>{ if(!navigator.onLine && !netWarned){ netWarned = true; setStatus("Pas de connexion : la carte s'affichera dès que le réseau revient", true); } });
@@ -1026,7 +1035,7 @@ async function photoNear(pt, radius, r){
 }
 function fmtHours(h){ const m = Math.max(5, Math.round(h*60/5)*5); return m < 60 ? m+" min" : Math.floor(m/60)+" h "+String(m%60).padStart(2,"0"); }
 function share(title, url){
-  if(!okUrl(url,["hiking.waymarkedtrails.org","www.openstreetmap.org"])) return;
+  if(!okUrl(url,["hiking.waymarkedtrails.org","www.openstreetmap.org","www.alltrails.com"])) return;
   if(NATIVE && NATIVE.share){ try{ NATIVE.share(title, url); return; }catch(e){} }
   if(navigator.share){ navigator.share({title, url}).catch(()=>{}); return; }
   (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(()=>toast("↗","Lien copié", title), ()=>toast("↗","Partage", url));
@@ -1069,6 +1078,13 @@ function routePopup(r){
   const see = el("button","btn"); see.innerHTML = ICON_LINE; see.append(" Tracé"); see.onclick = ()=>showRouteLine(r, true);
   const sh = el("button","btn"); sh.innerHTML = ICON_SHARE; sh.append(" Partager"); sh.onclick = ()=>share(r.name, r.url);
   row.append(see, sh); box.append(row);
+  if(r.kind === "hike"){
+    // AllTrails n'a pas d'API publique : on ouvre leur carte cadrée sur le départ (photos et avis y sont)
+    const la = r.start[0], ln = r.start[1], d = 0.02;
+    const at = el("a","btn","AllTrails ↗"); at.style.padding = "7px 11px"; at.style.textDecoration = "none";
+    at.href = "https://www.alltrails.com/explore?b_tl_lat="+(la+d).toFixed(4)+"&b_tl_lng="+(ln-d*1.4).toFixed(4)+"&b_br_lat="+(la-d).toFixed(4)+"&b_br_lng="+(ln+d*1.4).toFixed(4);
+    at.target = "_blank"; row.append(at);
+  }
   const src = el("div","src"), a = el("a",null,r.source+" ↗"); a.href = r.url; a.target = "_blank";
   src.append("Source : ", a); box.append(src);
   return box;
@@ -1085,17 +1101,50 @@ function showRouteLine(r, fit){
 function openRoute(id){ const r = routes[id]; if(!r) return; selRoute = r; map.triggerRepaint(); return showPopup([r.start[1],r.start[0]], routePopup(r)); }
 const ICON_HIKE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20l5-9 4 5 3-4 6 8z"/></svg>';
 const ICON_RUN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="14" cy="4" r="2"/><path d="M8 21l3-6 3 2v4M6 12l3-4 4 1 3 4 3 1"/></svg>';
+/* Badges de départ : ceux qui se touchent à l'écran sont regroupés en un seul (« 3 randos »), recalculé à chaque arrêt de la carte */
+let routeGroupsKey = "";
 function drawRoutes(){
-  for(const id in routeMarkers){ if(!routes[id] || !prefs.layers[routes[id].kind]){ routeMarkers[id].remove(); delete routeMarkers[id]; } }
-  for(const id in routeMarkers){ const r = routes[id]; if(r && !inBounds(r.start[0],r.start[1])){ routeMarkers[id].remove(); delete routeMarkers[id]; } }
-  for(const r of Object.values(routes)){
-    if(routeMarkers[r.id] || !prefs.layers[r.kind] || !inBounds(r.start[0],r.start[1])) continue;
-    const d = el("div","rpin"+(r.kind==="run"?" run":""));
-    d.innerHTML = r.kind==="run" ? ICON_RUN : ICON_HIKE;
-    d.append(el("span",null,(r.len/1000).toFixed(r.len < 3000 ? 1 : 0).replace(".",",")+" km"));
-    d.addEventListener("click", ev=>{ ev.stopPropagation(); openRoute(r.id); });
-    routeMarkers[r.id] = new maplibregl.Marker({element:d, anchor:"bottom"}).setLngLat([r.start[1],r.start[0]]).addTo(map);
+  const vis = Object.values(routes).filter(r=>prefs.layers[r.kind] && inBounds(r.start[0],r.start[1]));
+  const groups = [];
+  for(const r of vis){
+    const pt = map.project([r.start[1],r.start[0]]);
+    const g = groups.find(g=>Math.hypot(g.x-pt.x, g.y-pt.y) < 54);
+    if(g) g.items.push(r); else groups.push({x:pt.x, y:pt.y, items:[r]});
   }
+  const key = groups.map(g=>g.items.map(r=>r.id).join("+")).join("|");
+  if(key === routeGroupsKey) return;               // rien n'a changé
+  routeGroupsKey = key;
+  for(const id in routeMarkers){ routeMarkers[id].remove(); delete routeMarkers[id]; }
+  groups.forEach((g,gi)=>{
+    const first = g.items[0], kinds = new Set(g.items.map(r=>r.kind));
+    const d = el("div","rpin"+(kinds.size===1 && first.kind==="run" ? " run" : "")+(g.items.length > 1 ? " group" : ""));
+    d.innerHTML = kinds.size===1 && first.kind==="run" ? ICON_RUN : ICON_HIKE;
+    if(g.items.length === 1){
+      d.append(el("span",null,(first.len/1000).toFixed(first.len < 3000 ? 1 : 0).replace(".",",")+" km"));
+      d.addEventListener("click", ev=>{ ev.stopPropagation(); openRoute(first.id); });
+    } else {
+      const label = kinds.size > 1 ? g.items.length+" parcours" : g.items.length+(first.kind==="run" ? " courses" : " randos");
+      d.append(el("span",null,label));
+      d.addEventListener("click", ev=>{ ev.stopPropagation(); showPopup([first.start[1],first.start[0]], groupPopup(g.items)); });
+    }
+    const ll = g.items.length > 1 ? map.unproject([g.x, g.y]) : {lng:first.start[1], lat:first.start[0]};
+    routeMarkers["g"+gi] = new maplibregl.Marker({element:d, anchor:"bottom"}).setLngLat([ll.lng, ll.lat]).addTo(map);
+  });
+}
+function groupPopup(items){
+  const box = el("div","pop");
+  box.append(el("h4",null,items.length+" départs ici"), el("div","meta","Touche un parcours pour voir sa fiche."));
+  const list = el("div","glist");
+  for(const r of items.slice().sort((a,b)=>a.len-b.len)){
+    const row = el("button","grow");
+    const ic = el("span","gic"); ic.innerHTML = r.kind==="run" ? ICON_RUN : ICON_HIKE; ic.style.color = r.kind==="run" ? "var(--run)" : "var(--hike)";
+    const tx = el("span","gtx"); tx.append(el("b",null,r.name), el("small",null,(r.len/1000).toFixed(1).replace(".",",")+" km · "+(r.kind==="run" ? r.type : "Randonnée")));
+    row.append(ic, tx);
+    row.onclick = ()=>openRoute(r.id);
+    list.append(row);
+  }
+  box.append(list);
+  return box;
 }
 
 /* ================= déplacements ================= */

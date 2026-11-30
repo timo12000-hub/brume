@@ -546,6 +546,16 @@ function drawFog(){
 }
 map.on("render", drawFog);
 map.on("moveend", ()=>{ drawPois(); drawRoutes(); });
+/* sans réseau : message clair, puis reprise automatique au retour de la connexion */
+let netWarned = false;
+map.on("error", e=>{ if(!navigator.onLine && !netWarned){ netWarned = true; setStatus("Pas de connexion : la carte s'affichera dès que le réseau revient", true); } });
+addEventListener("offline", ()=>setStatus("Hors connexion : la brume continue de se dissiper, les lieux reviendront avec le réseau", true));
+addEventListener("online", ()=>{
+  netWarned = false; setStatus("Connexion retrouvée");
+  try{ map.setStyle(map.getStyle()); }catch(e){}
+  poiRetryAt = 0; routeRetryAt = 0;
+  if(me){ if(!lastFetch) fetchPois(me[0],me[1]); if(routesOn() && !lastRouteFetch) fetchRoutes(me[0],me[1]); }
+});
 map.on("resize", resizeFog);
 map.on("rotate", ()=>{ document.getElementById("compass").style.transform = `rotate(${-map.getBearing()}deg)`; });
 map.on("pitch", ()=>{ const p = Math.round(map.getPitch()); document.getElementById("tilt").value = p; document.getElementById("b3d").classList.toggle("on", p > 5); });

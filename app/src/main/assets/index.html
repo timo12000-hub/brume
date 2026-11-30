@@ -84,9 +84,9 @@ button:focus-visible{outline:2px solid var(--lime);outline-offset:2px}
 .card h3{margin:0 0 10px;font:700 15px var(--display);text-transform:capitalize;display:flex;justify-content:space-between;gap:8px}
 .card h3 small{font:500 12px var(--body);color:var(--muted);text-transform:none}
 .card.today{background:linear-gradient(135deg,rgba(95,208,143,.18),rgba(200,241,105,.08));border-color:rgba(95,208,143,.4)}
-.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.grid4{display:grid;grid-template-columns:repeat(4,minmax(0,auto));justify-content:space-between;gap:6px 10px}
 .grid4 div{font-size:11px;color:var(--muted);min-width:0}
-.grid4 b{display:block;font:700 16px var(--display);color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+.grid4 b{display:block;font:700 clamp(13px,4vw,16px) var(--display);color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
 .chart{display:flex;align-items:flex-end;gap:6px;height:110px;padding:0 2px 18px;margin:6px 0 18px;position:relative}
 .chart .goal{position:absolute;left:0;right:0;border-top:1px dashed rgba(200,241,105,.5)}
 .chart .goal span{position:absolute;right:0;top:-15px;font-size:10px;color:var(--lime)}
@@ -214,7 +214,8 @@ select{background:var(--panel-solid);color:var(--ink);border:1px solid var(--lin
 .photo{margin:-14px -16px 10px;position:relative;height:140px;background:#173a2b;overflow:hidden}
 .photo img{width:100%;height:100%;object-fit:cover;display:block;animation:fadein .5s}
 @keyframes fadein{from{opacity:0}}
-.photo figcaption{position:absolute;left:0;right:0;bottom:0;padding:16px 10px 5px;font-size:10px;color:#e6efe8;background:linear-gradient(180deg,rgba(0,0,0,0),rgba(0,0,0,.65));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.photo figcaption{position:absolute;left:0;right:0;bottom:0;padding:16px 10px 5px;font-size:10px;line-height:1.35;color:#e6efe8;background:linear-gradient(180deg,rgba(0,0,0,0),rgba(0,0,0,.7));overflow-wrap:anywhere}
+.photo figcaption span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .photo figcaption a{color:#e6efe8}
 .photo.loading::after{content:"Recherche d'un point de vue…";position:absolute;inset:0;display:grid;place-items:center;font-size:12px;color:var(--muted)}
 .pop .extract{margin:2px 0 8px;color:#cfe3d5;font-size:12.5px;line-height:1.5}
@@ -526,7 +527,7 @@ function applySat(){
         else if(k in satSaved) map.setPaintProperty(l.id,"line-opacity",satSaved[k]);
       } else if(l.type === "fill-extrusion"){
         const k = "x:"+l.id;
-        if(on){ if(!(k in satSaved)) satSaved[k] = map.getPaintProperty(l.id,"fill-extrusion-opacity") ?? 1; map.setPaintProperty(l.id,"fill-extrusion-opacity",0.55); }
+        if(on){ if(!(k in satSaved)) satSaved[k] = map.getPaintProperty(l.id,"fill-extrusion-opacity") ?? 1; map.setPaintProperty(l.id,"fill-extrusion-opacity",0.3); }
         else if(k in satSaved) map.setPaintProperty(l.id,"fill-extrusion-opacity",satSaved[k]);
       }
     }catch(e){}
@@ -1622,7 +1623,7 @@ function routePopup(r){
     const cap = document.createElement("figcaption");
     if(ph.own) cap.append((ph.spot ? ph.spot+" · " : "")+(ph.author ? "Photo "+ph.author : ""));
     else {
-      cap.append(ph.spot+(ph.ele ? " ("+ph.ele.toLocaleString("fr-FR")+" m)" : "")+" · photo prise à "+fmtDist(ph.d)+" · ");
+      cap.append(el("span",null,ph.spot+(ph.ele ? " ("+ph.ele.toLocaleString("fr-FR")+" m)" : "")+" · photo prise à "+fmtDist(ph.d)));
       const a = el("a",null,ph.author+(ph.license ? " ("+ph.license+")" : "")+", Wikimedia Commons"); a.href = ph.page; a.target = "_blank"; cap.append(a);
     }
     fig.classList.remove("loading"); fig.replaceChildren(img, cap);

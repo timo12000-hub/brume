@@ -43,6 +43,10 @@ class MainActivity : Activity(), SensorEventListener {
     @Volatile private var pageReady = false
     @Volatile private var onOwnPage = false          // le pont n'agit que sur la page de l'appli
     private val host = "appassets.androidplatform.net"
+    private var pendingBackup: String? = null
+    private val REQ_SAVE = 41
+    private val REQ_OPEN = 42
+    private fun js(code: String) = runOnUiThread { if (onOwnPage) web.evaluateJavascript(code, null) }
     private val home = "https://$host/assets/index.html"
 
     /** Fonctions appelables depuis le jeu : window.BrumeNative */
@@ -63,6 +67,26 @@ class MainActivity : Activity(), SensorEventListener {
                     .putExtra(Intent.EXTRA_SUBJECT, t)
                     .putExtra(Intent.EXTRA_TEXT, "$t\n$url")
                 try { startActivity(Intent.createChooser(i, "Partager")) } catch (e: Exception) {}
+            }
+        }
+        /** Sauvegarde : l'utilisateur choisit où enregistrer le fichier (sélecteur Android) */
+        @JavascriptInterface fun saveBackup(json: String) {
+            if (!onOwnPage || json.length > 60_000_000) return
+            pendingBackup = json
+            val day = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.FRANCE).format(java.util.Date())
+            runOnUiThread {
+                val i = Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                    .setType("application/json").putExtra(Intent.EXTRA_TITLE, "brume-sauvegarde-$day.json")
+                try { startActivityForResult(i, REQ_SAVE) } catch (e: Exception) { js("window.brumeSaved && window.brumeSaved(false)") }
+            }
+        }
+        /** Restauration : l'utilisateur choisit le fichier, le jeu vérifie son contenu */
+        @JavascriptInterface fun openBackup() {
+            if (!onOwnPage) return
+            runOnUiThread {
+                val i = Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
+                    .putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("application/json", "text/plain", "application/octet-stream"))
+                try { startActivityForResult(i, REQ_OPEN) } catch (e: Exception) {}
             }
         }
         @JavascriptInterface fun ready() { if (!onOwnPage) return; runOnUiThread { pageReady = true; deliverBackground(); startStepSensor() } }
@@ -148,6 +172,31 @@ class MainActivity : Activity(), SensorEventListener {
         pendingCallback = null
         startStepSensor()
         startBackground()
+    }
+
+    @Deprecated("API Activity simple, suffisante ici")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        val uri = data?.data
+        if (requestCode == REQ_SAVE) {
+            val json = pendingBackup; pendingBackup = null
+            var ok = false
+            if (resultCode == RESULT_OK && uri != null && json != null) {
+                try { contentResolver.openOutputStream(uri, "wt")?.use { it.write(json.toByteArray(Charsets.UTF_8)) }; ok = true } catch (e: Exception) {}
+            }
+            if (resultCode == RESULT_OK) js("window.brumeSaved && window.brumeSaved($ok)")
+        } else if (requestCode == REQ_OPEN && resultCode == RESULT_OK && uri != null) {
+            Thread {
+                val text = try {
+                    contentResolver.openInputStream(uri)?.use { inp ->
+                        val buf = java.io.ByteArrayOutputStream(); val b = ByteArray(65536); var total = 0
+                        while (true) { val n = inp.read(b); if (n < 0) break; total += n; if (total > 60_000_000) throw IllegalStateException("trop gros"); buf.write(b, 0, n) }
+                        buf.toString("UTF-8")
+                    }
+                } catch (e: Exception) { null }
+                js(if (text == null) "window.brumeImport && window.brumeImport(null)" else "window.brumeImport && window.brumeImport(" + org.json.JSONObject.quote(text) + ")")
+            }.start()
+        }
     }
 
     /** Démarre le service d'arrière-plan si l'option est activée et le GPS autorisé. */

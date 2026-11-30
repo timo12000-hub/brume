@@ -3,6 +3,8 @@ const { chromium } = require("playwright");
 const fs = require("fs");
 const out = process.argv[2] || "out"; fs.mkdirSync(out, { recursive: true });
 const R = { ok: true, checks: [], errors: [] };
+const errCount = {};
+const pushErr = (m) => { const k = m.slice(0, 160); errCount[k] = (errCount[k] || 0) + 1; if (errCount[k] === 1 && R.errors.length < 300) R.errors.push(m.slice(0, 600)); if (errCount[k] === 1000) console.log("ERREUR EN BOUCLE : " + k); };
 const check = (name, cond, info) => { R.checks.push({ name, ok: !!cond, info }); if (!cond) R.ok = false; console.log((cond ? "OK  " : "FAIL") + " " + name + (info !== undefined ? " -> " + JSON.stringify(info) : "")); };
 
 (async () => {
@@ -31,6 +33,16 @@ const check = (name, cond, info) => { R.checks.push({ name, ok: !!cond, info });
       const par = e.parentElement; if (par && vis(par)) { const a = e.getBoundingClientRect(), b = par.getBoundingClientRect(), pcs = getComputedStyle(par);
         if (pcs.position !== "static" || pcs.overflow !== "visible") if (a.right > b.right + 3 || a.left < b.left - 3) if (!/absolute|fixed/.test(cs.position)) bad.push({ ou: label, txt, pb: "sort de sa case", dx: Math.round(Math.max(a.right - b.right, b.left - a.left)) }); }
       const r = e.getBoundingClientRect(); if (!e.closest(".maplibregl-marker,.maplibregl-popup") && (r.right > innerWidth + 2 || r.left < -2)) bad.push({ ou: label, txt, pb: "hors ecran" });
+    }
+    // elements qui se chevauchent dans une fiche (enfants directs, et boutons d'une meme rangee)
+    for (const box of document.querySelectorAll(".pop, .pop .row, .sheet .row, .kv, .grid4")) {
+      if (!vis(box)) continue;
+      const kids = [...box.children].filter(k => vis(k) && !/^(figure)$/i.test(k.tagName) && !k.classList.contains("grab") && !k.classList.contains("x") && !k.classList.contains("close"));
+      for (let i = 0; i < kids.length; i++) for (let j = i + 1; j < kids.length; j++) {
+        const a = kids[i].getBoundingClientRect(), b = kids[j].getBoundingClientRect();
+        const ox = Math.min(a.right, b.right) - Math.max(a.left, b.left), oy = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+        if (ox > 2 && oy > 2) bad.push({ ou: label, txt: (kids[i].textContent.trim().slice(0, 30) + " / " + kids[j].textContent.trim().slice(0, 30)), pb: "se chevauchent" });
+      }
     }
     return bad.filter(x => { const k = x.ou + x.txt + x.pb; if (seen.has(k)) return false; seen.add(k); return true; });
   }, label);
@@ -61,9 +73,9 @@ const check = (name, cond, info) => { R.checks.push({ name, ok: !!cond, info });
   await p.addInitScript(() => { try { if (!localStorage.getItem("brume_prefs")) localStorage.setItem("brume_prefs", JSON.stringify({ slowRelief: true })); } catch (e) {} });
   const hosts = new Set();
   p.on("request", rq => { try { hosts.add(new URL(rq.url()).hostname); } catch (e) {} });
-  p.on("console", m => { if (/BRUME_PHOTO/.test(m.text())) R.errors.push("photo: " + m.text()); });
-  p.on("pageerror", e => R.errors.push("pageerror: " + e.message + " @ " + String(e.stack || "").split("\n").slice(1, 4).join(" | ")));
-  p.on("console", m => { if (m.type() === "error") R.errors.push("console: " + m.text()); });
+  p.on("console", m => { if (/BRUME_PHOTO/.test(m.text())) pushErr("photo: " + m.text()); });
+  p.on("pageerror", e => pushErr("pageerror: " + e.message + " @ " + String(e.stack || "").split("\n").slice(1, 4).join(" | ")));
+  p.on("console", m => { if (m.type() === "error" || m.type() === "warning") pushErr((m.type() === "error" ? "console: " : "warn: ") + m.text()); });
   const shot = n => p.screenshot({ path: `${out}/${n}.png` });
 
   await p.goto("http://localhost:8000/index.html", { waitUntil: "load" });
@@ -270,7 +282,7 @@ const check = (name, cond, info) => { R.checks.push({ name, ok: !!cond, info });
   const hv = await p.evaluate(() => { const u = Object.values(pois).filter(x => !x.found && x.cat !== "love"); u.forEach(refreshHints); const f = u.map(x => x.hints[0]); return { n: f.length, uniques: new Set(f).size, ex: [...new Set(f)].slice(0, 6) }; });
   check("indices varies", hv.n < 4 || hv.uniques / hv.n > 0.25, hv);
   // bouton itineraire (Google Maps, ouvert seulement au toucher)
-  const nav = await p.evaluate(() => { const l = Object.values(pois)[0]; const b = popupContent(l).querySelector("a.nav"); return b ? b.href : null; });
+  const nav = await p.evaluate(() => { const l = Object.values(pois)[0]; const b = popupContent(l).querySelector("a.go"); return b ? b.href : null; });
   check("bouton Itineraire vers Google Maps (a pied)", /^https:\/\/www\.google\.com\/maps\/dir\/\?api=1&destination=-?[\d.]+,-?[\d.]+&travelmode=walking$/.test(nav || ""), nav);
   // mode a deux : Overpass refuse les machines de GitHub, on simule sa reponse pour la requete des coins a deux (Wikipedia reste reel)
   await ctx.route(/overpass/, async route => {
@@ -324,6 +336,19 @@ const check = (name, cond, info) => { R.checks.push({ name, ok: !!cond, info });
   check("carnet : succes affiches", await p.evaluate(() => document.querySelectorAll("#sJournal .badge2").length === ACH.length && document.querySelectorAll("#sJournal .badge2.on").length >= 1));
   await shot("08f-succes"); await p.evaluate(() => { jFilter = "all"; closeSheets(); });
   await p.evaluate(() => burst(me[0], me[1], "#c8f169")); await p.waitForTimeout(250); await shot("08g-gerbe");
+  // sauvegarde : un fichier .json telecharge, puis relu
+  const [dl] = await Promise.all([p.waitForEvent("download", { timeout: 10000 }).catch(() => null), p.evaluate(() => document.getElementById("bExport").click())]);
+  let bk = null; if (dl) { const fp = await dl.path(); bk = fs.readFileSync(fp, "utf8"); }
+  const bkInfo = bk ? (() => { const d = JSON.parse(bk); return { nom: dl.suggestedFilename(), ko: Math.round(bk.length / 1024), cases: d.cells.length, lieux: Object.keys(d.pois).length }; })() : null;
+  check("sauvegarde : petit fichier .json", bkInfo && /^brume-sauvegarde-\d{4}-\d{2}-\d{2}\.json$/.test(bkInfo.nom) && bkInfo.cases > 0 && bkInfo.ko < 3000, bkInfo);
+  const back = bk ? await p.evaluate((txt) => { const c0 = cells.size; const d = JSON.parse(txt); d.cells.push("999998:999998"); return { ok: importBackup(JSON.stringify(d)), ajoute: cells.size - c0, refuse: importBackup("pas une sauvegarde") === false }; }, bk) : null;
+  check("restauration depuis le fichier (et refus d'un faux fichier)", back && back.ok && back.ajoute === 1 && back.refuse, back);
+  await p.evaluate(() => cells.delete("999998:999998"));
+  // mode test : on peut sauter de 150 m en 150 m pendant 40 s sans passer en « vehicule », meme apres une decouverte
+  const dm = await p.evaluate(() => { const d = document.getElementById("demo"); d.checked = true; prefs.demoR = 100; const c0 = cells.size, la = me[0], ln = me[1], t0 = Date.now(); let ok = 0;
+    for (let i = 1; i <= 20; i++) { const before = cells.size; moveTo(la + i * 0.0014, ln); if (cells.size > before) ok++; }
+    const r = { mode, sauts_qui_devoilent: ok, cases: cells.size - c0 }; d.checked = false; prefs.demoR = 40; return r; });
+  check("mode test : chaque toucher devoile la brume (cercle 100 m)", dm.mode === "walk" && dm.sauts_qui_devoilent >= 19, dm);
   // tous les textes rentrent dans leurs cases (telephone 412 px, puis petit telephone 360 px)
   await scanScreens("412px");
   await p.setViewportSize({ width: 360, height: 740 }); await p.waitForTimeout(800);
@@ -357,7 +382,8 @@ const check = (name, cond, info) => { R.checks.push({ name, ok: !!cond, info });
   check("polices integrees chargees", fl.some(f => /Inter/.test(f)) && fl.some(f => /Bricolage/.test(f)), fl);
   const csp = R.errors.filter(e => /Content Security Policy|Refused to/i.test(e));
   check("aucune requete bloquee par la CSP", csp.length === 0, csp.slice(0, 5));
-  const fatal = R.errors.filter(e => !/favicon|ERR_|Failed to load resource|tile|sprite|glyph|overpass[^ ]*\/api\/interpreter|BRUME_PHOTO erreur Failed to fetch/i.test(e));
+  console.log("erreurs par type : " + JSON.stringify(Object.entries(errCount).sort((a, b) => b[1] - a[1]).slice(0, 8)));
+  const fatal = R.errors.filter(e => !/^warn: /.test(e)).filter(e => !/favicon|ERR_|Failed to load resource|tile|sprite|glyph|overpass[^ ]*\/api\/interpreter|BRUME_PHOTO erreur Failed to fetch/i.test(e));
   check("aucune erreur JavaScript", fatal.length === 0, fatal);
   R.errs = await p.evaluate(() => window.__errs || []);
   fs.writeFileSync(`${out}/web-results.json`, JSON.stringify(R, null, 2));

@@ -51,6 +51,7 @@ html,body{margin:0;height:100%;background:var(--night);color:var(--ink);font:14p
 .round{width:48px;height:48px;border-radius:16px;display:grid;place-items:center;color:var(--ink);font:800 13px var(--display);cursor:pointer;padding:0}
 .round.on{background:var(--leaf);color:var(--night);border-color:transparent}
 .round svg{width:22px;height:22px}
+.rng{width:120px;accent-color:var(--leaf)}
 .seg{display:flex;gap:4px;padding:4px;margin:6px 0 12px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid var(--line)}
 .seg button{flex:1;padding:9px;border:0;border-radius:10px;background:none;color:var(--muted);font:600 14px var(--body);cursor:pointer}
 .seg button.on{background:var(--leaf);color:var(--night)}
@@ -345,13 +346,15 @@ select{background:var(--panel-solid);color:var(--ink);border:1px solid var(--lin
   <div class="opt"><div>Calques<small>Lieux, panoramas, randos, courses…</small></div><button class="btn" id="bLayers2">Choisir</button></div>
   <div class="opt"><div>Relief et bâtiments en 3D<small>Désactive si le téléphone rame</small></div><input type="checkbox" class="switch" id="opt3d" checked></div>
   <div class="opt"><div>Mode test<small>Touche la carte pour te déplacer, sans GPS</small></div><input type="checkbox" class="switch" id="demo"></div>
+  <div class="opt" id="demoRow" hidden><div>Taille du cercle<small id="demoRv">40 m autour de toi</small></div><input type="range" id="demoR" min="20" max="300" step="10" value="40" class="rng"></div>
   <div class="row">
-    <button class="btn" id="bExport">Copier ma sauvegarde</button>
+    <button class="btn" id="bExport">Exporter ma sauvegarde</button>
     <button class="btn" id="bImport">Restaurer une sauvegarde</button>
     <button class="btn danger" id="bReset">Tout effacer</button>
   </div>
+  <p class="sub" style="margin-top:-4px">La sauvegarde est un petit fichier que tu ranges où tu veux (Téléchargements, Drive…). <a href="#" id="bImportPaste">Coller un texte de sauvegarde</a></p>
   <div id="importBox" class="card" hidden>
-    Colle ici la sauvegarde copiée depuis l'ancienne version :
+    Colle ici le texte d'une ancienne sauvegarde :
     <textarea id="importText" rows="4" style="width:100%;margin-top:8px;background:var(--panel-solid);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px;font:12px var(--body)"></textarea>
     <div class="row"><button class="btn main" id="bImportGo">Restaurer</button><button class="btn" id="bImportNo">Annuler</button></div>
   </div>
@@ -814,9 +817,10 @@ function renderMode(){
   e.innerHTML = MODE_ICON[mode]; e.append(el("span",null,MODES[mode].label));
   e.className = "mode m-"+mode;
 }
+const demoOn = ()=>document.getElementById("demo").checked;
 function reveal(lat,lng,t){
-  const M = MODES[mode]; if(!M.radius) return 0;
-  let added = 0; const R = M.radius, n = Math.ceil(R/CELL_M)+1;
+  const M = demoOn() ? MODES.walk : MODES[mode]; if(!M.radius) return 0;
+  let added = 0; const R = demoOn() ? (prefs.demoR || 40) : M.radius, n = Math.ceil(R/CELL_M)+1;
   for(let di=-n; di<=n; di++) for(let dj=-n; dj<=n; dj++){
     const k = cellKey(lat + di*CELL, lng + dj*CELL/Math.cos(lat*Math.PI/180));
     if(dist([lat,lng], cellCenter(k)) > R) continue;
@@ -1179,7 +1183,7 @@ function pinEl(p){
 }
 /* bouton Itinéraire : ouvre Google Maps (l'appli si elle est installée) avec le trajet à pied jusqu'au point */
 function navBtn(lat, lng){
-  const a = el("a","btn nav","Itinéraire ↗");
+  const a = el("a","btn go","Itinéraire ↗");
   a.href = "https://www.google.com/maps/dir/?api=1&destination="+(+lat).toFixed(6)+","+(+lng).toFixed(6)+"&travelmode=walking";
   a.target = "_blank"; a.rel = "noopener"; a.style.textDecoration = "none"; return a;
 }
@@ -1252,7 +1256,7 @@ function drawPois(){
 function checkPois(lat,lng,t){
   let changed = false;
   for(const p of Object.values(pois)){
-    if(p.found || (p.cat === "love" && !prefs.duo) || dist([lat,lng],[p.lat,p.lng]) > discR(p) + Math.min(25, gpsAcc*0.5)) continue;
+    if(p.found || (p.cat === "love" && !prefs.duo) || dist([lat,lng],[p.lat,p.lng]) > discR(p) + (demoOn() ? Math.max(0, (prefs.demoR||40) - 40) : Math.min(25, gpsAcc*0.5))) continue;
     p.found = t || Date.now(); dayOf(t).pois.push(p.id); changed = true;
     if(mode === "bike") p.half = true;
     if(!t) discovery(p);
@@ -1779,15 +1783,16 @@ let lastPos = null;
 let lastT = 0;
 function processPoint(lat,lng,t,gpsSpeed,acc){
   if(!isFinite(lat) || !isFinite(lng) || Math.abs(lat) > 85 || Math.abs(lng) > 180) return false;
-  const p = [lat,lng];
-  updateMode(p, t || Date.now(), gpsSpeed);
+  const p = [lat,lng], demo = demoOn();
+  if(demo){ if(mode !== "walk"){ mode = "walk"; renderMode(); } }        // mode test : on « téléporte » à pied, jamais en véhicule
+  else updateMode(p, t || Date.now(), gpsSpeed);
   if(lastPos){
     const d = dist(lastPos, p);
     // micro-sauts du GPS : on ne bouge le point de référence que si l'écart dépasse le bruit (≈ précision du GPS)
-    const noise = Math.min(25, Math.max(4, (acc ?? gpsAcc) * 0.8));
+    const noise = demo ? 2 : Math.min(25, Math.max(4, (acc ?? gpsAcc) * 0.8));
     if(d < noise){ if(mode === "walk" || mode === "bike") checkPois(lat,lng,t); return false; }
     const now = t || Date.now(), dt = lastT ? (now - lastT)/1000 : 0;
-    const jump = dt > 0 && d > 30 && d/dt > 6 && mode === "walk" && !(gpsSpeed > 3);   // bond soudain de plus de 30 m « à pied » : un saut de GPS, pas des pas
+    const jump = !demo && dt > 0 && d > 30 && d/dt > 6 && mode === "walk" && !(gpsSpeed > 3);   // bond soudain de plus de 30 m « à pied » : un saut de GPS, pas des pas
     if(d < 3000 && !jump){
       const day = dayOf(t);
       if(mode === "walk"){ if(d < 300){ day.dist += d; day.estSteps += d/STEP_LEN; } }
@@ -2077,6 +2082,10 @@ document.getElementById("b3d").onclick = ()=>map.easeTo({pitch: map.getPitch() >
 document.getElementById("bNorth").onclick = ()=>map.easeTo({bearing:0, duration:600});
 document.getElementById("bTrails").onclick = ()=>{ jFilter = "hike"; renderJournal(); };
 const goalSel = document.getElementById("goal"); goalSel.value = String(prefs.goal);
+{ const d = document.getElementById("demo"), row = document.getElementById("demoRow"), r = document.getElementById("demoR"), lab = document.getElementById("demoRv");
+  r.value = String(prefs.demoR || 40); lab.textContent = r.value+" m autour de toi";
+  d.addEventListener("change", ()=>{ row.hidden = !d.checked; });
+  r.oninput = ()=>{ prefs.demoR = +r.value; lab.textContent = r.value+" m autour de toi"; saveAll(); }; }
 const travelSel = document.getElementById("travel"); travelSel.value = prefs.travel;
 travelSel.onchange = ()=>{ prefs.travel = travelSel.value; if(prefs.travel !== "auto") setMode(prefs.travel); else { pendingMode = null; renderMode(); } saveAll(); };
 goalSel.onchange = ()=>{ prefs.goal = +goalSel.value; updateHud(); saveAll(); };
@@ -2131,11 +2140,23 @@ document.getElementById("avName").textContent = (AVATARS.find(a=>a.id===prefs.av
 document.getElementById("bReset").onclick = ()=>{ document.getElementById("resetConfirm").hidden = false; };
 document.getElementById("bResetNo").onclick = ()=>{ document.getElementById("resetConfirm").hidden = true; };
 document.getElementById("bResetYes").onclick = ()=>{ try{ Object.keys(localStorage).filter(k=>k.startsWith("brume_")).forEach(k=>localStorage.removeItem(k)); }catch(e){} location.reload(); };
-document.getElementById("bImport").onclick = ()=>{ document.getElementById("importBox").hidden = false; };
+document.getElementById("bImport").onclick = ()=>{
+  if(NATIVE && NATIVE.openBackup){ try{ NATIVE.openBackup(); return; }catch(e){} }
+  const inp = document.createElement("input"); inp.type = "file"; inp.accept = ".json,application/json,text/plain";      // navigateur : choisir le fichier
+  inp.onchange = ()=>{ const f = inp.files && inp.files[0]; if(!f) return; if(f.size > 60e6){ toast("!","Fichier trop gros","Ce n'est pas une sauvegarde de Brume", "#f0c96a"); return; } f.text().then(t=>window.brumeImport(t), ()=>window.brumeImport(null)); };
+  inp.click();
+};
+document.getElementById("bImportPaste").onclick = e=>{ e.preventDefault(); document.getElementById("importBox").hidden = false; };
 document.getElementById("bImportNo").onclick = ()=>{ document.getElementById("importBox").hidden = true; };
 /* Restauration : ajoute la progression sauvegardée à l'actuelle (rien n'est effacé), après vérification du contenu */
-document.getElementById("bImportGo").onclick = ()=>{
-  let d; try{ d = JSON.parse(document.getElementById("importText").value); }catch(e){ toast("!","Sauvegarde illisible","Colle le texte complet copié avec « Copier ma sauvegarde »", "#f0c96a"); return; }
+document.getElementById("bImportGo").onclick = ()=>{ if(importBackup(document.getElementById("importText").value)){ document.getElementById("importBox").hidden = true; document.getElementById("importText").value = ""; } };
+window.brumeImport = function(text){
+  if(text == null){ toast("!","Fichier illisible","Choisis un fichier « brume-sauvegarde-….json »", "#f0c96a"); return; }
+  importBackup(String(text));
+};
+function importBackup(text){
+  let d; try{ d = JSON.parse(text); }catch(e){ d = null; }
+  if(!d || typeof d !== "object" || !Array.isArray(d.cells)){ toast("!","Sauvegarde illisible","Ce fichier n'est pas une sauvegarde de Brume", "#f0c96a"); return false; }
   const key = /^-?\d{1,7}:-?\d{1,7}$/;
   let nc = 0, np = 0, nd = 0;
   for(const k of Array.isArray(d.cells) ? d.cells.slice(0, 2000000) : []) if(typeof k === "string" && key.test(k) && !cells.has(k)){ cells.add(k); nc++; }
@@ -2153,13 +2174,23 @@ document.getElementById("bImportGo").onclick = ()=>{
     const num = x=>isFinite(x) && x >= 0 ? +x : 0;
     days[k] = {steps:num(v.steps), dist:num(v.dist), cells:num(v.cells), estSteps:num(v.estSteps), distBike:num(v.distBike), distVeh:num(v.distVeh), pois: Array.isArray(v.pois) ? v.pois.filter(x=>typeof x === "string").slice(0,500) : []}; nd++;
   }
+  if(d.ach && typeof d.ach === "object"){ prefs.ach = prefs.ach || {}; for(const [k,v] of Object.entries(d.ach)) if(ACH.some(a=>a[0]===k) && isFinite(v) && !prefs.ach[k]) prefs.ach[k] = +v; }
   saveAll(); drawPois(); updateHud(); map.triggerRepaint();
-  document.getElementById("importBox").hidden = true; document.getElementById("importText").value = "";
   toast("✓","Progression restaurée", fmtArea(nc*CELL_M2)+" · "+np+(np>1?" lieux":" lieu")+" · "+nd+(nd>1?" journées":" journée"));
-};
-document.getElementById("bExport").onclick = async ()=>{
-  try{ await navigator.clipboard.writeText(JSON.stringify({v:1, cells:[...cells], halfCells:[...halfCells], lightCells:[...lightCells], pois, days})); toast("✓","Sauvegarde copiée","Colle-la dans une note pour la garder"); }
-  catch(e){ toast("!","Copie impossible","Ce téléphone refuse le presse-papiers", "#f0c96a"); }
+  return true;
+}
+/* Sauvegarde : un petit fichier .json (seulement ta progression : lieux découverts, cases dévoilées, journées, succès) */
+function backupJSON(){
+  const found = {}; for(const [id,p] of Object.entries(pois)) if(p.found) found[id] = {lat:p.lat, lng:p.lng, name:p.name, cat:p.cat, wiki:p.wiki||null, rare:p.rare, found:p.found, half:!!p.half};
+  return JSON.stringify({app:"brume", v:2, date:new Date().toISOString(), cells:[...cells], halfCells:[...halfCells], lightCells:[...lightCells], pois:found, days, ach:prefs.ach||{}});
+}
+window.brumeSaved = ok=>toast(ok ? "✓" : "!", ok ? "Sauvegarde enregistrée" : "Enregistrement impossible", ok ? "Garde ce fichier : « Restaurer » le relira" : "Réessaie dans un autre dossier", ok ? null : "#f0c96a");
+document.getElementById("bExport").onclick = ()=>{
+  const json = backupJSON();
+  if(NATIVE && NATIVE.saveBackup){ try{ NATIVE.saveBackup(json); return; }catch(e){} }
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([json], {type:"application/json"}));     // navigateur : téléchargement
+  a.download = "brume-sauvegarde-"+todayKey()+".json"; document.body.append(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+  window.brumeSaved(true);
 };
 
 /* conseil discret, une seule fois */

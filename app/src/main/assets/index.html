@@ -138,13 +138,16 @@ select{background:var(--panel-solid);color:var(--ink);border:1px solid var(--lin
 .me{position:relative;width:60px;height:66px;display:grid;place-items:end center;pointer-events:none}
 .me .halo{position:absolute;bottom:2px;left:50%;width:34px;height:12px;margin-left:-17px;border-radius:50%;background:rgba(200,241,105,.45);filter:blur(2px);animation:halo 2.2s infinite}
 @keyframes halo{50%{transform:scale(1.5);opacity:.4}}
-.me .e{font-size:40px;line-height:1;position:relative;bottom:6px;filter:drop-shadow(0 4px 4px rgba(0,0,0,.35))}
+.me .e{line-height:0;position:relative;bottom:6px;filter:drop-shadow(0 4px 4px rgba(0,0,0,.35))}
+.me .e svg{width:46px;height:46px;display:block}
 .dotav{width:22px;height:22px;border-radius:50%;background:var(--lime);border:3px solid #fff;box-shadow:0 0 0 0 rgba(200,241,105,.6);animation:pulse 2.2s infinite}
 .duo{position:relative;display:flex;align-items:flex-end;pointer-events:none}
-.duo .me{width:44px}.duo .me.second .e{animation-delay:-.7s}.duo .me.second{margin-left:-6px}
+.duo .me{width:42px}.duo .me.second .e{animation-delay:-.7s}.duo .me.second{margin-left:-12px}
 .duo.dots{gap:4px;align-items:center}.duo.dots .me{width:22px}
-.duo .heart{position:absolute;left:50%;top:-10px;margin-left:-6px;font-size:13px;color:#ff7fb0;text-shadow:0 1px 3px rgba(0,0,0,.35);animation:beat 1.6s ease-in-out infinite}
-.duo.dots .heart{top:-16px}
+.duo .heart{position:absolute;left:50%;top:6px;width:20px;height:18px;margin-left:-10px;z-index:2;animation:beat 1.6s ease-in-out infinite;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35))}
+.duo .heart svg{width:100%;height:100%;display:block}
+.duo .heart::after{content:"";position:absolute;inset:-6px;border-radius:50%;background:radial-gradient(rgba(255,143,192,.55),rgba(255,143,192,0) 70%);z-index:-1;animation:halo 1.6s ease-in-out infinite}
+.duo.dots .heart{top:-14px;width:14px;height:13px;margin-left:-7px}
 @keyframes beat{0%,100%{transform:scale(1)}15%{transform:scale(1.25)}30%{transform:scale(1)}45%{transform:scale(1.15)}}
 .me.dotme{width:22px;height:22px;place-items:center}
 @keyframes pulse{70%{box-shadow:0 0 0 18px rgba(200,241,105,0)}100%{box-shadow:0 0 0 0 rgba(200,241,105,0)}}
@@ -226,9 +229,14 @@ select{background:var(--panel-solid);color:var(--ink);border:1px solid var(--lin
 .pop .kv div{font-size:11px;color:var(--muted)}.pop .kv b{display:block;font:700 15px var(--display);color:var(--ink)}
 .pop .src{font-size:11px;color:var(--muted);margin-top:8px}.pop .src a{color:var(--muted)}
 .pop .row{margin:8px 0 0}.pop .btn{padding:7px 11px;font-size:13px}
-.photo{margin:-14px -16px 10px;position:relative;height:140px;background:#173a2b;overflow:hidden}
+.photo{margin:-14px -16px 10px;position:relative;height:170px;background:#173a2b;overflow:hidden}
 .photo img{width:100%;height:100%;object-fit:cover;display:block;animation:fadein .5s}
 @keyframes fadein{from{opacity:0}}
+.photo .track{display:flex;height:100%;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
+.photo .track::-webkit-scrollbar{display:none}
+.photo .slide{flex:0 0 100%;position:relative;scroll-snap-align:center;height:100%}
+.photo .dots{position:absolute;top:8px;left:0;right:0;display:flex;justify-content:center;gap:5px;pointer-events:none}
+.photo .dots i{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.5);box-shadow:0 0 2px rgba(0,0,0,.5)}.photo .dots i.on{background:#fff;width:16px;border-radius:9px}
 .photo figcaption{position:absolute;left:0;right:0;bottom:0;padding:16px 10px 5px;font-size:10px;line-height:1.35;color:#e6efe8;background:linear-gradient(180deg,rgba(0,0,0,0),rgba(0,0,0,.7));overflow-wrap:anywhere}
 .photo figcaption span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .photo figcaption a{color:#e6efe8}
@@ -328,6 +336,7 @@ select{background:var(--panel-solid);color:var(--ink);border:1px solid var(--lin
   <div class="grab"></div><button class="close" data-close>Fermer</button>
   <h2>Mon explorateur</h2>
   <div class="sub">C'est lui qui marche sur la carte.</div>
+  <div class="seg" id="avSeg" hidden><button data-f="avatar">Moi</button><button data-f="avatar2">L'autre ♥</button></div>
   <div class="avgrid" id="avgrid"></div>
   <div class="sticky-go"><button class="btn main" id="bAvGo">Valider</button></div>
 </div>
@@ -413,17 +422,19 @@ const CAT = {
   cult:{label:"Culture",  color:"#8fe6dc", pts:20, letter:"C"},
   love:{label:"Coin à deux", color:"#ff9ec4", pts:25, letter:"♥"},
 };
+/* personnages dessinés à la main (SVG), animés en CSS */
+const AV_SVG = {"frog": "<svg viewBox=\"0 0 48 48\"><ellipse cx=\"24\" cy=\"31\" rx=\"15\" ry=\"11.5\" fill=\"#7fd27a\" stroke=\"#14261d\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><circle cx=\"16\" cy=\"18\" r=\"6.5\" fill=\"#7fd27a\" stroke=\"#14261d\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><circle cx=\"32\" cy=\"18\" r=\"6.5\" fill=\"#7fd27a\" stroke=\"#14261d\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><circle cx=\"16\" cy=\"18\" r=\"3.6\" fill=\"#fff\"/><circle cx=\"32\" cy=\"18\" r=\"3.6\" fill=\"#fff\"/><circle cx=\"16.6\" cy=\"18.4\" r=\"2\" fill=\"#14261d\"/><circle cx=\"17.5\" cy=\"17.5\" r=\"0.7\" fill=\"#fff\"/><circle cx=\"32.6\" cy=\"18.4\" r=\"2\" fill=\"#14261d\"/><circle cx=\"33.5\" cy=\"17.5\" r=\"0.7\" fill=\"#fff\"/><path d=\"M17 32q7 5 14 0\" fill=\"none\" stroke=\"#14261d\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><ellipse cx=\"12.5\" cy=\"29\" rx=\"2.6\" ry=\"1.5\" fill=\"#ff8fa6\" opacity=\".55\"/><ellipse cx=\"35.5\" cy=\"29\" rx=\"2.6\" ry=\"1.5\" fill=\"#ff8fa6\" opacity=\".55\"/><ellipse cx=\"24\" cy=\"36\" rx=\"7\" ry=\"3.2\" fill=\"#c9f0a8\" opacity=\".7\"/><path d=\"M10 40q-3 3 1 3h6M38 40q3 3-1 3h-6\" fill=\"#7fd27a\" stroke=\"#14261d\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/></svg>", "ghost": "<svg viewBox=\"0 0 48 48\"><path d=\"M10 40V22a14 14 0 0 1 28 0v18l-4.7-3.5-4.6 3.5-4.7-3.5-4.7 3.5-4.6-3.5z\" fill=\"#f4f8f3\" stroke=\"#14261d\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><circle cx=\"19\" cy=\"22\" r=\"2.6\" fill=\"#14261d\"/><circle cx=\"19.9\" cy=\"21.1\" r=\"0.9099999999999999\" fill=\"#fff\"/><circle cx=\"29\" cy=\"22\" r=\"2.6\" fill=\"#14261d\"/><circle cx=\"29.9\" cy=\"21.1\" r=\"0.9099999999999999\" fill=\"#fff\"/><ellipse cx=\"24\" cy=\"29.5\" rx=\"2.6\" ry=\"3.2\" fill=\"#14261d\"/><ellipse cx=\"15\" cy=\"27\" rx=\"2.6\" ry=\"1.5\" fill=\"#ff8fa6\" opacity=\".55\"/><ellipse cx=\"33\" cy=\"27\" rx=\"2.6\" ry=\"1.5\" fill=\"#ff8fa6\" opacity=\".55\"/><path d=\"M7 26q-3-1-2 3M41 26q3-1 2 3\" fill=\"none\" stroke=\"#14261d\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/></svg>", "ufo": "<svg viewBox=\"0 0 48 48\"><path d=\"M14 27a10 10 0 0 1 20 0\" fill=\"#bfe9ff\" stroke=\"#14261d\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M18 23a6 4 0 0 1 5-3\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.6\" stroke-linecap=\"round\" opacity=\".9\"/><circle cx=\"24\" cy=\"23\" r=\"4\" fill=\"#8fe07a\" stroke=\"#14261d\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><circle cx=\"22.6\" cy=\"22.6\" r=\"1.2\" fill=\"#14261d\"/><circle cx=\"23.5\" cy=\"21.700000000000003\" r=\"0.42\" fill=\"#fff\"/><circle cx=\"25.6\" cy=\"22.6\" r=\"1.2\" fill=\"#14261d\"/><circle cx=\"26.5\" cy=\"21.700000000000003\" r=\"0.42\" fill=\"#fff\"/><ellipse cx=\"24\" cy=\"29\" rx=\"19\" ry=\"6.5\" fill=\"#c3ccd4\" stroke=\"#14261d\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><ellipse cx=\"24\" cy=\"27.6\" rx=\"12\" ry=\"2.4\" fill=\"#e7edf1\"/><circle cx=\"12\" cy=\"30\" r=\"1.7\" fill=\"#ffd36b\"/><circle cx=\"24\" cy=\"32.5\" r=\"1.7\" fill=\"#ff8fa6\"/><circle cx=\"36\" cy=\"30\" r=\"1.7\" fill=\"#8fe6dc\"/><path d=\"M17 36l-3 6M31 36l3 6\" stroke=\"#14261d\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/></svg>", "dino": "<svg viewBox=\"0 0 48 48\"><path d=\"M8 38c0-8 3-13 9-15l-1-7c0-5 4-8 10-8 7 0 11 3 11 8 0 4-3 6-8 6h-3l2 4c4 2 7 6 7 12z\" fill=\"#6fcf8f\" stroke=\"#14261d\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M16 38l-2 5h6l1-5M30 38l1 5h6l-2-5\" fill=\"#6fcf8f\" stroke=\"#14261d\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M8 34q-6 1-6-4\" fill=\"none\" stroke=\"#14261d\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><circle cx=\"30\" cy=\"12.5\" r=\"2\" fill=\"#14261d\"/><circle cx=\"30.9\" cy=\"11.6\" r=\"0.7\" fill=\"#fff\"/><path d=\"M31 17.5q3 0 5-1.5\" fill=\"none\" stroke=\"#14261d\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M21 25.5l3 1.5M20 28l3 1\" stroke=\"#14261d\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M17 12l-2-2M20 9l-1-3M24 7.5l0-3\" stroke=\"#14261d\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/></svg>", "snail": "<svg viewBox=\"0 0 48 48\"><path d=\"M5 41c0-4 4-5 9-5h18c5 0 7-3 8-7l1-7 4 0-1 9c-1 6-5 10-11 10z\" fill=\"#ffd9a8\" stroke=\"#14261d\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M40 22l-3-8M44 22l2-8\" stroke=\"#14261d\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><circle cx=\"36.6\" cy=\"13.4\" r=\"2.2\" fill=\"#14261d\"/><circle cx=\"46.4\" cy=\"13.4\" r=\"2.2\" fill=\"#14261d\"/><path d=\"M41.5 27q1.5 1.2 3 0\" fill=\"none\" stroke=\"#14261d\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><circle cx=\"21\" cy=\"26\" r=\"12.5\" fill=\"#f0a35e\" stroke=\"#14261d\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M21 26m-7 0a7 7 0 1 1 7 7 4 4 0 1 1 4-4\" fill=\"none\" stroke=\"#14261d\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M12 19q3-4 8-5\" fill=\"none\" stroke=\"#ffd3a1\" stroke-width=\"2\" stroke-linecap=\"round\"/></svg>", "mush": "<svg viewBox=\"0 0 48 48\"><path d=\"M17 26h14l1 13a3 3 0 0 1-3 3H19a3 3 0 0 1-3-3z\" fill=\"#fff4e4\" stroke=\"#14261d\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><circle cx=\"21\" cy=\"32\" r=\"1.8\" fill=\"#14261d\"/><circle cx=\"21.9\" cy=\"31.1\" r=\"0.63\" fill=\"#fff\"/><circle cx=\"27\" cy=\"32\" r=\"1.8\" fill=\"#14261d\"/><circle cx=\"27.9\" cy=\"31.1\" r=\"0.63\" fill=\"#fff\"/><path d=\"M22.5 36q1.5 1.2 3 0\" fill=\"none\" stroke=\"#14261d\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><ellipse cx=\"18.5\" cy=\"35\" rx=\"2.6\" ry=\"1.5\" fill=\"#ff8fa6\" opacity=\".55\"/><ellipse cx=\"29.5\" cy=\"35\" rx=\"2.6\" ry=\"1.5\" fill=\"#ff8fa6\" opacity=\".55\"/><path d=\"M5 26C5 14 13 6 24 6s19 8 19 20z\" fill=\"#ff6b6b\" stroke=\"#14261d\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><circle cx=\"15\" cy=\"17\" r=\"3\" fill=\"#fff\"/><circle cx=\"26\" cy=\"12\" r=\"2.5\" fill=\"#fff\"/><circle cx=\"34\" cy=\"20\" r=\"3.2\" fill=\"#fff\"/><circle cx=\"22\" cy=\"21\" r=\"1.8\" fill=\"#fff\"/></svg>", "wizard": "<svg viewBox=\"0 0 48 48\"><path d=\"M24 2L11 24h26z\" fill=\"#7a6cf0\" stroke=\"#14261d\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M24 9l1.2 2.5 2.7.3-2 1.8.6 2.6-2.5-1.4-2.4 1.4.6-2.6-2-1.8 2.7-.3z\" fill=\"#ffd36b\"/><ellipse cx=\"24\" cy=\"24\" rx=\"16\" ry=\"3.5\" fill=\"#6153d6\" stroke=\"#14261d\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><circle cx=\"24\" cy=\"31\" r=\"7.5\" fill=\"#ffd9b8\" stroke=\"#14261d\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><circle cx=\"21.3\" cy=\"30\" r=\"2.6\" fill=\"#14261d\"/><circle cx=\"22.2\" cy=\"29.1\" r=\"0.9099999999999999\" fill=\"#fff\"/><circle cx=\"26.7\" cy=\"30\" r=\"2.6\" fill=\"#14261d\"/><circle cx=\"27.599999999999998\" cy=\"29.1\" r=\"0.9099999999999999\" fill=\"#fff\"/><path d=\"M15 34q9 16 18 0q-4 3-9 3t-9-3z\" fill=\"#f1f4f2\" stroke=\"#14261d\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M40 20l3-3M43 23l3-1M41 26l3 1\" stroke=\"#ffd36b\" stroke-width=\"1.8\" stroke-linecap=\"round\"/></svg>", "avocado": "<svg viewBox=\"0 0 48 48\"><path d=\"M24 4c7 0 9 8 11 14 3 7 5 10 5 15a16 16 0 0 1-32 0c0-5 2-8 5-15 2-6 4-14 11-14z\" fill=\"#4f9a3f\" stroke=\"#14261d\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M24 8c5 0 7 6 8.5 11 2.5 6 4.5 9 4.5 13.5a13 13 0 0 1-26 0c0-4.5 2-7.5 4.5-13.5C17 14 19 8 24 8z\" fill=\"#d7ef9b\"/><circle cx=\"24\" cy=\"32\" r=\"7\" fill=\"#b4743e\" stroke=\"#14261d\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><circle cx=\"20\" cy=\"23\" r=\"1.8\" fill=\"#14261d\"/><circle cx=\"20.9\" cy=\"22.1\" r=\"0.63\" fill=\"#fff\"/><circle cx=\"28\" cy=\"23\" r=\"1.8\" fill=\"#14261d\"/><circle cx=\"28.9\" cy=\"22.1\" r=\"0.63\" fill=\"#fff\"/><path d=\"M22.3 26.5q1.7 1.3 3.4 0\" fill=\"none\" stroke=\"#14261d\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><ellipse cx=\"17\" cy=\"26\" rx=\"2.6\" ry=\"1.5\" fill=\"#ff8fa6\" opacity=\".55\"/><ellipse cx=\"31\" cy=\"26\" rx=\"2.6\" ry=\"1.5\" fill=\"#ff8fa6\" opacity=\".55\"/></svg>", "octo": "<svg viewBox=\"0 0 48 48\"><path d=\"M10 26a14 14 0 0 1 28 0v4c0 2 2 3 4 3-1 3-5 3-6 1 0 3 2 5 2 7-3 1-5-1-6-4-1 3-2 5-4 6-2-1-3-3-4-6-1 3-3 5-6 4 0-2 2-4 2-7-1 2-5 2-6-1 2 0 4-1 4-3z\" fill=\"#ff8fc0\" stroke=\"#14261d\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><circle cx=\"19\" cy=\"24\" r=\"2.6\" fill=\"#14261d\"/><circle cx=\"19.9\" cy=\"23.1\" r=\"0.9099999999999999\" fill=\"#fff\"/><circle cx=\"29\" cy=\"24\" r=\"2.6\" fill=\"#14261d\"/><circle cx=\"29.9\" cy=\"23.1\" r=\"0.9099999999999999\" fill=\"#fff\"/><path d=\"M21.5 29.5q2.5 2 5 0\" fill=\"none\" stroke=\"#14261d\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><ellipse cx=\"15\" cy=\"28\" rx=\"2.6\" ry=\"1.5\" fill=\"#ff8fa6\" opacity=\".55\"/><ellipse cx=\"33\" cy=\"28\" rx=\"2.6\" ry=\"1.5\" fill=\"#ff8fa6\" opacity=\".55\"/><circle cx=\"18\" cy=\"15\" r=\"1.5\" fill=\"#fff\" opacity=\".6\"/><circle cx=\"21.5\" cy=\"13\" r=\"1\" fill=\"#fff\" opacity=\".6\"/></svg>"};
 const AVATARS = [
   {id:"dot",     name:"Luciole",        e:null, anim:"",         tag:"Sobre, lumineuse, efficace"},
-  {id:"frog",    name:"Grenouille",     e:"🐸", anim:"a-hop",    tag:"Saute de flaque en flaque"},
-  {id:"ghost",   name:"Fantôme",        e:"👻", anim:"a-float",  tag:"Hante les vieilles pierres"},
-  {id:"ufo",     name:"Soucoupe",       e:"🛸", anim:"a-hover",  tag:"En repérage pour la planète mère", extra:"beam"},
-  {id:"dino",    name:"T-Rex",          e:"🦖", anim:"a-stomp",  tag:"Petits bras, grandes balades"},
-  {id:"snail",   name:"Escargot turbo", e:"🐌", anim:"a-slide",  tag:"0,05 km/h mais déterminé"},
-  {id:"mush",    name:"Champignon",     e:"🍄", anim:"a-boing",  tag:"Pousse partout après la pluie"},
-  {id:"wizard",  name:"Mage",           e:"🧙", anim:"a-spell",  tag:"Dissipe la brume d'un sort", extra:"sparks"},
-  {id:"avocado", name:"Avocat",         e:"🥑", anim:"a-wobble", tag:"Riche en bonnes balades"},
-  {id:"octo",    name:"Poulpe",         e:"🐙", anim:"a-wiggle", tag:"Huit bras pour tout explorer"},
+  {id:"frog",    name:"Grenouille",     e:true, anim:"a-hop",    tag:"Saute de flaque en flaque"},
+  {id:"ghost",   name:"Fantôme",        e:true, anim:"a-float",  tag:"Hante les vieilles pierres"},
+  {id:"ufo",     name:"Soucoupe",       e:true, anim:"a-hover",  tag:"En repérage pour la planète mère", extra:"beam"},
+  {id:"dino",    name:"T-Rex",          e:true, anim:"a-stomp",  tag:"Petits bras, grandes balades"},
+  {id:"snail",   name:"Escargot turbo", e:true, anim:"a-slide",  tag:"0,05 km/h mais déterminé"},
+  {id:"mush",    name:"Champignon",     e:true, anim:"a-boing",  tag:"Pousse partout après la pluie"},
+  {id:"wizard",  name:"Mage",           e:true, anim:"a-spell",  tag:"Dissipe la brume d'un sort", extra:"sparks"},
+  {id:"avocado", name:"Avocat",         e:true, anim:"a-wobble", tag:"Riche en bonnes balades"},
+  {id:"octo",    name:"Poulpe",         e:true, anim:"a-wiggle", tag:"Huit bras pour tout explorer"},
 ];
 
 /* ================= sauvegarde ================= */
@@ -434,9 +445,9 @@ const halfCells = new Set(load("halfCells", []));  // dissipée à vélo : demi-
 const lightCells = new Set(load("lightCells", [])); // éclaircie en véhicule : ni points ni lieux
 let pois = load("pois", {});
 let routes = load("routes", {});
-if(load("routesV", 0) < 4){               // v3 : randos officielles des parcs + randos OSM nommées seulement
+if(load("routesV", 0) < 5){               // v3 : randos officielles des parcs + randos OSM nommées seulement
   for(const id in routes) if(routes[id].kind === "hike") delete routes[id];
-  save("routesV", 4); try{ const a = load("areas", {}); a.r = []; save("areas", a); }catch(e){}
+  save("routesV", 5); try{ const a = load("areas", {}); a.r = []; save("areas", a); }catch(e){}
 }
 let days = load("days", {});
 let stepState = load("stepState", {last:null});
@@ -587,7 +598,7 @@ function avatarEl(id){
   const h = document.createElement("div"); h.className = "halo"; d.append(h);
   if(a.extra==="beam"){ const b = document.createElement("div"); b.className = "beam"; d.append(b); }
   if(a.extra==="sparks"){ const s = document.createElement("div"); s.className = "sparks"; s.append(document.createElement("i"), document.createElement("i"), document.createElement("i")); d.append(s); }
-  const e = document.createElement("span"); e.className = "e "+a.anim; e.textContent = a.e; d.append(e);
+  const e = document.createElement("span"); e.className = "e "+a.anim; e.innerHTML = AV_SVG[a.id] || ""; d.dataset.av = a.id; d.append(e);
   return d;
 }
 /* direction du regard : boussole du téléphone (ou sens de la marche si pas de boussole) */
@@ -621,7 +632,8 @@ function placeAvatar(){
   let elx = avatarEl(prefs.avatar);
   if(prefs.duo){                                       // mode à deux : les deux explorateurs côte à côte, un petit cœur au-dessus
     elx = el("div","duo"+(fig ? "" : " dots")); const b2 = avatarEl(prefs.avatar2); b2.classList.add("second");
-    elx.append(avatarEl(prefs.avatar), b2, el("span","heart","♥"));
+    const ht = el("span","heart"); ht.innerHTML = '<svg viewBox="0 0 24 22"><defs><linearGradient id="hg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff9fc8"/><stop offset="1" stop-color="#ff5c93"/></linearGradient></defs><path d="M12 21C5 15.5 1 12 1 7.2 1 3.8 3.6 1.5 6.6 1.5c2.2 0 4.1 1.2 5.4 3 1.3-1.8 3.2-3 5.4-3 3 0 5.6 2.3 5.6 5.7C23 12 19 15.5 12 21z" fill="url(#hg)" stroke="#fff" stroke-width="1.6"/><ellipse cx="7" cy="6.5" rx="2.2" ry="1.4" fill="#fff" opacity=".55"/></svg>';
+    elx.append(avatarEl(prefs.avatar), b2, ht);
   }
   // le point lumineux est centré sur la position ; les personnages ont les pieds (le halo) sur la position, comme le centre du cône
   meMarker = new maplibregl.Marker({element:elx, anchor: fig ? "bottom" : "center", offset: fig ? [0, 8] : [0, 0], pitchAlignment: fig ? "viewport" : "map", rotationAlignment: fig ? "viewport" : "map"})
@@ -633,6 +645,8 @@ function renderAvatars(){
   const g = document.getElementById("avgrid"); g.replaceChildren();
   document.querySelector("#sAvatar h2").textContent = avFor === "avatar2" ? "Son explorateur" : "Mon explorateur";
   document.querySelector("#sAvatar .sub").textContent = avFor === "avatar2" ? "Celui ou celle qui marche à côté de toi." : "C'est lui qui marche sur la carte.";
+  const seg = document.getElementById("avSeg"); seg.hidden = !prefs.duo;
+  seg.querySelectorAll("button").forEach(b=>{ b.classList.toggle("on", b.dataset.f === avFor); b.onclick = ()=>{ avFor = b.dataset.f; renderAvatars(); }; });
   for(const a of AVATARS){
     const c = document.createElement("button"); c.className = "avcard"+(prefs[avFor]===a.id?" on":""); c.dataset.av = a.id;
     const st = document.createElement("div"); st.className = "stage"; st.append(avatarEl(a.id));
@@ -1334,7 +1348,8 @@ async function fetchGeotrek(lat,lng,radius){
       const line = c.filter(p=>isFinite(p[0]) && isFinite(p[1])).map(p=>[p[1],p[0]]); if(line.length < 2) continue;
       const name = clean(t.name).slice(0,120); if(!name) continue;
       const desc = twoSentences(clean(t.description_teaser) || clean(t.ambiance), 260);
-      const ph = (t.attachments||[]).find(a=>a.type === "image" && okUrl(a.thumbnail,[host]));
+      const imgs = (t.attachments||[]).filter(a=>a.type === "image" && okUrl(a.thumbnail,[host])).slice(0,8);
+      const ph = imgs[0];
       const df = ref.diff[t.difficulty];
       routes[id] = {
         id, kind:"hike", name, desc: desc || null, start: line[0], geom: simplify(line, 140),
@@ -1345,6 +1360,7 @@ async function fetchGeotrek(lat,lng,radius){
         diff: df ? {label: df.label, i: df.i, n: ref.n} : null, top: isFinite(t.max_elevation) ? Math.round(t.max_elevation) : null,
         from: clean(t.departure).slice(0,80) || null, to: clean(t.arrival).slice(0,80) || null,
         photo: ph ? {thumb: ph.thumbnail, page: null, author: clean(ph.author).slice(0,60) || null, license: clean(ph.license).slice(0,30), spot: clean(ph.legend).slice(0,80) || null, own: true} : null, photoV: ph ? PHOTO_V : undefined,
+        photos: imgs.map(a=>({thumb: a.thumbnail, page: null, author: clean(a.author).slice(0,60) || null, spot: clean(a.legend).slice(0,80) || null, own: true})), photosV: PHOTO_V,
         url: `${g.site}/trek/${t.id}`, source: g.name
       };
       n++;
@@ -1586,7 +1602,25 @@ async function fetchPhoto(r){
   if(res2.length && res2.every(x=>x === undefined)) return null;
   r.photo = null; r.photoV = PHOTO_V; saveAll(); return null;
 }
-async function photoNear(pt, radius){
+async function photoNear(pt, radius){ const l = await photosNear(pt, radius, 1); return l === undefined ? undefined : l[0] || null; }
+/* plusieurs photos le long du parcours : points de vue, sommets, point culminant, puis départ, milieu et arrivée */
+async function fetchMorePhotos(r){
+  if(r.photos && r.photosV === PHOTO_V) return r.photos;
+  const spots = [];
+  for(const v of (r.vps||[])) spots.push({pt:[v.lat,v.lng], label: v.kind==="vp" ? "Point de vue"+(v.name ? " « "+v.name+" »" : "") : "Sommet"+(v.name ? " « "+v.name+" »" : ""), ele:v.ele, near:400});
+  if(r.view) spots.push({pt:[r.view[0],r.view[1]], label:"Point culminant", ele:r.view[2], near:500});
+  const g = r.geom, L = g.length;
+  for(const [f,label] of [[0,"Au départ"],[.33,"En chemin"],[.66,"En chemin"],[1,"À l'arrivée"]]) spots.push({pt:g[Math.min(L-1, Math.round(f*(L-1)))], label, near:350});
+  const res = await Promise.all(spots.slice(0,7).map(sp=>photosNear(sp.pt, sp.near, 3)));
+  if(res.every(x=>x === undefined)) return r.photo ? [r.photo] : [];
+  const out = [], seen = new Set();
+  if(r.photo && r.photo.page){ out.push(r.photo); seen.add(r.photo.page); }
+  // une photo par endroit d'abord, puis les suivantes
+  for(let round=0; round<3; round++) res.forEach((list,i)=>{ const ph = list && list[round]; if(ph && !seen.has(ph.page) && out.length < 8){ seen.add(ph.page); out.push(Object.assign(ph, {spot: spots[i].label, ele: spots[i].ele})); } });
+  r.photos = out; r.photosV = PHOTO_V; saveAll();
+  return out;
+}
+async function photosNear(pt, radius, n){
   const u = "https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=geosearch&ggscoord="+pt[0].toFixed(5)+"%7C"+pt[1].toFixed(5)+
             "&ggsradius="+radius+"&ggslimit=50&ggsnamespace=6&prop=imageinfo%7Ccoordinates&iiprop=url%7Csize%7Cmime%7Cextmetadata&iiurlwidth=500&colimit=max";
   try{
@@ -1600,10 +1634,14 @@ async function photoNear(pt, radius){
       .filter(x=>x.d <= radius)
       .map(x=>({...x, sc:(great.test(x.t)?5:0) + (good.test(x.t)?2:0) + (x.ii.width >= 2000 ? 1 : 0) - x.d/200}))      // vue d'abord, puis la plus proche
       .sort((a,b)=>b.sc-a.sc);
-    const best = list[0];
-    const thumb = best && (best.ii.thumburl || best.ii.url), page = best && best.ii.descriptionurl;
-    return best && okUrl(thumb,["upload.wikimedia.org","thumb.wikimedia.org"]) && okUrl(page,["commons.wikimedia.org"]) ? { thumb, page, d: Math.round(best.d),
-      author: strip(best.ii.extmetadata?.Artist?.value).slice(0,80) || "auteur inconnu", license: strip(best.ii.extmetadata?.LicenseShortName?.value).slice(0,40) } : null;
+    const out = [];
+    for(const best of list){
+      if(out.length >= n) break;
+      const thumb = best.ii.thumburl || best.ii.url, page = best.ii.descriptionurl;
+      if(okUrl(thumb,["upload.wikimedia.org","thumb.wikimedia.org"]) && okUrl(page,["commons.wikimedia.org"])) out.push({ thumb, page, d: Math.round(best.d),
+        author: strip(best.ii.extmetadata?.Artist?.value).slice(0,80) || "auteur inconnu", license: strip(best.ii.extmetadata?.LicenseShortName?.value).slice(0,40) });
+    }
+    return out;
   }catch(e){ console.log("BRUME_PHOTO erreur "+(e && e.message)); return undefined; }
 }
 function fmtHours(h){ const m = Math.max(5, Math.round(h*60/5)*5); return m < 60 ? m+" min" : Math.floor(m/60)+" h "+String(m%60).padStart(2,"0"); }
@@ -1666,19 +1704,36 @@ function routePopup(r){
   const box = el("div","pop"), h = el("h4");
   let fig = null;
   if(r.kind === "hike" && !(r.photo === null && r.photoV === PHOTO_V)){ fig = document.createElement("figure"); fig.className = "photo loading"; box.append(fig); }
-  const showPhoto = ph=>{
-    if(!fig) return;
-    if(!ph || !okUrl(ph.thumb,["upload.wikimedia.org","thumb.wikimedia.org",...GT_HOSTS])){ fig.remove(); fig = null; return; }
-    const img = document.createElement("img"); img.src = ph.thumb; img.alt = ph.spot || "Paysage de "+r.name; img.onerror = ()=>fig && fig.remove();
+  // carrousel : on fait glisser les photos du doigt
+  let track = null, dots = null;
+  const slide = ph=>{
+    if(!ph || !okUrl(ph.thumb,["upload.wikimedia.org","thumb.wikimedia.org",...GT_HOSTS])) return null;
+    const sl = el("div","slide"), img = document.createElement("img"); img.src = ph.thumb; img.alt = ph.spot || "Paysage de "+r.name; img.loading = "lazy"; img.onerror = ()=>{ sl.remove(); syncDots(); };
     const cap = document.createElement("figcaption");
-    if(ph.own) cap.append((ph.spot ? ph.spot+" · " : "")+(ph.author ? "Photo "+ph.author : ""));
+    if(ph.own) cap.append((ph.spot ? ph.spot+" · " : "")+(ph.author ? "Photo "+ph.author : r.source));
     else {
       cap.append(el("span",null,ph.spot+(ph.ele ? " ("+ph.ele.toLocaleString("fr-FR")+" m)" : "")+" · photo prise à "+fmtDist(ph.d)));
       const a = el("a",null,ph.author+(ph.license ? " ("+ph.license+")" : "")+", Wikimedia Commons"); a.href = ph.page; a.target = "_blank"; cap.append(a);
     }
-    fig.classList.remove("loading"); fig.replaceChildren(img, cap);
+    sl.append(img, cap); return sl;
   };
-  if(r.photo && r.photo.own) showPhoto(r.photo);
+  const syncDots = ()=>{
+    if(!track || !dots) return; const n = track.children.length;
+    dots.replaceChildren(...Array.from({length: n > 1 ? n : 0}, ()=>el("i")));
+    const i = Math.round(track.scrollLeft / Math.max(1, track.clientWidth)); dots.children[i]?.classList.add("on");
+    if(!n && fig){ fig.remove(); fig = null; }
+  };
+  const showPhotos = list=>{
+    if(!fig) return;
+    list = (list||[]).filter(Boolean);
+    if(!list.length){ if(!track || !track.children.length){ fig.remove(); fig = null; } return; }
+    if(!track){ track = el("div","track"); dots = el("div","dots"); track.addEventListener("scroll", syncDots, {passive:true}); fig.classList.remove("loading"); fig.replaceChildren(track, dots); }
+    const have = new Set([...track.querySelectorAll("img")].map(i=>i.getAttribute("src")));
+    for(const ph of list){ if(have.has(ph.thumb)) continue; const sl = slide(ph); if(sl) track.append(sl); }
+    syncDots();
+  };
+  const showPhoto = ph=>showPhotos(ph ? [ph] : []);
+  if(r.photos && r.photos.length && r.photos[0].own) showPhotos(r.photos); else if(r.photo && r.photo.own) showPhoto(r.photo);
   if(r.symbol){ const img = document.createElement("img"); img.src = r.symbol; img.alt = ""; img.onerror = ()=>img.remove(); h.append(img); }
   h.append(el("span",null,r.name)); box.append(h);
   const what = r.kind==="hike" ? "Randonnée" : r.type;
@@ -1700,7 +1755,7 @@ function routePopup(r){
     du.firstChild.textContent = r.hours ? fmtHours(r.hours) : "–";
     showDiff(lv, r);
     if(vpsP){ await vpsP; desc.textContent = hikeText(r); }
-    if(fig && !(r.photo && r.photo.own)) fetchPhoto(r).then(showPhoto);
+    if(fig && !(r.photo && r.photo.own)) fetchPhoto(r).then(ph=>{ showPhoto(ph); return fetchMorePhotos(r); }).then(list=>fig && showPhotos(list)).catch(()=>{});
   });
   const row = el("div","row");
   const fiche = el("a","btn","Fiche ↗"); fiche.href = r.url; fiche.target = "_blank"; fiche.style.textDecoration = "none";
@@ -1966,11 +2021,14 @@ document.addEventListener("click", e=>{ if(e.target.closest("[data-close]")) clo
     const box = e.target.closest(".sheet, #rcard"); if(!box || e.touches.length !== 1) return;
     const y = e.touches[0].clientY, top = box.getBoundingClientRect().top;
     if(!e.target.closest(".grab") && !(y - top < 44 && box.scrollTop <= 0)) return;
-    pan = {box, y0:y, t0:Date.now(), dy:0}; box.style.transition = "none";
+    pan = {box, y0:y, x0:e.touches[0].clientX, t0:Date.now(), dy:0, axis:null}; box.style.transition = "none";
   }, {passive:true});
   document.addEventListener("touchmove", e=>{
     if(!pan) return;
-    pan.dy = Math.max(0, e.touches[0].clientY - pan.y0);
+    const ddx = e.touches[0].clientX - pan.x0, ddy = e.touches[0].clientY - pan.y0;
+    if(!pan.axis && Math.hypot(ddx, ddy) > 8) pan.axis = Math.abs(ddy) > Math.abs(ddx)*1.2 ? "y" : "x";      // glisser de côté : on laisse défiler les photos
+    if(pan.axis === "x"){ pan.box.style.transform = ""; pan.dy = 0; return; }
+    pan.dy = Math.max(0, ddy);
     pan.box.style.transform = "translateY("+pan.dy+"px)"; pan.box.style.opacity = String(1 - Math.min(.5, pan.dy/600));
     if(pan.dy > 4 && e.cancelable) e.preventDefault();
   }, {passive:false});
@@ -2094,7 +2152,10 @@ optDuo.checked = prefs.duo; duoRow.hidden = !prefs.duo;
 document.getElementById("av2Name").textContent = (AVATARS.find(x=>x.id===prefs.avatar2) || AVATARS[1]).name;
 optDuo.onchange = ()=>{
   prefs.duo = optDuo.checked; duoRow.hidden = !prefs.duo; placeAvatar(); drawPois(); saveAll();
-  if(prefs.duo){ toast("♥","Mode à deux", "La brume cache maintenant des coins mignons", "#ff9ec4"); const c = map.getCenter(); ensureLove(c.lat, c.lng, 1500); }
+  if(prefs.duo){
+    toast("♥","Mode à deux", "La brume cache maintenant des coins mignons", "#ff9ec4"); const c = map.getCenter(); ensureLove(c.lat, c.lng, 1500);
+    if(!prefs.av2set){ prefs.av2set = true; avFor = "avatar2"; renderAvatars(); openSheet("sAvatar"); }      // première fois : on choisit tout de suite l'autre explorateur
+  }
 };
 const opt3d = document.getElementById("opt3d"); opt3d.checked = prefs.b3d;
 opt3d.onchange = ()=>{ prefs.b3d = opt3d.checked; prefs.slowRelief = false; if(mapReady) apply3d(); saveAll(); };

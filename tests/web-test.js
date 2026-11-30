@@ -25,6 +25,7 @@ const check = (name, cond, info) => { R.checks.push({ name, ok: !!cond, info });
     const vis = e => { const r = e.getBoundingClientRect(); const cs = getComputedStyle(e); return r.width > 0 && r.height > 0 && cs.visibility !== "hidden" && cs.display !== "none"; };
     for (const e of document.querySelectorAll("body *")) {
       if (!vis(e) || /^(svg|path|circle|canvas|img|i|input|select|option|textarea)$/i.test(e.tagName) || e.closest(".maplibregl-canvas-container,.maplibregl-ctrl,.maplibregl-ctrl-attrib,.avgrid .stage,svg")) continue;
+      const sl = e.closest(".slide"); if (sl && sl !== sl.parentElement.firstElementChild) continue;      // photos suivantes du carrousel : hors champ par construction
       if (![...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())) continue;
       const cs = getComputedStyle(e), txt = e.textContent.trim().slice(0, 60);
       const scrolls = /(auto|scroll)/.test(cs.overflowX + cs.overflowY);
@@ -109,7 +110,7 @@ const check = (name, cond, info) => { R.checks.push({ name, ok: !!cond, info });
   check("cone de direction du regard (90° = est)", hd.cone && hd.rot === 90, hd);
   await p.evaluate(() => window.brumeHeading(180, true)); await p.waitForTimeout(200);
   check("le cone tourne avec la boussole", await p.evaluate(() => Math.round(coneMarker.getRotation())) !== 90);
-  check("marqueur = soucoupe", await p.evaluate(() => !!meMarker && meMarker.getElement().textContent.includes("🛸")));
+  check("marqueur = soucoupe dessinee (pas d'emoji)", await p.evaluate(() => !!meMarker && meMarker.getElement().dataset.av === "ufo" && !!meMarker.getElement().querySelector("svg") && !/\p{Extended_Pictographic}/u.test(meMarker.getElement().textContent)));
   // fluidite : le brouillard est redessine a chaque image pendant un glissement
   await p.evaluate(() => { window.__renders = 0; map.on("render", () => window.__renders++); window.__fog0 = fogDraws; });
   // glissement au doigt simule
@@ -200,11 +201,22 @@ const check = (name, cond, info) => { R.checks.push({ name, ok: !!cond, info });
     if (!id) { check("fiche " + pick, false, "aucun parcours"); continue; }
     await p.evaluate((i) => { const r = routes[i]; map.jumpTo({ center: [r.start[1], r.start[0]], zoom: 13 }); openRoute(i); }, id);
     await p.waitForTimeout(3500);
-    const v = await p.evaluate(() => { const top = rcard.getBoundingClientRect().top; const pts = selRoute.geom.map(q => map.project([q[1], q[0]])); return { top: Math.round(top), maxY: Math.round(Math.max(...pts.map(q => q.y))), minY: Math.round(Math.min(...pts.map(q => q.y))), len: rcard.innerText.length, txt: rcard.innerText.slice(0, 300) }; });
+    const v = await p.evaluate(() => { const top = rcard.getBoundingClientRect().top; const pts = selRoute.geom.map(q => map.project([q[1], q[0]])); const c = rcard.cloneNode(true); c.querySelectorAll("figure").forEach(f => f.remove()); document.body.append(c); c.hidden = false; c.style.visibility = "hidden"; const txt = c.innerText; c.remove(); return { top: Math.round(top), maxY: Math.round(Math.max(...pts.map(q => q.y))), minY: Math.round(Math.min(...pts.map(q => q.y))), len: txt.length, txt: txt.slice(0, 300) }; });
     check("fiche " + pick + " : le trace reste visible au-dessus", v.maxY < v.top && v.minY > 0, v);
     check("fiche " + pick + " : texte court (< 420 caracteres)", v.len < 420 && /km/.test(v.txt) && !/google/i.test(v.txt), v.len);
     await shot("05-fiche-" + pick);
   }
+  // carrousel de photos : plusieurs images qu'on fait glisser (fiche officielle des Ecrins, puis une boucle OSM)
+  for (const k of ["g", "w"]) {
+    const id = await p.evaluate((k) => (Object.values(routes).filter(r => r.id[0] === k).sort((a, b) => (b.photos?.length || 0) - (a.photos?.length || 0))[0] || {}).id, k);
+    if (!id) continue;
+    await p.evaluate((i) => openRoute(i), id);
+    await p.waitForFunction(() => document.querySelectorAll("#rcard .photo .slide").length >= 2, null, { timeout: 25000 }).catch(() => {});
+    const car = await p.evaluate(async () => { const tr = document.querySelector("#rcard .photo .track"); if (!tr) return { slides: 0 }; const n = tr.children.length; tr.scrollTo({ left: tr.clientWidth, behavior: "instant" }); await new Promise(r => setTimeout(r, 300)); const on = [...document.querySelectorAll("#rcard .photo .dots i")].findIndex(d => d.classList.contains("on")); return { slides: n, point_actif_apres_glissement: on }; });
+    check("carrousel de photos " + k + " (plusieurs images, on glisse)", car.slides >= 2 && car.point_actif_apres_glissement === 1, car);
+    await shot("05f-carrousel-" + k);
+  }
+  await p.evaluate(() => { const r = Object.values(routes).find(r => r.id[0] === "w"); if (r) openRoute(r.id); }); await p.waitForTimeout(1500);
   // glisser le petit trait vers le bas ferme la fiche
   const swiped = await p.evaluate(async () => {
     const g = rcard.querySelector(".grab"), r = g.getBoundingClientRect(), x = r.left + 20, y = r.top + 2;
@@ -263,7 +275,7 @@ const check = (name, cond, info) => { R.checks.push({ name, ok: !!cond, info });
   check("vue satellite (photos IGN, aplats du plan masques)", sat.on && sat.ign === "visible" && sat.aplats === 0 && [...hosts].includes("data.geopf.fr"), sat);
   await shot("08d-satellite");
   // le bug signale : decocher pendant que les photos chargent (on bouge la carte pour forcer le chargement)
-  await p.evaluate(() => map.jumpTo({ center: [me[1] + 0.05, me[0] + 0.02], zoom: 17 })); await p.waitForTimeout(50);
+  await p.evaluate(() => { setSat(false); setSat(true); }); await p.waitForTimeout(30);      // les photos sont en train de charger
   const loading = await p.evaluate(() => !map.isStyleLoaded());
   await p.tap("#bSat"); await p.waitForTimeout(400);
   check("satellite : on peut decocher meme pendant le chargement", await p.evaluate(() => !prefs.sat && map.getLayoutProperty("sat-fr", "visibility") === "none" && !document.getElementById("bSat").classList.contains("on")), { chargeait: loading });
@@ -299,11 +311,16 @@ const check = (name, cond, info) => { R.checks.push({ name, ok: !!cond, info });
   await p.waitForTimeout(300);
   if (!(await p.evaluate(() => prefs.duo))) await p.evaluate(() => { const o = document.getElementById("optDuo"); o.checked = true; o.onchange(); });
   check("mode a deux active (reglage + choix de son explorateur)", await p.evaluate(() => prefs.duo && !document.getElementById("duoRow").hidden));
-  await p.tap("#sMenu .close"); await p.waitForTimeout(300);
+  check("mode a deux : choix de l'autre explorateur propose", await p.evaluate(() => !document.getElementById("sAvatar").hidden && avFor === "avatar2" && !document.getElementById("avSeg").hidden));
+  await p.tap('.avcard[data-av="octo"]'); await p.waitForTimeout(300);
+  await shot("08b2-choix-autre");
+  await p.evaluate(() => closeSheets()); await p.waitForTimeout(300);
+  check("deuxieme explorateur choisi (poulpe)", await p.evaluate(() => prefs.avatar2 === "octo"));
   const nl = await p.evaluate(async () => { const t0 = performance.now(); for (let i = 0; i < 90 && (busyL || !Object.values(pois).some(x => x.cat === "love")); i++) await new Promise(r => setTimeout(r, 500)); const n = Object.values(pois).some(x => x.cat === "love") ? Object.values(pois).filter(x => x.cat === "love").length : await fetchLove(me[0], me[1], 1500).catch(e => "erreur " + (e.errors ? e.errors.map(x => x.message).join(" / ") : e.message)); const ms = Math.round(performance.now() - t0); const l = Object.values(pois).filter(x => x.cat === "love"); return { n, ms, types: [...new Set(l.map(x => x.k))], ex: l.map(x => x.name).slice(0, 12), hints: l.slice(0, 3).map(x => x.hints[0]) }; });
   check("coins a deux trouves (jardins, belvederes, patisseries...) sans les chaines", typeof nl.n === "number" && nl.n >= 3 && nl.types.length >= 2 && !nl.ex.includes("Chaîne"), nl);
   await p.evaluate(() => { placeAvatar(); setFollow(true); map.jumpTo({ center: [me[1], me[0]], zoom: 16.5, pitch: 55 }); drawPois(); }); await p.waitForTimeout(1500);
-  check("deux explorateurs cote a cote", await p.evaluate(() => !!meMarker && meMarker.getElement().classList.contains("duo") && meMarker.getElement().querySelectorAll(".me").length === 2));
+  check("deux explorateurs cote a cote avec un coeur", await p.evaluate(() => !!meMarker && meMarker.getElement().classList.contains("duo") && meMarker.getElement().querySelectorAll(".me svg").length === 2 && !!meMarker.getElement().querySelector(".heart svg")));
+  await p.evaluate(() => map.jumpTo({ center: [me[1], me[0]], zoom: 18.5, pitch: 40 })); await p.waitForTimeout(900); await shot("08c2-duo-zoom");
   check("epingles des coins a deux visibles", await p.evaluate(() => Object.values(pois).some(x => x.cat === "love" && markers[x.id])));
   await shot("08c-mode-a-deux");
   // indices : plus de lettres, enigmes

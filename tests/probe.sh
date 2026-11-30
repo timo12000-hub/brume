@@ -1,20 +1,12 @@
 #!/bin/bash
-# sonde 7 : vignettes Commons, instances Geotrek, Suisse (geo.admin), descriptions Waymarked
+# sonde 8 : détail Geotrek, difficultés, pages publiques, autres instances
 mkdir -p out; O=out/r.txt; : > $O
-UA="Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Mobile Safari/537.36"
-F="File:Lac_d'Annecy_depuis_le_Mont_Veyrier.jpg"
-for w in 500 640 960 1280; do
-  T=$(curl -s -A "$UA" "https://commons.wikimedia.org/w/api.php?action=query&format=json&titles=File:Annecy_Lake.jpg&prop=imageinfo&iiprop=url&iiurlwidth=$w" | python3 -c "import json,sys;d=json.load(sys.stdin);print(list(d['query']['pages'].values())[0].get('imageinfo',[{}])[0].get('thumburl',''))")
-  echo "thumb $w: $T -> $(curl -s -o /dev/null -w '%{http_code}' -A "$UA" "$T") (sans referer)" >> $O
-done
-echo "--- geotrek" >> $O
-for h in geotrek-admin.ecrins-parcnational.fr admin.rando.vanoise.com geotrek-admin.vanoise.com admin.rando.parc-du-vercors.fr geotrek-admin.mercantour-parcnational.fr admin.rando.mercantour.eu geotrekadmin.cevennes-parcnational.net admin.rando.cevennes-parcnational.net admin.rando.pyrenees-parcnational.fr geotrek-admin.pyrenees-parcnational.fr admin.rando.parc-haut-jura.fr geotrek-admin.parc-livradois-forez.org admin.rando.doubs.fr geotrek.grandsite-gorgesduverdon.fr admin.rando-alpes-haute-provence.fr admin.rando.vosges-du-nord.fr geotrek-admin.parc-vosges-nord.fr admin.geotrek.tarn.fr admin.rando.luberon.fr geotrek-admin.parcduluberon.fr geotrek.parc-aubrac.fr admin.cirkwi.com; do
-  R=$(curl -s -m 15 -A "$UA" -H "Origin: https://appassets.androidplatform.net" -D /tmp/h "https://$h/api/v2/trek/?format=json&page_size=2&language=fr&fields=id,name,description_teaser,length_2d,ascent,duration,difficulty,attachments,departure_geom" | head -c 600)
-  echo "$h :: $(grep -i '^access-control-allow-origin' /tmp/h | tr -d '\r') :: ${R:0:600}" >> $O
-done
-echo "--- suisse" >> $O
-curl -s -m 20 -A "$UA" "https://api3.geo.admin.ch/rest/services/api/MapServer/identify?geometryType=esriGeometryEnvelope&geometry=6.95,46.35,7.05,46.42&sr=4326&layers=all:ch.astra.wanderland&tolerance=0&returnGeometry=false&limit=5&lang=fr" -D /tmp/h | head -c 1500 >> $O
-grep -i '^access-control' /tmp/h >> $O
-echo "--- waymarked tags" >> $O
-for id in 1715066 3364720; do curl -s -m 20 -A "$UA" "https://hiking.waymarkedtrails.org/api/v1/details/relation/$id" | python3 -c "import json,sys;d=json.load(sys.stdin);print({k:d.get(k) for k in ('name','description','tags','official_length','mapped_length','url','wikipedia')})" | head -c 800 >> $O; echo >> $O; done
-curl -s -m 20 "https://hiking.waymarkedtrails.org/api/v1/list/by_area?bbox=690000,5770000,700000,5780000&limit=40" | head -c 2500 >> $O
+UA="Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/130.0 Mobile Safari/537.36"
+H=geotrek-admin.ecrins-parcnational.fr
+curl -s -m 20 "https://$H/api/v2/trek/?format=json&language=fr&page_size=1&in_bbox=6.2,44.8,6.4,45.0&fields=id,name,description_teaser,ambiance,length_2d,ascent,descent,duration,difficulty,route,practice,departure,arrival,attachments,departure_geom,published,public_url,url,slug" | head -c 2500 >> $O; echo >> $O
+curl -s -m 20 "https://$H/api/v2/trek/995106/?format=json&language=fr" | python3 -c "import json,sys;d=json.load(sys.stdin);print(sorted(d.keys()));print({k:d[k] for k in d if k in('url','public_url','slug','duration','difficulty','practice','route','geometry') and k!='geometry'})" >> $O
+for x in trek_difficulty trek_practice trek_route; do echo "$x: $(curl -s -m 20 "https://$H/api/v2/$x/?format=json&language=fr" | head -c 900)" >> $O; done
+for u in https://rando.ecrins-parcnational.fr/trek/995106 https://rando.ecrins-parcnational.fr/fr/trek/995106 https://rando.ecrins-parcnational.fr/trek/995106-vallon-de-la-buffe https://www.rando-alpes-haute-provence.fr/trek/240445 https://rando.parc-livradois-forez.org/trek/31090 https://www.rando-alpes-haute-provence.fr https://rando.parc-livradois-forez.org https://geotrek.parc-livradois-forez.org; do echo "$u -> $(curl -s -o /dev/null -m 15 -w '%{http_code} %{redirect_url}' -A "$UA" $u)" >> $O; done
+for h in geotrek-admin.cevennes-parcnational.net admin-geotrek.pyrenees-parcnational.fr geotrek-admin.parc-du-vercors.fr geotrek-admin.vanoise-parcnational.fr geotrek-admin.mercantour.eu admin.rando.vosgesdunord.fr geotrek-admin.portesdusoleil.com admin.rando.hautes-pyrenees.fr geotrek-admin.haute-loire.fr admin.rando.maurienne-tourisme.com geotrek-admin.serre-poncon.com admin.rando.parc-naturel-perche.fr admin-rando.aube.fr geotrek-admin.parc-haut-jura.fr admin.geotrek.doubs.fr geotrek.cevennes-parcnational.net admin.rando.ecrins.fr geotrek-admin.alpes-azur.com admin.destination-vercors.fr geotrek.vosgesdunord.fr; do
+ echo "$h :: $(curl -s -m 10 "https://$h/api/v2/trek/?format=json&page_size=1&fields=id" | head -c 80)" >> $O; done
+curl -s -m 20 "https://hiking.waymarkedtrails.org/api/v1/details/relation/2795159" | python3 -c "import json,sys;d=json.load(sys.stdin);print(sorted(d.keys()));print(d.get('tags'))" >> $O

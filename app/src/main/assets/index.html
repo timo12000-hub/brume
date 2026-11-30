@@ -352,7 +352,10 @@ const CELL = 0.0002;               // case de brume : 0,0002° ≈ 22,3 m de cô
 const CELL_M = CELL*111320;
 const CELL_M2 = CELL_M*CELL_M;     // ≈ 496 m² par case
 const REVEAL_M = 40;               // rayon dévoilé autour de toi
-const DISCOVER_M = 40;             // distance pour découvrir un lieu
+const DISCOVER_M = 40;             // distance pour découvrir un petit lieu (statue, fontaine…)
+let gpsAcc = 10;                   // précision GPS du dernier point, en mètres
+/* rayon de découverte selon le lieu : un parc, un château ou une page Wikipédia se repèrent par leur centre, qu'on n'atteint pas toujours */
+function discR(p){ const big = p.id[0]==="w" || p.id[0]==="r"; return (p.id.startsWith("wp") ? 70 : big ? 90 : p.cat==="land" ? 55 : DISCOVER_M); }
 const POI_RADIUS = 1000;
 const POI_MAX = 100;               // au plus 100 nouveaux lieux par zone chargée, les plus proches du centre d'abord
 const ROUTE_RADIUS = 5000;         // rayon de recherche des randos et courses
@@ -773,6 +776,7 @@ async function fetchPois(lat,lng,radius){
   if(!ok){ setStatus("Lieux indisponibles pour l'instant, nouvel essai dans 1 min", true); poiRetryAt = Date.now()+60000; return false; }
   for(const [la,ln,t] of pending) checkPois(la,ln,t);
   pending = [];
+  if(me && (mode === "walk" || mode === "bike")) checkPois(me[0], me[1]);     // on était peut-être déjà à côté
   saveAll(); drawPois(); setStatus(n ? n+" lieux cachés dans cette zone" : "Rien de caché ici, explore ailleurs");
   return true;
 }
@@ -848,7 +852,7 @@ function popupContent(p){
   const ul = el("ul");
   const hints = (p.hints||[]).filter(h=>!/lettres|commence par|C'est (un|une|des) /.test(h));
   for(const h of (hints.length ? hints : ["Un endroit à découvrir par toi-même."])) ul.append(el("li",null,h));
-  box.append(ul, el("div","src","Approche-toi à moins de "+DISCOVER_M+" m pour le révéler."));
+  box.append(ul, el("div","src","Approche-toi à moins de "+discR(p)+" m pour le révéler."));
   return box;
 }
 let openPopup = null;
@@ -880,7 +884,7 @@ function drawPois(){
 function checkPois(lat,lng,t){
   let changed = false;
   for(const p of Object.values(pois)){
-    if(p.found || dist([lat,lng],[p.lat,p.lng]) > DISCOVER_M) continue;
+    if(p.found || dist([lat,lng],[p.lat,p.lng]) > discR(p) + Math.min(25, gpsAcc*0.5)) continue;
     p.found = t || Date.now(); dayOf(t).pois.push(p.id); changed = true;
     if(mode === "bike") p.half = true;
     if(!t) discovery(p);
@@ -1225,7 +1229,7 @@ function processPoint(lat,lng,t,gpsSpeed){
   updateMode(p, t || Date.now(), gpsSpeed);
   if(lastPos){
     const d = dist(lastPos, p);
-    if(d < 2) return false;
+    if(d < 2){ if(mode === "walk" || mode === "bike") checkPois(lat,lng,t); return false; }
     if(d < 3000){
       const day = dayOf(t);
       if(mode === "walk"){ if(d < 300){ day.dist += d; day.estSteps += d/STEP_LEN; } }
@@ -1270,6 +1274,7 @@ function onGps(p){
   if(document.getElementById("demo").checked) return;
   const {latitude, longitude, accuracy, speed} = p.coords;
   if(accuracy > 60){ setStatus("GPS imprécis (±"+Math.round(accuracy)+" m)…", true); return; }
+  gpsAcc = isFinite(accuracy) ? accuracy : 10;
   setStatus("GPS actif · ±"+Math.round(accuracy)+" m");
   moveTo(latitude, longitude, speed);
 }

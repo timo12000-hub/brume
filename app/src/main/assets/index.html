@@ -1000,18 +1000,41 @@ async function fetchLove(lat,lng,radius){
     node${A}[amenity=cafe][cuisine~"tea|crepe|ice_cream"][name]${nb};nwr${A}[attraction=carousel];nwr${A}[natural=beach][name];
     node${A}[leisure=bird_hide];nwr${A}[place=islet][name];nwr${A}[tourism=attraction][name~"amoureux|amour|baiser|cadenas",i];
   );out center tags 400;`;
-  const j = await overpass(q); let n = 0;
+  // OpenStreetMap et Wikipédia en même temps : si l'un est indisponible, l'autre suffit
+  const [op, wk] = await Promise.allSettled([overpass(q), fetchLoveWiki(lat,lng,radius)]);
+  if(op.status === "rejected" && wk.status === "rejected") throw op.reason;
+  let n = wk.status === "fulfilled" ? wk.value : 0;
+  const j = op.status === "fulfilled" ? op.value : {elements:[]};
   const els = (j.elements||[]).map(e=>({e, d: dist([lat,lng],[e.lat ?? e.center?.lat ?? 0, e.lon ?? e.center?.lon ?? 0])})).sort((a,b)=>a.d-b.d).map(x=>x.e);
   for(const e of els){
     if(n >= 80) break;
     const la = e.lat ?? e.center?.lat, ln = e.lon ?? e.center?.lon;
     if(!Number.isInteger(e.id) || !/^(node|way|relation)$/.test(e.type) || !isFinite(la) || !isFinite(ln)) continue;
     const id = e.type[0]+e.id; if(pois[id]) continue;
-    const t = e.tags||{}, k = loveKind(t); if(!k) continue;
+    const t = e.tags||{}, k = loveKind(t); if(!k || ((t.shop || t.amenity) && (t.brand || t["brand:wikidata"]))) continue;
     // ni deux belvédères ni deux fontaines collés : un coin tous les 60 m au plus pour un même type
     if(Object.values(pois).some(p=>p.cat==="love" && p.k===k && dist([p.lat,p.lng],[la,ln]) < 60)) continue;
     pois[id] = {id, lat:la, lng:ln, name:String(t.name || LOVE[k][0]).slice(0,120), cat:"love", k, hv:2,
       hints: riddleHints(k, "love", hashStr(id), false), rare: t.name ? 2 : 1, found:null};
+    n++;
+  }
+  return n;
+}
+const LOVE_WIKI = [[/^(roseraie)/i,"rose"],[/^(jardin|parc floral|square)/i,"garden"],[/^(belvédère|point de vue|terrasse)/i,"viewpoint"],
+  [/^(passerelle|pont des arts|pont des amours|pont)/i,"bridge"],[/^(fontaine)/i,"fountain"],[/^(île|ilot|îlot)/i,"island"],[/^(cascade)/i,"waterfall"],
+  [/^(manège|carrousel)/i,"carousel"],[/^(phare)/i,"lighthouse"],[/^(plage)/i,"beach"],[/amour|amoureux/i,"amour"]];
+async function fetchLoveWiki(lat,lng,radius){
+  const u = "https://fr.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=geosearch&ggscoord="+lat.toFixed(5)+"%7C"+lng.toFixed(5)+
+            "&ggsradius="+Math.min(10000, Math.round(radius))+"&ggslimit=100&prop=coordinates&colimit=max";
+  const j = await getJSON(u, null, 15000); let n = 0;
+  for(const pg of Object.values(j.query?.pages||{})){
+    const c = pg.coordinates?.[0], title = String(pg.title||"").slice(0,120);
+    if(!c || !Number.isInteger(pg.pageid) || !isFinite(c.lat) || !isFinite(c.lon) || !title) continue;
+    const m = LOVE_WIKI.find(([re])=>re.test(title)); if(!m) continue;
+    if(/^pont/i.test(title) && !/passerelle|arts|amour/i.test(title) && !/^pont (des|du|de la) /i.test(title)) continue;
+    const id = "wp"+pg.pageid; if(pois[id]) continue;
+    pois[id] = {id, lat:c.lat, lng:c.lon, name:title, cat:"love", k:m[1], hv:2, wiki:"https://fr.wikipedia.org/wiki/"+encodeURIComponent(title.replace(/ /g,"_")),
+      hints: riddleHints(m[1], "love", hashStr(id), true), rare:2, found:null};
     n++;
   }
   return n;

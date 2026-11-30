@@ -210,14 +210,24 @@ const check = (name, cond, info) => { R.checks.push({ name, ok: !!cond, info });
   // bouton itineraire (Google Maps, ouvert seulement au toucher)
   const nav = await p.evaluate(() => { const l = Object.values(pois)[0]; const b = popupContent(l).querySelector("a.nav"); return b ? b.href : null; });
   check("bouton Itineraire vers Google Maps (a pied)", /^https:\/\/www\.google\.com\/maps\/dir\/\?api=1&destination=-?[\d.]+,-?[\d.]+&travelmode=walking$/.test(nav || ""), nav);
+  // mode a deux : Overpass refuse les machines de GitHub, on simule sa reponse pour la requete des coins a deux (Wikipedia reste reel)
+  await ctx.route(/overpass/, async route => {
+    const body = route.request().postData() || "";
+    if (!/love_locks/.test(decodeURIComponent(body))) return route.continue();
+    const c = await p.evaluate(() => me);
+    const el = (id, la, lo, tags) => ({ type: "node", id, lat: c[0] + la, lon: c[1] + lo, tags });
+    route.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify({ elements: [
+      el(9000000001, .002, .001, { tourism: "viewpoint", name: "Belvédère test" }), el(9000000002, -.002, .002, { shop: "pastry", name: "Pâtisserie test" }),
+      el(9000000003, .001, -.003, { amenity: "ice_cream", name: "Glacier test" }), el(9000000004, -.001, -.001, { shop: "pastry", name: "Chaîne", brand: "X" }) ] }) });
+  });
   // mode a deux
   await p.tap("#bMenu"); await p.waitForTimeout(400); await p.tap('.opt:has(#optDuo) .switch, #optDuo').catch(() => p.evaluate(() => { const o = document.getElementById("optDuo"); o.checked = true; o.onchange(); }));
   await p.waitForTimeout(300);
   if (!(await p.evaluate(() => prefs.duo))) await p.evaluate(() => { const o = document.getElementById("optDuo"); o.checked = true; o.onchange(); });
   check("mode a deux active (reglage + choix de son explorateur)", await p.evaluate(() => prefs.duo && !document.getElementById("duoRow").hidden));
   await p.tap("#sMenu .close"); await p.waitForTimeout(300);
-  const nl = await p.evaluate(async () => { const t0 = performance.now(); for (let i = 0; i < 90 && (busyL || !Object.values(pois).some(x => x.cat === "love")); i++) await new Promise(r => setTimeout(r, 500)); const n = Object.values(pois).some(x => x.cat === "love") ? Object.values(pois).filter(x => x.cat === "love").length : await fetchLove(me[0], me[1], 1500).catch(e => "erreur " + (e.errors ? e.errors.map(x => x.message).join(" / ") : e.message)); const ms = Math.round(performance.now() - t0); const l = Object.values(pois).filter(x => x.cat === "love"); return { n, ms, types: [...new Set(l.map(x => x.k))], ex: l.slice(0, 5).map(x => x.name), hints: l.slice(0, 3).map(x => x.hints[0]) }; });
-  check("coins a deux trouves (jardins, belvederes, patisseries...)", typeof nl.n === "number" && nl.n >= 3 && nl.types.length >= 2, nl);
+  const nl = await p.evaluate(async () => { const t0 = performance.now(); for (let i = 0; i < 90 && (busyL || !Object.values(pois).some(x => x.cat === "love")); i++) await new Promise(r => setTimeout(r, 500)); const n = Object.values(pois).some(x => x.cat === "love") ? Object.values(pois).filter(x => x.cat === "love").length : await fetchLove(me[0], me[1], 1500).catch(e => "erreur " + (e.errors ? e.errors.map(x => x.message).join(" / ") : e.message)); const ms = Math.round(performance.now() - t0); const l = Object.values(pois).filter(x => x.cat === "love"); return { n, ms, types: [...new Set(l.map(x => x.k))], ex: l.map(x => x.name).slice(0, 12), hints: l.slice(0, 3).map(x => x.hints[0]) }; });
+  check("coins a deux trouves (jardins, belvederes, patisseries...) sans les chaines", typeof nl.n === "number" && nl.n >= 3 && nl.types.length >= 2 && !nl.ex.includes("Chaîne"), nl);
   await p.evaluate(() => { placeAvatar(); setFollow(true); map.jumpTo({ center: [me[1], me[0]], zoom: 16.5, pitch: 55 }); drawPois(); }); await p.waitForTimeout(1500);
   check("deux explorateurs cote a cote", await p.evaluate(() => !!meMarker && meMarker.getElement().classList.contains("duo") && meMarker.getElement().querySelectorAll(".me").length === 2));
   check("epingles des coins a deux visibles", await p.evaluate(() => Object.values(pois).some(x => x.cat === "love" && markers[x.id])));

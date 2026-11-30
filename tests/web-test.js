@@ -129,6 +129,10 @@ const check = (name, cond, info) => { R.checks.push({ name, ok: !!cond, info });
   const far = await p.evaluate(async () => { setFollow(false); map.jumpTo({ center: [6.86, 45.92], zoom: 11.5, pitch: 0 }); await new Promise(r => setTimeout(r, 400)); scanView(); await new Promise(r => setTimeout(r, 1500)); for (let i = 0; i < 180 && (busy.r || queued.r); i++) await new Promise(r => setTimeout(r, 500)); return Object.values(routes).filter(r => dist([45.92, 6.86], r.start) < 15000).length; });
   check("randos chargees autour d'un endroit regarde de loin (Chamonix)", far >= 4, far);
   if (far < 4) { const dbg = await p.evaluate(async () => { const n = await fetchWaymarked(45.92, 6.86, 15000).catch(e => "err " + e.message); return { n, near: Object.values(routes).filter(r => dist([45.92, 6.86], r.start) < 15000).map(r => r.name), retry: routeRetryAt - Date.now(), areas: areas.r.slice(-5) }; }); console.log("DEBUG chamonix " + JSON.stringify(dbg)); }
+  await p.evaluate(() => map.jumpTo({ center: [6.87, 45.9], zoom: 13, pitch: 68, bearing: 160 })); await p.waitForTimeout(7000);
+  const rel = await p.evaluate(() => ({ terrain: !!map.getTerrain(), alt: Math.round(map.queryTerrainElevation ? (map.queryTerrainElevation([6.865, 45.835]) || 0) : 0), fogMs: (() => { const t = performance.now(); for (let i = 0; i < 10; i++) drawFog(); return Math.round((performance.now() - t) / 10 * 10) / 10; })() }));
+  check("relief 3D actif (montagnes en volume)", rel.terrain && rel.alt > 1000, rel);
+  await shot("05e-relief-chamonix");
   const tr = await p.evaluate(async () => { const t = Object.values(routes).filter(r => r.id[0] === "w").sort((a, b) => a.len - b.len)[0] || Object.values(routes).find(r => r.kind === "hike"); const s = await routeStats(t.id); return { name: s.name, km: Math.round(s.len / 100) / 10, dplus: s.dplus, h: s.hours, lvl: s.level, id: s.id, start: s.start }; });
   check("sentier : distance, D+, duree, difficulte", tr.km > 0 && tr.dplus >= 0 && tr.h > 0 && tr.lvl >= 0, tr);
   const ph = await p.evaluate(async (t) => { const r = routes[t.id]; const t0 = performance.now(); const x = await fetchPhoto(r); return { ok: x ? x.thumb.startsWith("https://") : null, s: Math.round(performance.now() - t0) / 1000 }; }, tr);
@@ -234,7 +238,7 @@ const check = (name, cond, info) => { R.checks.push({ name, ok: !!cond, info });
   await shot("09-relance");
 
   // securite : l'appli ne contacte que les serveurs autorises
-  const allowed = ["localhost","tiles.openfreemap.org","overpass-api.de","overpass.kumi.systems","overpass.private.coffee","hiking.waymarkedtrails.org","api.open-meteo.com","commons.wikimedia.org","upload.wikimedia.org","thumb.wikimedia.org","fr.wikipedia.org","en.wikipedia.org","api3.geo.admin.ch","geotrek-admin.ecrins-parcnational.fr","admin.rando-alpes-haute-provence.fr","geotrek-admin.parc-livradois-forez.org","geotrek-admin.cevennes-parcnational.net","adminrando.vanoise.com","admin-pnrgca.openig.org","admin-geotrek.forets-parcnational.fr"];
+  const allowed = ["localhost","s3.amazonaws.com","tiles.openfreemap.org","overpass-api.de","overpass.kumi.systems","overpass.private.coffee","hiking.waymarkedtrails.org","api.open-meteo.com","commons.wikimedia.org","upload.wikimedia.org","thumb.wikimedia.org","fr.wikipedia.org","en.wikipedia.org","api3.geo.admin.ch","geotrek-admin.ecrins-parcnational.fr","admin.rando-alpes-haute-provence.fr","geotrek-admin.parc-livradois-forez.org","geotrek-admin.cevennes-parcnational.net","adminrando.vanoise.com","admin-pnrgca.openig.org","admin-geotrek.forets-parcnational.fr"];
   const extra = [...hosts].filter(h => h && !allowed.includes(h));
   check("aucun serveur non autorise contacte (ni Google, ni CDN)", extra.length === 0, { contactes: [...hosts], hors_liste: extra });
   check("politique de securite (CSP) active", await p.evaluate(() => !!document.querySelector('meta[http-equiv="Content-Security-Policy"]')));

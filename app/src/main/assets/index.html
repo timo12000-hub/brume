@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0b1d15">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://upload.wikimedia.org https://thumb.wikimedia.org https://hiking.waymarkedtrails.org https://tiles.openfreemap.org https://geotrek-admin.ecrins-parcnational.fr https://admin.rando-alpes-haute-provence.fr https://geotrek-admin.parc-livradois-forez.org https://geotrek-admin.cevennes-parcnational.net https://adminrando.vanoise.com https://admin-pnrgca.openig.org https://admin-geotrek.forets-parcnational.fr; connect-src 'self' https://tiles.openfreemap.org https://overpass-api.de https://overpass.kumi.systems https://overpass.private.coffee https://hiking.waymarkedtrails.org https://api.open-meteo.com https://commons.wikimedia.org https://*.wikipedia.org https://api3.geo.admin.ch https://geotrek-admin.ecrins-parcnational.fr https://admin.rando-alpes-haute-provence.fr https://geotrek-admin.parc-livradois-forez.org https://geotrek-admin.cevennes-parcnational.net https://adminrando.vanoise.com https://admin-pnrgca.openig.org https://admin-geotrek.forets-parcnational.fr; worker-src 'self' blob:; child-src blob:; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://s3.amazonaws.com https://upload.wikimedia.org https://thumb.wikimedia.org https://hiking.waymarkedtrails.org https://tiles.openfreemap.org https://geotrek-admin.ecrins-parcnational.fr https://admin.rando-alpes-haute-provence.fr https://geotrek-admin.parc-livradois-forez.org https://geotrek-admin.cevennes-parcnational.net https://adminrando.vanoise.com https://admin-pnrgca.openig.org https://admin-geotrek.forets-parcnational.fr; connect-src 'self' https://s3.amazonaws.com https://tiles.openfreemap.org https://overpass-api.de https://overpass.kumi.systems https://overpass.private.coffee https://hiking.waymarkedtrails.org https://api.open-meteo.com https://commons.wikimedia.org https://*.wikipedia.org https://api3.geo.admin.ch https://geotrek-admin.ecrins-parcnational.fr https://admin.rando-alpes-haute-provence.fr https://geotrek-admin.parc-livradois-forez.org https://geotrek-admin.cevennes-parcnational.net https://adminrando.vanoise.com https://admin-pnrgca.openig.org https://admin-geotrek.forets-parcnational.fr; worker-src 'self' blob:; child-src blob:; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <title>Brume</title>
 <link rel="stylesheet" href="lib/maplibre-gl.css">
@@ -314,7 +314,7 @@ select{background:var(--panel-solid);color:var(--ink);border:1px solid var(--lin
   <div class="opt"><div>Mode de déplacement<small>Automatique : vélo dès 12 km/h, véhicule dès 30 km/h (brume seulement éclaircie, sans lieux ni points)</small></div>
     <select id="travel"><option value="auto">Automatique</option><option value="walk">Toujours à pied</option><option value="bike">Vélo</option><option value="vehicle">Véhicule</option></select></div>
   <div class="opt"><div>Calques<small>Lieux, panoramas, randos, courses…</small></div><button class="btn" id="bLayers2">Choisir</button></div>
-  <div class="opt"><div>Bâtiments en 3D<small>Désactive si le téléphone rame</small></div><input type="checkbox" class="switch" id="opt3d" checked></div>
+  <div class="opt"><div>Relief et bâtiments en 3D<small>Désactive si le téléphone rame</small></div><input type="checkbox" class="switch" id="opt3d" checked></div>
   <div class="opt"><div>Mode test<small>Touche la carte pour te déplacer, sans GPS</small></div><input type="checkbox" class="switch" id="demo"></div>
   <div class="row">
     <button class="btn" id="bExport">Copier ma sauvegarde</button>
@@ -459,12 +459,23 @@ map.on("load", ()=>{
       }
     }catch(e){}
   }
+  // relief : altitudes ouvertes « Terrain Tiles » (Mapzen, données libres hébergées par AWS), ombrage discret vert
+  try{
+    map.addSource("relief", {type:"raster-dem", tiles:["https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"], tileSize:256, maxzoom:14, encoding:"terrarium",
+      attribution:'Relief <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank">Terrain Tiles (Mapzen)</a>'});
+    const firstSymbol = map.getStyle().layers.find(l=>l.type==="symbol")?.id;
+    map.addLayer({id:"ombrage", type:"hillshade", source:"relief", paint:{"hillshade-shadow-color":"#2f5d45", "hillshade-highlight-color":"#f4fbf2", "hillshade-accent-color":"#4f7d62", "hillshade-exaggeration":0.35}}, firstSymbol);
+    if(map.setSky) map.setSky({"sky-color":"#bfe3d3", "horizon-color":"#e6f2e8", "sky-horizon-blend":0.6, "horizon-fog-blend":0.7, "fog-color":"#dcebdc", "fog-ground-blend":0.4});
+  }catch(e){ console.log("relief indisponible "+e.message); }
   try{ apply3d(); }catch(e){}
   document.querySelectorAll(".maplibregl-ctrl-attrib").forEach(a=>a.classList.remove("maplibregl-compact-show"));  // crédits repliés derrière le « i »
   resizeFog();
   window.openSky();
 });
-function apply3d(){ for(const l of map.getStyle().layers) if(l.type==="fill-extrusion") map.setLayoutProperty(l.id,"visibility", prefs.b3d ? "visible" : "none"); }
+function apply3d(){
+  for(const l of map.getStyle().layers) if(l.type==="fill-extrusion") map.setLayoutProperty(l.id,"visibility", prefs.b3d ? "visible" : "none");
+  if(map.getSource("relief")) map.setTerrain(prefs.b3d ? {source:"relief", exaggeration:1.35} : null);       // vrai relief : montagnes et vallées en volume
+}
 let me = null, follow = true, meMarker = null;
 map.on("dragstart", ()=>setFollow(false));
 function setFollow(v){ follow = v; document.getElementById("bCenter").classList.toggle("on", v); }

@@ -9,11 +9,11 @@ const parts = {
 };
 (async () => {
   let out = "";
-  for (const [k, p] of Object.entries(parts)) {
+  for (const srv of ["https://overpass.kumi.systems/api/interpreter","https://overpass.private.coffee/api/interpreter"]) for (const [k, p] of [["tout", Object.values(parts).join("")], ["bridge", parts.bridge], ["vp", parts.vp]]) {
     const q = `[out:json][timeout:14][bbox:${bb}];(${p});out center tags 400;`, t0 = Date.now();
-    try { const r = await fetch("https://overpass-api.de/api/interpreter", { method: "POST", body: "data=" + encodeURIComponent(q), headers: { "Content-Type": "application/x-www-form-urlencoded" }, signal: AbortSignal.timeout(40000) });
-      const t = await r.text(); out += `${k}: ${r.status} ${Date.now() - t0} ms ${r.ok ? JSON.parse(t).elements.length + " el" : t.slice(0, 200)}\n`;
-    } catch (e) { out += `${k}: erreur ${e.message} ${Date.now() - t0} ms\n`; }
+    try { const r = await fetch(srv, { method: "POST", body: "data=" + encodeURIComponent(q), headers: { "User-Agent": "Mozilla/5.0 (Linux; Android 14) Brume", "Content-Type": "application/x-www-form-urlencoded" }, signal: AbortSignal.timeout(40000) });
+      const t = await r.text(); out += `${srv.slice(8,20)} ${k}: ${r.status} ${Date.now() - t0} ms ${r.ok ? JSON.parse(t).elements.length + " el" : t.slice(0, 200)}\n`;
+    } catch (e) { out += `${srv.slice(8,20)} ${k}: erreur ${e.message} ${Date.now() - t0} ms\n`; }
   }
   fs.mkdirSync("out", { recursive: true }); fs.writeFileSync("out/r.txt", out);
 })();

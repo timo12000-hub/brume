@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0b1d15">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://upload.wikimedia.org https://thumb.wikimedia.org https://hiking.waymarkedtrails.org https://tiles.openfreemap.org; connect-src 'self' https://tiles.openfreemap.org https://overpass-api.de https://overpass.kumi.systems https://overpass.private.coffee https://maps.mail.ru https://hiking.waymarkedtrails.org https://api.open-meteo.com https://commons.wikimedia.org https://*.wikipedia.org; worker-src 'self' blob:; child-src blob:; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://upload.wikimedia.org https://thumb.wikimedia.org https://hiking.waymarkedtrails.org https://tiles.openfreemap.org; connect-src 'self' https://tiles.openfreemap.org https://overpass-api.de https://overpass.kumi.systems https://overpass.private.coffee https://hiking.waymarkedtrails.org https://api.open-meteo.com https://commons.wikimedia.org https://*.wikipedia.org; worker-src 'self' blob:; child-src blob:; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <title>Brume</title>
 <link rel="stylesheet" href="lib/maplibre-gl.css">
@@ -303,7 +303,7 @@ select{background:var(--panel-solid);color:var(--ink);border:1px solid var(--lin
     <div class="row"><button class="btn main" id="bResetYes">Oui, effacer</button><button class="btn" id="bResetNo">Annuler</button></div>
   </div>
   <p class="sub">Confidentialité : ta progression et tes positions restent sur ton téléphone. Pour afficher la carte et les lieux, l'appli demande seulement la zone autour de toi à OpenFreeMap, OpenStreetMap (Overpass), Waymarked Trails, Open-Meteo et Wikimedia Commons. Aucun compte, aucune publicité, aucun traceur.</p>
-  <p class="sub">Carte © OpenStreetMap, tuiles OpenFreeMap, moteur MapLibre. Lieux et parcours de course : OpenStreetMap. Randonnées : Waymarked Trails. Altitudes : Open-Meteo. Photos : Wikimedia Commons.</p>
+  <p class="sub">Carte © OpenStreetMap, tuiles OpenFreeMap, moteur MapLibre. Lieux et parcours de course : OpenStreetMap (serveurs Overpass en Europe). Randonnées : Waymarked Trails. Altitudes : Open-Meteo. Photos : Wikimedia Commons.</p>
 </div>
 
 <div id="splash" aria-hidden="true">
@@ -696,8 +696,8 @@ function warmth(d){
   return ["Froid… très froid","#8fd3e6"];
 }
 /* Toute requête réseau : délai maximal de 25 s, réponse JSON uniquement */
-async function getJSON(url, opts){
-  const ac = new AbortController(), timer = setTimeout(()=>ac.abort(), 25000);
+async function getJSON(url, opts, ms){
+  const ac = new AbortController(), timer = setTimeout(()=>ac.abort(), ms || 25000);
   try{
     const r = await fetch(url, Object.assign({signal:ac.signal, credentials:"omit", referrerPolicy:"no-referrer"}, opts||{}));
     if(!r.ok) throw new Error("HTTP "+r.status);
@@ -705,11 +705,16 @@ async function getJSON(url, opts){
   } finally { clearTimeout(timer); }
 }
 const okUrl = (u, hosts)=>{ try{ const x = new URL(u); return x.protocol === "https:" && hosts.includes(x.hostname); }catch(e){ return false; } };
+/* Overpass : serveurs européens interrogés deux par deux, le premier qui répond gagne ; on retient le plus rapide */
+const OVERPASS = ["https://overpass-api.de/api/interpreter","https://overpass.private.coffee/api/interpreter","https://overpass.kumi.systems/api/interpreter"];
+let opBest = load("opBest", null);
 async function overpass(q){
-  const urls = ["https://overpass-api.de/api/interpreter","https://overpass.kumi.systems/api/interpreter","https://overpass.private.coffee/api/interpreter","https://maps.mail.ru/osm/tools/overpass/api/interpreter"];
+  const list = [...new Set([opBest, ...OVERPASS].filter(u=>OVERPASS.includes(u)))];
+  const ask = u=>getJSON(u,{method:"POST",body:"data="+encodeURIComponent(q),headers:{"Content-Type":"application/x-www-form-urlencoded"}}, 15000)
+    .then(j=>{ if(!Array.isArray(j.elements)) throw new Error("réponse invalide"); opBest = u; save("opBest",u); return j; });
   let err;
-  for(const u of urls){
-    try{ return await getJSON(u,{method:"POST",body:"data="+encodeURIComponent(q),headers:{"Content-Type":"application/x-www-form-urlencoded"}}); }catch(e){ err = e; }
+  for(let i=0;i<list.length;i+=2){
+    try{ return await Promise.any(list.slice(i,i+2).map(ask)); }catch(e){ err = e; }
   }
   throw err;
 }

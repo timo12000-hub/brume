@@ -204,6 +204,13 @@ const check = (name, cond, info) => { R.checks.push({ name, ok: !!cond, info });
   await p.tap('label.layer:has(#ly-mystery)'); await p.waitForTimeout(400);
   check("recocher les fait revenir", await p.evaluate(() => document.querySelectorAll(".pin").length) === pinsBefore);
   await p.tap("#sLayers .close"); await p.waitForTimeout(300);
+  // vue satellite (photos aeriennes IGN a Paris)
+  await p.evaluate(() => { map.jumpTo({ center: [me[1], me[0]], zoom: 16.5, pitch: 45 }); }); await p.tap("#bSat"); await p.waitForTimeout(5000);
+  const sat = await p.evaluate(() => ({ on: prefs.sat, ign: map.getLayoutProperty("sat-fr", "visibility"), aplats: map.getStyle().layers.filter(l => l.type === "fill" && map.getLayoutProperty(l.id, "visibility") !== "none").length, charge: map.isSourceLoaded("sat-fr") }));
+  check("vue satellite (photos IGN, aplats du plan masques)", sat.on && sat.ign === "visible" && sat.aplats === 0 && [...hosts].includes("data.geopf.fr"), sat);
+  await shot("08d-satellite");
+  await p.tap("#bSat"); await p.waitForTimeout(800);
+  check("retour au plan", await p.evaluate(() => !prefs.sat && map.getLayoutProperty("sat-fr", "visibility") === "none" && map.getStyle().layers.some(l => l.type === "fill" && map.getLayoutProperty(l.id, "visibility") !== "none")));
   // indices varies : deux lieux du meme type n'ont pas tous la meme phrase
   const hv = await p.evaluate(() => { const u = Object.values(pois).filter(x => !x.found && x.cat !== "love"); u.forEach(refreshHints); const f = u.map(x => x.hints[0]); return { n: f.length, uniques: new Set(f).size, ex: [...new Set(f)].slice(0, 6) }; });
   check("indices varies", hv.n < 4 || hv.uniques / hv.n > 0.25, hv);
@@ -270,7 +277,7 @@ const check = (name, cond, info) => { R.checks.push({ name, ok: !!cond, info });
   await shot("09-relance");
 
   // securite : l'appli ne contacte que les serveurs autorises
-  const allowed = ["localhost","s3.amazonaws.com","tiles.openfreemap.org","overpass-api.de","overpass.kumi.systems","overpass.private.coffee","hiking.waymarkedtrails.org","api.open-meteo.com","commons.wikimedia.org","upload.wikimedia.org","thumb.wikimedia.org","fr.wikipedia.org","en.wikipedia.org","api3.geo.admin.ch","geotrek-admin.ecrins-parcnational.fr","admin.rando-alpes-haute-provence.fr","geotrek-admin.parc-livradois-forez.org","geotrek-admin.cevennes-parcnational.net","adminrando.vanoise.com","admin-pnrgca.openig.org","admin-geotrek.forets-parcnational.fr"];
+  const allowed = ["localhost","s3.amazonaws.com","data.geopf.fr","wmts.geo.admin.ch","tiles.maps.eox.at","tiles.openfreemap.org","overpass-api.de","overpass.kumi.systems","overpass.private.coffee","hiking.waymarkedtrails.org","api.open-meteo.com","commons.wikimedia.org","upload.wikimedia.org","thumb.wikimedia.org","fr.wikipedia.org","en.wikipedia.org","api3.geo.admin.ch","geotrek-admin.ecrins-parcnational.fr","admin.rando-alpes-haute-provence.fr","geotrek-admin.parc-livradois-forez.org","geotrek-admin.cevennes-parcnational.net","adminrando.vanoise.com","admin-pnrgca.openig.org","admin-geotrek.forets-parcnational.fr"];
   const extra = [...hosts].filter(h => h && !allowed.includes(h));
   check("aucun serveur non autorise contacte (ni Google, ni CDN)", extra.length === 0, { contactes: [...hosts], hors_liste: extra });
   check("politique de securite (CSP) active", await p.evaluate(() => !!document.querySelector('meta[http-equiv="Content-Security-Policy"]')));

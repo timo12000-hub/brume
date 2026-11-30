@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0b1d15">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://s3.amazonaws.com https://upload.wikimedia.org https://thumb.wikimedia.org https://hiking.waymarkedtrails.org https://tiles.openfreemap.org https://geotrek-admin.ecrins-parcnational.fr https://admin.rando-alpes-haute-provence.fr https://geotrek-admin.parc-livradois-forez.org https://geotrek-admin.cevennes-parcnational.net https://adminrando.vanoise.com https://admin-pnrgca.openig.org https://admin-geotrek.forets-parcnational.fr; connect-src 'self' https://s3.amazonaws.com https://tiles.openfreemap.org https://overpass-api.de https://overpass.kumi.systems https://overpass.private.coffee https://hiking.waymarkedtrails.org https://api.open-meteo.com https://commons.wikimedia.org https://*.wikipedia.org https://api3.geo.admin.ch https://geotrek-admin.ecrins-parcnational.fr https://admin.rando-alpes-haute-provence.fr https://geotrek-admin.parc-livradois-forez.org https://geotrek-admin.cevennes-parcnational.net https://adminrando.vanoise.com https://admin-pnrgca.openig.org https://admin-geotrek.forets-parcnational.fr; worker-src 'self' blob:; child-src blob:; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://s3.amazonaws.com https://data.geopf.fr https://wmts.geo.admin.ch https://tiles.maps.eox.at https://upload.wikimedia.org https://thumb.wikimedia.org https://hiking.waymarkedtrails.org https://tiles.openfreemap.org https://geotrek-admin.ecrins-parcnational.fr https://admin.rando-alpes-haute-provence.fr https://geotrek-admin.parc-livradois-forez.org https://geotrek-admin.cevennes-parcnational.net https://adminrando.vanoise.com https://admin-pnrgca.openig.org https://admin-geotrek.forets-parcnational.fr; connect-src 'self' https://s3.amazonaws.com https://data.geopf.fr https://wmts.geo.admin.ch https://tiles.maps.eox.at https://tiles.openfreemap.org https://overpass-api.de https://overpass.kumi.systems https://overpass.private.coffee https://hiking.waymarkedtrails.org https://api.open-meteo.com https://commons.wikimedia.org https://*.wikipedia.org https://api3.geo.admin.ch https://geotrek-admin.ecrins-parcnational.fr https://admin.rando-alpes-haute-provence.fr https://geotrek-admin.parc-livradois-forez.org https://geotrek-admin.cevennes-parcnational.net https://adminrando.vanoise.com https://admin-pnrgca.openig.org https://admin-geotrek.forets-parcnational.fr; worker-src 'self' blob:; child-src blob:; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <title>Brume</title>
 <link rel="stylesheet" href="lib/maplibre-gl.css">
@@ -51,6 +51,9 @@ html,body{margin:0;height:100%;background:var(--night);color:var(--ink);font:14p
 .round{width:48px;height:48px;border-radius:16px;display:grid;place-items:center;color:var(--ink);font:800 13px var(--display);cursor:pointer;padding:0}
 .round.on{background:var(--leaf);color:var(--night);border-color:transparent}
 .round svg{width:22px;height:22px}
+.seg{display:flex;gap:4px;padding:4px;margin:6px 0 12px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid var(--line)}
+.seg button{flex:1;padding:9px;border:0;border-radius:10px;background:none;color:var(--muted);font:600 14px var(--body);cursor:pointer}
+.seg button.on{background:var(--leaf);color:var(--night)}
 .tilt{width:48px;height:140px;border-radius:16px;position:relative}
 .tilt input{position:absolute;width:120px;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-90deg);margin:0;accent-color:var(--leaf)}
 .tilt-label{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
@@ -281,6 +284,7 @@ select{background:var(--panel-solid);color:var(--ink);border:1px solid var(--lin
   <div class="tilt glass"><input type="range" id="tilt" min="0" max="75" value="60" aria-label="Inclinaison de la carte"></div>
   <span class="tilt-label">Incliner</span>
   <button class="round glass" id="bNorth" title="Remettre le nord en haut" aria-label="Remettre le nord en haut"><svg viewBox="0 0 24 24" id="compass"><path d="M12 2l4 10h-8z" fill="#c8f169"/><path d="M12 22l-4-10h8z" fill="#9dbfaa"/></svg></button>
+  <button class="round glass" id="bSat" title="Vue satellite" aria-label="Basculer la vue satellite"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M13 7l4 4-6 6-4-4z"/><path d="M9.5 4.5l3 3M4.5 9.5l3 3M16.5 11.5l3 3M11.5 16.5l3 3"/><path d="M17 17c1.5 0 3 1.5 3 3"/></svg></button>
   <button class="round glass" id="bLayers" title="Choisir ce qui s'affiche" aria-label="Calques"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg></button>
   <button class="round glass" id="bTrails" title="Randos et courses autour de moi" aria-label="Randos et courses autour de moi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20l5-9 4 5 3-4 6 8z"/><circle cx="16" cy="5" r="2"/></svg></button>
 </div>
@@ -300,6 +304,7 @@ select{background:var(--panel-solid);color:var(--ink);border:1px solid var(--lin
   <div class="grab"></div><button class="close" data-close>Fermer</button>
   <h2>Calques</h2>
   <div class="sub">Coche ce que tu veux voir sur la carte.</div>
+  <div class="seg" id="baseSeg"><button data-b="plan">Plan</button><button data-b="sat">Satellite</button></div>
   <div id="layerList"></div>
 </div>
 <div class="sheet" id="sAvatar" hidden>
@@ -338,8 +343,8 @@ select{background:var(--panel-solid);color:var(--ink);border:1px solid var(--lin
     Effacer toute ta progression ? C'est définitif.
     <div class="row"><button class="btn main" id="bResetYes">Oui, effacer</button><button class="btn" id="bResetNo">Annuler</button></div>
   </div>
-  <p class="sub">Confidentialité : ta progression et tes positions restent sur ton téléphone. Pour afficher la carte, les lieux et les randos, l'appli demande seulement la zone regardée à OpenFreeMap, OpenStreetMap (Overpass), Wikipédia, Waymarked Trails, aux portails Geotrek des parcs, à SuisseMobile (geo.admin.ch), Open-Meteo, Terrain Tiles et Wikimedia Commons. Le bouton Itinéraire ouvre Google Maps seulement quand tu le touches. Aucun compte, aucune publicité, aucun traceur.</p>
-  <p class="sub">Carte © OpenStreetMap, tuiles OpenFreeMap, moteur MapLibre. Lieux : OpenStreetMap (serveurs Overpass en Europe) et Wikipédia. Parcours de course : OpenStreetMap. Randonnées : fiches officielles des parcs (Geotrek), SuisseMobile et Waymarked Trails. Altitudes : Open-Meteo et Terrain Tiles (Mapzen). Photos : parcs et Wikimedia Commons.</p>
+  <p class="sub">Confidentialité : ta progression et tes positions restent sur ton téléphone. Pour afficher la carte, les lieux et les randos, l'appli demande seulement la zone regardée à OpenFreeMap, OpenStreetMap (Overpass), Wikipédia, Waymarked Trails, aux portails Geotrek des parcs, à SuisseMobile (geo.admin.ch), Open-Meteo, Terrain Tiles, l'IGN, swisstopo, EOX et Wikimedia Commons. Le bouton Itinéraire ouvre Google Maps seulement quand tu le touches. Aucun compte, aucune publicité, aucun traceur.</p>
+  <p class="sub">Carte © OpenStreetMap, tuiles OpenFreeMap, moteur MapLibre. Lieux : OpenStreetMap (serveurs Overpass en Europe) et Wikipédia. Parcours de course : OpenStreetMap. Randonnées : fiches officielles des parcs (Geotrek), SuisseMobile et Waymarked Trails. Altitudes : Open-Meteo et Terrain Tiles (Mapzen). Vue satellite : IGN (France), swisstopo (Suisse), Sentinel-2 cloudless d'EOX (ailleurs). Photos : parcs et Wikimedia Commons.</p>
 </div>
 
 <div id="splash" aria-hidden="true">
@@ -477,6 +482,23 @@ map.on("load", ()=>{
     map.addLayer({id:"ombrage", type:"hillshade", source:"relief", paint:{"hillshade-shadow-color":"#2f5d45", "hillshade-highlight-color":"#f4fbf2", "hillshade-accent-color":"#4f7d62", "hillshade-exaggeration":0.35}}, firstSymbol);
     if(map.setSky) map.setSky({"sky-color":"#bfe3d3", "horizon-color":"#e6f2e8", "sky-horizon-blend":0.6, "horizon-fog-blend":0.7, "fog-color":"#dcebdc", "fog-ground-blend":0.4});
   }catch(e){ console.log("relief indisponible "+e.message); }
+  // vue satellite, images ouvertes : IGN (France, 20 cm), swisstopo (Suisse), Sentinel-2 sans nuages d'EOX ailleurs
+  try{
+    const below = map.getStyle().layers.find(l=>l.type!=="background")?.id;
+    const SAT = [
+      ["sat-monde", ["https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/{z}/{y}/{x}.jpg"], 14, null,
+        '<a href="https://s2maps.eu" target="_blank">Sentinel-2 cloudless</a> par EOX (données Copernicus Sentinel 2016)'],
+      ["sat-fr", ["https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=ORTHOIMAGERY.ORTHOPHOTOS&STYLE=normal&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}&FORMAT=image/jpeg"], 19, [-5.3,41.3,9.6,51.15],
+        'Photos aériennes <a href="https://geoservices.ign.fr" target="_blank">IGN</a>'],
+      ["sat-ch", ["https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.swissimage/default/current/3857/{z}/{x}/{y}.jpeg"], 19, [5.95,45.82,10.49,47.81],
+        'Photos aériennes <a href="https://www.swisstopo.admin.ch" target="_blank">swisstopo</a>']
+    ];
+    for(const [id, tiles, maxzoom, bounds, attribution] of SAT){
+      map.addSource(id, Object.assign({type:"raster", tiles, tileSize:256, maxzoom, attribution}, bounds ? {bounds} : {}));
+      map.addLayer({id, type:"raster", source:id, layout:{visibility:"none"}, paint:{"raster-fade-duration":150}}, below);
+    }
+  }catch(e){ console.log("satellite indisponible "+e.message); }
+  try{ applySat(); }catch(e){}
   try{ apply3d(); }catch(e){}
   document.querySelectorAll(".maplibregl-ctrl-attrib").forEach(a=>a.classList.remove("maplibregl-compact-show"));  // crédits repliés derrière le « i »
   resizeFog();
@@ -487,6 +509,34 @@ function apply3d(){
   const on = prefs.b3d && !prefs.slowRelief;
   if(map.getSource("relief")){ map.setTerrain(on ? {source:"relief", exaggeration:1.35} : null); if(on) watchRelief(); }       // vrai relief : montagnes et vallées en volume
 }
+/* vue satellite : les photos remplacent les aplats du plan ; routes estompées, noms gardés */
+const satSaved = {};
+function applySat(){
+  const on = !!prefs.sat;
+  for(const id of ["sat-monde","sat-fr","sat-ch"]) if(map.getLayer(id)) map.setLayoutProperty(id, "visibility", on ? "visible" : "none");
+  for(const l of map.getStyle().layers){
+    if(/^sat-/.test(l.id)) continue;
+    try{
+      if(l.type === "fill" || l.id === "ombrage"){
+        if(on){ if(!(l.id in satSaved)) satSaved[l.id] = map.getLayoutProperty(l.id,"visibility") || "visible"; map.setLayoutProperty(l.id,"visibility","none"); }
+        else if(l.id in satSaved) map.setLayoutProperty(l.id,"visibility",satSaved[l.id]);
+      } else if(l.type === "line"){
+        const k = "o:"+l.id;
+        if(on){ if(!(k in satSaved)) satSaved[k] = map.getPaintProperty(l.id,"line-opacity") ?? 1; map.setPaintProperty(l.id,"line-opacity",0.35); }
+        else if(k in satSaved) map.setPaintProperty(l.id,"line-opacity",satSaved[k]);
+      } else if(l.type === "fill-extrusion"){
+        const k = "x:"+l.id;
+        if(on){ if(!(k in satSaved)) satSaved[k] = map.getPaintProperty(l.id,"fill-extrusion-opacity") ?? 1; map.setPaintProperty(l.id,"fill-extrusion-opacity",0.55); }
+        else if(k in satSaved) map.setPaintProperty(l.id,"fill-extrusion-opacity",satSaved[k]);
+      }
+    }catch(e){}
+  }
+  document.getElementById("bSat").classList.toggle("on", on);
+  document.querySelectorAll("#baseSeg button").forEach(b=>b.classList.toggle("on", (b.dataset.b === "sat") === on));
+}
+function setSat(v){ prefs.sat = v; saveAll(); if(map.isStyleLoaded()) applySat(); }
+document.getElementById("bSat").onclick = ()=>setSat(!prefs.sat);
+document.querySelectorAll("#baseSeg button").forEach(b=>b.onclick = ()=>setSat(b.dataset.b === "sat"));
 /* garde-fou : si le relief fait ramer la carte (moins de ~10 images/s), on le coupe et on le dit */
 let reliefWatch = 0;
 function watchRelief(){

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Icône monochrome (thèmes Android 13+) : montagne, lune, explorateur -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#FFFFFFFF" android:pathData="M67,30A7,7 0,1 0,74,39.5A5.6,5.6 0,1 1,67,30Z"/>
+    <path android:fillColor="#FFFFFFFF" android:pathData="M24,76L46,44L60,62L68,55L84,76Z"/>
+    <path android:fillColor="#FFFFFFFF" android:pathData="M50.00,82a4,4 0,1 1,8.00,0a4,4 0,1 1,-8.00,0z"/>
+</vector>

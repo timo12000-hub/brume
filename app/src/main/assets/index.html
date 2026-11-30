@@ -136,6 +136,12 @@ select{background:var(--panel-solid);color:var(--ink);border:1px solid var(--lin
 @keyframes halo{50%{transform:scale(1.5);opacity:.4}}
 .me .e{font-size:40px;line-height:1;position:relative;bottom:6px;filter:drop-shadow(0 4px 4px rgba(0,0,0,.35))}
 .dotav{width:22px;height:22px;border-radius:50%;background:var(--lime);border:3px solid #fff;box-shadow:0 0 0 0 rgba(200,241,105,.6);animation:pulse 2.2s infinite}
+.duo{position:relative;display:flex;align-items:flex-end;pointer-events:none}
+.duo .me{width:44px}.duo .me.second .e{animation-delay:-.7s}.duo .me.second{margin-left:-6px}
+.duo.dots{gap:4px;align-items:center}.duo.dots .me{width:22px}
+.duo .heart{position:absolute;left:50%;top:-10px;margin-left:-6px;font-size:13px;color:#ff7fb0;text-shadow:0 1px 3px rgba(0,0,0,.35);animation:beat 1.6s ease-in-out infinite}
+.duo.dots .heart{top:-16px}
+@keyframes beat{0%,100%{transform:scale(1)}15%{transform:scale(1.25)}30%{transform:scale(1)}45%{transform:scale(1.15)}}
 .me.dotme{width:22px;height:22px;place-items:center}
 @keyframes pulse{70%{box-shadow:0 0 0 18px rgba(200,241,105,0)}100%{box-shadow:0 0 0 0 rgba(200,241,105,0)}}
 .cone{width:190px;height:190px;pointer-events:none;transition:opacity .4s}
@@ -308,6 +314,8 @@ select{background:var(--panel-solid);color:var(--ink);border:1px solid var(--lin
   <div class="grab"></div><button class="close" data-close>Fermer</button>
   <h2>Réglages</h2>
   <div class="opt"><div>Mon explorateur<small id="avName">Luciole</small></div><button class="btn" id="bAvatar">Changer</button></div>
+  <div class="opt"><div>Mode à deux ♥<small>Vous marchez côte à côte sur la carte, et la brume cache aussi des coins mignons : jardins, belvédères, ponts aux cadenas, pâtisseries…</small></div><input type="checkbox" class="switch" id="optDuo"></div>
+  <div class="opt" id="duoRow" hidden><div>Son explorateur<small id="av2Name">Grenouille</small></div><button class="btn" id="bAvatar2">Changer</button></div>
   <div class="opt" id="optBgRow" hidden><div>Exploration en arrière-plan<small>La brume se dissipe même écran éteint (notification permanente)</small></div><input type="checkbox" class="switch" id="optBg" checked></div>
   <div class="opt"><div>Objectif de pas<small>Le cercle en haut se remplit vers cet objectif</small></div>
     <select id="goal"><option>5000</option><option>8000</option><option selected>10000</option><option>12000</option><option>15000</option></select></div>
@@ -330,8 +338,8 @@ select{background:var(--panel-solid);color:var(--ink);border:1px solid var(--lin
     Effacer toute ta progression ? C'est définitif.
     <div class="row"><button class="btn main" id="bResetYes">Oui, effacer</button><button class="btn" id="bResetNo">Annuler</button></div>
   </div>
-  <p class="sub">Confidentialité : ta progression et tes positions restent sur ton téléphone. Pour afficher la carte et les lieux, l'appli demande seulement la zone autour de toi à OpenFreeMap, OpenStreetMap (Overpass), Wikipédia, Waymarked Trails, Open-Meteo et Wikimedia Commons. Aucun compte, aucune publicité, aucun traceur.</p>
-  <p class="sub">Carte © OpenStreetMap, tuiles OpenFreeMap, moteur MapLibre. Lieux : OpenStreetMap (serveurs Overpass en Europe) et Wikipédia. Parcours de course : OpenStreetMap. Randonnées : Waymarked Trails. Altitudes : Open-Meteo. Photos : Wikimedia Commons.</p>
+  <p class="sub">Confidentialité : ta progression et tes positions restent sur ton téléphone. Pour afficher la carte, les lieux et les randos, l'appli demande seulement la zone regardée à OpenFreeMap, OpenStreetMap (Overpass), Wikipédia, Waymarked Trails, aux portails Geotrek des parcs, à SuisseMobile (geo.admin.ch), Open-Meteo, Terrain Tiles et Wikimedia Commons. Le bouton Itinéraire ouvre Google Maps seulement quand tu le touches. Aucun compte, aucune publicité, aucun traceur.</p>
+  <p class="sub">Carte © OpenStreetMap, tuiles OpenFreeMap, moteur MapLibre. Lieux : OpenStreetMap (serveurs Overpass en Europe) et Wikipédia. Parcours de course : OpenStreetMap. Randonnées : fiches officielles des parcs (Geotrek), SuisseMobile et Waymarked Trails. Altitudes : Open-Meteo et Terrain Tiles (Mapzen). Photos : parcs et Wikimedia Commons.</p>
 </div>
 
 <div id="splash" aria-hidden="true">
@@ -379,6 +387,7 @@ const CAT = {
   hist:{label:"Histoire", color:"#f0c96a", pts:30, letter:"H"},
   land:{label:"Paysages et panoramas", color:"#7fe3a5", pts:25, letter:"P"},
   cult:{label:"Culture",  color:"#8fe6dc", pts:20, letter:"C"},
+  love:{label:"Coin à deux", color:"#ff9ec4", pts:25, letter:"♥"},
 };
 const AVATARS = [
   {id:"dot",     name:"Luciole",        e:null, anim:"",         tag:"Sobre, lumineuse, efficace"},
@@ -408,8 +417,8 @@ if(load("routesV", 0) < 4){               // v3 : randos officielles des parcs +
 let days = load("days", {});
 let stepState = load("stepState", {last:null});
 try{ localStorage.removeItem("brume_lastFetch"); localStorage.removeItem("brume_lastRouteFetch"); }catch(e){}
-let prefs = Object.assign({goal:10000, b3d:true, avatar:"dot", bg:true, travel:"auto"}, load("prefs", {}));
-prefs.layers = Object.assign({mystery:true, found:true, hist:true, land:true, cult:true, hike:true, run:true}, prefs.layers||{});
+let prefs = Object.assign({goal:10000, b3d:true, avatar:"dot", avatar2:"frog", duo:false, bg:true, travel:"auto"}, load("prefs", {}));
+prefs.layers = Object.assign({mystery:true, found:true, hist:true, land:true, cult:true, love:true, hike:true, run:true}, prefs.layers||{});
 const routesOn = ()=>prefs.layers.hike || prefs.layers.run;
 try{ localStorage.removeItem("brume_trails"); localStorage.removeItem("brume_lastTrailFetch"); }catch(e){}
 let saveTimer = null;
@@ -444,6 +453,7 @@ const map = new maplibregl.Map({
   container:"map",
   style:"https://tiles.openfreemap.org/styles/liberty",
   center:[startCenter[1], startCenter[0]], zoom:16.5, pitch:60, bearing:-20, maxPitch:75,
+  pixelRatio: Math.min(devicePixelRatio||1, 2), fadeDuration: 120, renderWorldCopies: false, maxTileCacheSize: 300, antialias: false,
   attributionControl:{compact:true}
 });
 map.touchPitch.enable();
@@ -534,27 +544,37 @@ function placeAvatar(){
   if(meMarker){ meMarker.remove(); meMarker = null; }
   if(!me) return;
   if(coneMarker) coneMarker.setLngLat([me[1],me[0]]); else if(heading != null) setHeading(heading);
-  const a = AVATARS.find(x=>x.id===prefs.avatar) || AVATARS[0];
+  const a = AVATARS.find(x=>x.id===prefs.avatar) || AVATARS[0], b = AVATARS.find(x=>x.id===prefs.avatar2) || AVATARS[1];
+  const fig = prefs.duo ? (a.e || b.e) : a.e;
+  let elx = avatarEl(prefs.avatar);
+  if(prefs.duo){                                       // mode à deux : les deux explorateurs côte à côte, un petit cœur au-dessus
+    elx = el("div","duo"+(fig ? "" : " dots")); const b2 = avatarEl(prefs.avatar2); b2.classList.add("second");
+    elx.append(avatarEl(prefs.avatar), b2, el("span","heart","♥"));
+  }
   // le point lumineux est centré sur la position ; les personnages ont les pieds (le halo) sur la position, comme le centre du cône
-  meMarker = new maplibregl.Marker({element:avatarEl(prefs.avatar), anchor: a.e ? "bottom" : "center", offset: a.e ? [0, 8] : [0, 0], pitchAlignment: a.e ? "viewport" : "map", rotationAlignment: a.e ? "viewport" : "map"})
+  meMarker = new maplibregl.Marker({element:elx, anchor: fig ? "bottom" : "center", offset: fig ? [0, 8] : [0, 0], pitchAlignment: fig ? "viewport" : "map", rotationAlignment: fig ? "viewport" : "map"})
     .setLngLat([me[1],me[0]]).addTo(map);
   meMarker.getElement().style.zIndex = "3";
 }
+let avFor = "avatar";              // « avatar » : le mien ; « avatar2 » : celui de l'autre (mode à deux)
 function renderAvatars(){
   const g = document.getElementById("avgrid"); g.replaceChildren();
+  document.querySelector("#sAvatar h2").textContent = avFor === "avatar2" ? "Son explorateur" : "Mon explorateur";
+  document.querySelector("#sAvatar .sub").textContent = avFor === "avatar2" ? "Celui ou celle qui marche à côté de toi." : "C'est lui qui marche sur la carte.";
   for(const a of AVATARS){
-    const c = document.createElement("button"); c.className = "avcard"+(prefs.avatar===a.id?" on":""); c.dataset.av = a.id;
+    const c = document.createElement("button"); c.className = "avcard"+(prefs[avFor]===a.id?" on":""); c.dataset.av = a.id;
     const st = document.createElement("div"); st.className = "stage"; st.append(avatarEl(a.id));
     const n = document.createElement("b"); n.textContent = a.name;
     const t = document.createElement("small"); t.textContent = a.tag;
     c.append(st, n, t);
-    c.onclick = ()=>{ prefs.avatar = a.id; saveAll(); renderAvatars(); placeAvatar(); document.getElementById("avName").textContent = a.name; };
+    c.onclick = ()=>{ prefs[avFor] = a.id; saveAll(); renderAvatars(); placeAvatar(); document.getElementById(avFor === "avatar2" ? "av2Name" : "avName").textContent = a.name; };
     g.append(c);
   }
 }
-function openAvatars(){ renderAvatars(); openSheet("sAvatar"); }
+function openAvatars(){ avFor = "avatar"; renderAvatars(); openSheet("sAvatar"); }
 document.getElementById("bAvGo").onclick = ()=>closeSheets();
 document.getElementById("bAvatar").onclick = openAvatars;
+document.getElementById("bAvatar2").onclick = ()=>{ avFor = "avatar2"; renderAvatars(); openSheet("sAvatar"); };
 
 /* ================= brume =================
    Couche dessinée à chaque image de la carte ("render") : elle suit le doigt sans décalage.
@@ -563,7 +583,7 @@ document.getElementById("bAvatar").onclick = openAvatars;
 const fog = document.createElement("canvas"); fog.id = "fog";
 map.getCanvasContainer().appendChild(fog);
 const ctx = fog.getContext("2d");
-const FOG_DPR = Math.min(devicePixelRatio||1, 1.5);
+const FOG_DPR = 1;            // la brume est floue par nature : une résolution réduite ne se voit pas et soulage beaucoup le téléphone
 const brush = document.createElement("canvas"); brush.width = brush.height = 128;
 { const b = brush.getContext("2d"), g = b.createRadialGradient(64,64,14,64,64,64); g.addColorStop(0,"rgba(0,0,0,1)"); g.addColorStop(.45,"rgba(0,0,0,.8)"); g.addColorStop(1,"rgba(0,0,0,0)"); b.fillStyle = g; b.fillRect(0,0,128,128); }
 let fogW = 0, fogH = 0, fogGrad = null, fogDraws = 0, selRoute = null;
@@ -576,6 +596,25 @@ function resizeFog(){
   fogGrad.addColorStop(0,"rgba(10,30,22,.9)"); fogGrad.addColorStop(.55,"rgba(16,46,33,.82)"); fogGrad.addColorStop(1,"rgba(24,62,44,.74)");
   drawFog();
 }
+/* paquets de 8 × 8 cases (≈ 180 m), reconstruits seulement quand de nouvelles cases sont dévoilées */
+let fogIdx = null, fogIdxKey = "";
+function fogIndex(){
+  const key = cells.size+":"+lightCells.size;
+  if(fogIdx && key === fogIdxKey) return fogIdx;
+  const build = (set, skip)=>{
+    const m = new Map();
+    for(const k of set){
+      if(skip && skip.has(k)) continue;
+      const c = k.indexOf(":"), i = +k.slice(0,c), j = +k.slice(c+1), bk = (i>>3)+":"+(j>>3);
+      const la = i*CELL, ln = j*CELL/Math.cos(la*Math.PI/180);
+      let g = m.get(bk); if(!g){ g = {pts:[], s:la, n:la, w:ln, e:ln}; m.set(bk, g); }
+      g.pts.push(la, ln); if(la < g.s) g.s = la; if(la > g.n) g.n = la; if(ln < g.w) g.w = ln; if(ln > g.e) g.e = ln;
+    }
+    const out = [...m.values()]; for(const g of out){ g.cy = (g.s+g.n)/2; g.cx = (g.w+g.e)/2; } return out;
+  };
+  fogIdx = {full: build(cells), light: lightCells.size ? build(lightCells, cells) : []}; fogIdxKey = key;
+  return fogIdx;
+}
 function drawFog(){
   if(!fogGrad) return;
   fogDraws++;
@@ -587,29 +626,23 @@ function drawFog(){
   const b = map.getBounds(), padLa = (b.getNorth()-b.getSouth())*.15+CELL, padLo = (b.getEast()-b.getWest())*.15+CELL;
   const S = b.getSouth()-padLa, N = b.getNorth()+padLa, W = b.getWest()-padLo, E = b.getEast()+padLo;
   const kLng = REVEAL_M*1.15/111320;
-  for(const k of cells){
-    const [la,ln] = cellCenter(k);
-    if(la < S || la > N || ln < W || ln > E) continue;
-    const p = map.project([ln,la]);
-    if(p.x < -150 || p.y < -150 || p.x > fogW+150 || p.y > fogH+150) continue;
-    const q = map.project([ln + kLng/Math.cos(la*Math.PI/180), la]);
-    const r = Math.max(1.5, Math.hypot(q.x-p.x, q.y-p.y));
-    ctx.drawImage(brush, p.x-r, p.y-r, r*2, r*2);
-  }
-  if(lightCells.size){
-    ctx.globalAlpha = .45;
-    for(const k of lightCells){
-      if(cells.has(k)) continue;
-      const [la,ln] = cellCenter(k);
-      if(la < S || la > N || ln < W || ln > E) continue;
-      const p = map.project([ln,la]);
-      if(p.x < -150 || p.y < -150 || p.x > fogW+150 || p.y > fogH+150) continue;
-      const q = map.project([ln + kLng/Math.cos(la*Math.PI/180), la]);
-      const r = Math.max(1.5, Math.hypot(q.x-p.x, q.y-p.y));
-      ctx.drawImage(brush, p.x-r, p.y-r, r*2, r*2);
+  // index spatial : seuls les paquets de cases visibles sont parcourus, et la taille du pinceau est calculée une fois par paquet
+  const drawSet = (idx)=>{
+    for(const g of idx){
+      if(g.n < S || g.s > N || g.e < W || g.w > E) continue;
+      const p0 = map.project([g.cx, g.cy]), q0 = map.project([g.cx + kLng/Math.cos(g.cy*Math.PI/180), g.cy]);
+      const r = Math.max(1.5, Math.hypot(q0.x-p0.x, q0.y-p0.y)), m = 150 + r;
+      const pts = g.pts;
+      for(let i=0;i<pts.length;i+=2){
+        const p = map.project([pts[i+1], pts[i]]);
+        if(p.x < -m || p.y < -m || p.x > fogW+m || p.y > fogH+m) continue;
+        ctx.drawImage(brush, p.x-r, p.y-r, r*2, r*2);
+      }
     }
-    ctx.globalAlpha = 1;
-  }
+  };
+  drawSet(fogIndex().full);
+  const L = fogIndex().light;
+  if(L.length){ ctx.globalAlpha = .45; drawSet(L); ctx.globalAlpha = 1; }
   ctx.globalCompositeOperation = "source-over";
   // tracé choisi, au-dessus de la brume
   if(selRoute){
@@ -743,6 +776,67 @@ const KIND = {
   theatre:["un théâtre","On y a beaucoup applaudi."],
   place_of_worship:["un lieu de culte","Un lieu de recueillement, souvent chargé d'histoire."]
 };
+/* énigmes : plusieurs formulations par type de lieu, choisies selon le lieu (deux lieux voisins n'ont pas les mêmes) */
+const RIDDLES = {
+  castle:["Des remparts, des tours, et sûrement quelques fantômes.","On y donnait des banquets bien avant toi.","Un seigneur y régnait sur les terres alentour."],
+  ruins:["Les murs tiennent encore debout, par habitude.","Le lierre a gagné la partie, pas les pierres.","Un toit manque. Peut-être même plusieurs."],
+  monument:["Du marbre ou du bronze, et une date à retenir.","Il se dresse là pour une bonne raison.","On le salue parfois en passant."],
+  memorial:["Des noms gravés, que l'on vient lire en silence.","Une plaque ou une stèle se souvient pour nous.","Ici, on prend le temps de se souvenir."],
+  archaeological_site:["Des archéologues y ont gratté la terre au pinceau.","Les plus vieux habitants du coin ont laissé des traces.","Sous tes pieds, des millénaires."],
+  church:["Lève les yeux : un clocher sert de repère.","Des vitraux filtrent la lumière à l'intérieur.","Les mariages et les cloches y résonnent depuis longtemps."],
+  chapel:["Petite, discrète, et pleine de calme.","Juste quelques bancs et beaucoup de silence.","On y entre souvent en chuchotant."],
+  wayside_cross:["Elle se tient souvent à un carrefour.","Une silhouette de pierre ou de fer au bord du chemin.","Les marcheurs d'autrefois s'y arrêtaient."],
+  wayside_shrine:["Une niche, une statuette, parfois une bougie.","Un minuscule abri pour une prière rapide.","Les pèlerins le connaissaient bien."],
+  fort:["Des murs épais pensés pour tenir un siège.","Ses meurtrières regardent encore l'horizon.","Ici, on guettait l'ennemi."],
+  city_gate:["Autrefois, on payait parfois pour la franchir.","Une arche qui marquait l'entrée de la ville.","Les chariots passaient dessous en grinçant."],
+  tower:["Plus tu t'approches, plus tu lèves la tête.","Elle sert de repère à des kilomètres.","Combien de marches jusqu'en haut ?"],
+  manor:["De grandes fenêtres et un parc tout autour.","Une maison de maître qui a de l'allure.","Les invités y arrivaient en calèche."],
+  viewpoint:["Prépare l'appareil photo.","Un endroit où l'on reste plus longtemps que prévu.","L'horizon s'y ouvre d'un coup."],
+  artwork:["Un artiste est passé par là.","Ça ne ressemble à rien d'autre dans la rue.","Les passants s'arrêtent, intrigués."],
+  statue:["Elle ne bouge pas, mais elle a de la présence.","Quelqu'un a pris la pose pour l'éternité.","Les pigeons l'adorent."],
+  mural:["Un mur entier a changé de couleur.","Une peinture à l'échelle d'un immeuble.","Il faut reculer pour tout voir."],
+  sculpture:["Une forme qui ne laisse personne indifférent.","On a envie d'en faire le tour.","Taillée, fondue ou soudée, elle tient la pose."],
+  bust:["Une tête et des épaules, rien de plus.","Un regard figé qui suit les passants.","Il a sûrement un nom gravé sous lui."],
+  museum:["Derrière ces portes, des vitrines et des histoires.","Les collections y ont trouvé refuge.","Prévois un peu de temps, ça se visite."],
+  gallery:["Des tableaux attendent leurs visiteurs.","Des murs blancs pour mieux faire parler les œuvres.","L'art contemporain s'y expose."],
+  attraction:["Les curieux s'y donnent rendez-vous.","Une petite célébrité locale.","Les habitants te diront d'y aller."],
+  peak:["Ça monte. Puis ça monte encore.","Au sommet, la récompense est le paysage.","Plus haut, il n'y a que le ciel."],
+  waterfall:["Écoute bien : de l'eau tombe quelque part.","Ça éclabousse, ça gronde, c'est beau.","L'eau y fait un grand saut."],
+  cave_entrance:["Une bouche d'ombre dans la roche.","Il y fait frais même en plein été.","Une lampe ne serait pas de trop."],
+  spring:["L'eau sort ici de la terre, toute fraîche.","Un filet d'eau qui ne s'arrête jamais.","Les anciens venaient y remplir leurs cruches."],
+  lake:["Une grande étendue d'eau qui reflète le ciel.","Les canards y sont chez eux.","Le vent y dessine des vaguelettes."],
+  tree:["Il a vu passer des générations de promeneurs.","Son tronc ferait le bonheur de plusieurs bras.","Une force tranquille plantée là depuis longtemps."],
+  park:["Pelouses, allées, et quelques bancs pour souffler.","On y entend plus les oiseaux que les voitures.","Les enfants et les joggeurs s'y croisent."],
+  garden:["Des massifs taillés avec soin.","Les fleurs y changent avec les saisons.","Un jardinier y veille sur chaque allée."],
+  fountain:["Écoute : de l'eau qui ruisselle.","Une pièce dedans, un vœu en tête ?","Les jours de chaleur, on s'y rafraîchit."],
+  theatre:["Le rideau s'y lève presque chaque soir.","Des fauteuils rouges et des projecteurs.","On y a beaucoup ri, et parfois pleuré."],
+  place_of_worship:["Un lieu de recueillement ouvert sur la ville.","On y parle à voix basse.","Les fidèles s'y retrouvent depuis longtemps."]
+};
+const GENERIC_HINTS = {
+  hist:["Le temps a laissé ici sa signature.","Une page d'histoire, à ciel ouvert.","Les pierres du coin ont de la mémoire."],
+  land:["Prends une grande inspiration en arrivant.","Le genre d'endroit qu'on photographie deux fois.","La nature y a le dernier mot."],
+  cult:["Quelqu'un a voulu qu'on le remarque.","Beaucoup le frôlent sans le voir.","Ça se regarde de près."],
+  love:["Un coin parfait pour deux.","On y reste un peu plus longtemps à deux.","Le genre d'endroit qu'on garde en souvenir."]
+};
+const FAME = ["Il a sa page dans l'encyclopédie.","Les guides en parlent.","Les curieux du coin le connaissent bien.","On vient parfois de loin pour le voir."];
+const OLD_HINTS = new Set(["Un endroit à découvrir par toi-même.","Un lieu qui a son histoire.","Les encyclopédies en parlent."]);
+function hashStr(x){ let h = 2166136261; for(const ch of String(x)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return h >>> 0; }
+function pick(list, seed, n){ const out = [], L = list.slice(); let h = seed; while(out.length < n && L.length){ out.push(L.splice(h % L.length, 1)[0]); h = Math.imul(h, 2654435761) >>> 3; } return out; }
+/* indices d'un lieu : une énigme sur sa nature, puis ce que disent ses données (âge, altitude, patrimoine…) */
+function riddleHints(kind, cat, seed, fame){
+  const pool = kind && (RIDDLES[kind] || LOVE[kind]) ? [KIND[kind]?.[1], ...(RIDDLES[kind] || LOVE[kind][1])].filter(Boolean) : GENERIC_HINTS[cat] || GENERIC_HINTS.cult;
+  const h = pick(pool, seed, 1);
+  if(fame) h.push(pick(FAME, seed >> 5, 1)[0]); else h.push(pick(GENERIC_HINTS[cat] || GENERIC_HINTS.cult, seed >> 7, 1)[0]);
+  return h;
+}
+function refreshHints(p){        // anciens lieux enregistrés : on remplace les phrases répétitives
+  if(p.hv === 2 || p.found) return;
+  const old = p.hints || [], k = Object.keys(KIND).find(k=>old.includes(KIND[k][1])) || p.k || null;
+  const data = old.filter(h=>!OLD_HINTS.has(h) && !Object.values(KIND).some(v=>v[1] === h));
+  const rid = riddleHints(k, p.cat, hashStr(p.id), old.includes("Les encyclopédies en parlent.") || p.id.startsWith("wp"));
+  p.hints = [rid[0], ...data, rid[1]].slice(0,4);
+  p.hv = 2;
+}
 function kindKey(t){
   for(const k of [t.artwork_type, t.memorial, t.historic, t.building==="church"?"church":null, t.tourism, t.natural, t.leisure, t.amenity]) if(k && KIND[k]) return k;
   return null;
@@ -757,17 +851,20 @@ function poiName(t){
   const k = kindKey(t); const w = k ? KIND[k][0].replace(/^(un|une|des) /,"") : "Lieu à découvrir";
   return w.charAt(0).toUpperCase()+w.slice(1);
 }
-function hintsFor(t){
-  const h = [], k = kindKey(t);
-  h.push(k ? KIND[k][1] : "Un endroit à découvrir par toi-même.");
+function hintsFor(t, id, cat){
+  const k = kindKey(t), rid = riddleHints(k, cat || classify(t), hashStr(id || t.name || ""), !!(t.wikipedia || t.wikidata));
+  const h = [rid[0]];
   const y = parseInt(String(t.start_date||t.year_of_construction||t.construction_date||"").match(/-?\d{3,4}/)?.[0]);
   if(y && y > 0 && y < 2100){
     const age = new Date().getFullYear() - y;
     h.push(age >= 1000 ? "Plus de mille ans d'histoire sous les pieds." : age >= 200 ? "Plus de "+Math.floor(age/100)+" siècles d'histoire." : age >= 100 ? "Plus de cent ans au compteur." : "Plutôt récent, mais déjà du caractère.");
   }
   if(t.ele && !isNaN(+t.ele)) h.push("Perché à "+Math.round(+t.ele).toLocaleString("fr-FR")+" m d'altitude.");
-  if(t.heritage || t["heritage:operator"]) h.push("Classé au patrimoine. Du sérieux.");
-  if(t.wikipedia || t.wikidata) h.push("Les encyclopédies en parlent.");
+  if(t.heritage || t["heritage:operator"]) h.push(pick(["Classé au patrimoine. Du sérieux.","Protégé au titre des monuments historiques.","L'État veille sur lui."], hashStr(id||""), 1)[0]);
+  if(t.artist_name || t.architect) h.push("Une signature célèbre s'y cache.");
+  if(t.inscription) h.push("Une inscription y est gravée : lis-la en arrivant.");
+  if(t.height && +t.height >= 20) h.push("Il dépasse les "+Math.floor(+t.height/10)*10+" m de haut.");
+  h.push(rid[1]);
   return h.slice(0,4);
 }
 function rarity(t){ return 1 + (t.wikipedia||t.wikidata ? 1 : 0) + (t.heritage ? 1 : 0); }
@@ -826,7 +923,7 @@ async function fetchPois(lat,lng,radius){
       const t = e.tags||{}, cat = classify(t);
       let wiki = null;
       if(t.wikipedia && t.wikipedia.includes(":")){ const [lg,...rest] = t.wikipedia.split(":"); if(/^[a-z]{2,3}(-[a-z]{2,8})?$/.test(lg)) wiki = "https://"+lg+".wikipedia.org/wiki/"+encodeURIComponent(rest.join(":").slice(0,200)); }
-      pois[id] = {id, lat:la, lng:ln, name:poiName(t).slice(0,120), cat, wiki, hints:hintsFor(t), rare:rarity(t), found:null}; n++;
+      pois[id] = {id, lat:la, lng:ln, name:poiName(t).slice(0,120), cat, wiki, hints:hintsFor(t, id, cat), k:kindKey(t), hv:2, rare:rarity(t), found:null}; n++;
     }
   }catch(err){
     try{ n = await fetchPoisWiki(lat,lng,radius,POI_MAX); ok = true; }catch(e){}
@@ -838,6 +935,92 @@ async function fetchPois(lat,lng,radius){
   if(me && (mode === "walk" || mode === "bike")) checkPois(me[0], me[1]);     // on était peut-être déjà à côté
   saveAll(); drawPois(); setStatus(n ? n+" lieux cachés dans cette zone" : "Rien de caché ici, explore ailleurs");
   return true;
+}
+/* ===== mode à deux : les coins mignons (OpenStreetMap + Wikipédia) ===== */
+const LOVE = {
+  viewpoint:["Belvédère",["Un endroit pour regarder dans la même direction.","La vue y coupe le souffle, à deux c'est mieux.","Parfait pour un selfie à deux."]],
+  rose:["Roseraie",["Ça sent la rose à plein nez.","Des centaines de roses, et pas une pareille.","Le parfum arrive avant vous."]],
+  garden:["Jardin",["Des allées faites pour flâner main dans la main.","Un banc à l'ombre vous y attend peut-être.","Les fleurs y font la conversation."]],
+  fountain:["Fontaine",["Une pièce chacun, un vœu chacun.","Le clapotis de l'eau couvre les confidences.","Asseyez-vous sur le rebord."]],
+  waterfall:["Cascade",["De l'eau qui tombe, des embruns, et vous deux.","On s'y entend à peine parler : rapprochez-vous.","Un spectacle naturel gratuit."]],
+  picnic:["Coin pique-nique",["La nappe à carreaux est de rigueur.","Un panier, deux verres, et c'est parfait.","De l'herbe, de l'ombre et une table."]],
+  pier:["Ponton",["Les pieds au-dessus de l'eau, au bout du ponton.","Au bout, il n'y a plus que l'eau et l'horizon.","Le coucher de soleil y est imbattable."]],
+  lighthouse:["Phare",["Il veille sur la mer, et sur vous.","Sa lumière tourne quand la nuit tombe.","Un géant rayé au bord de l'eau."]],
+  bridge:["Passerelle",["Une passerelle où l'on s'arrête au milieu.","L'eau coule dessous, le temps s'arrête dessus.","Un pont pour piétons, pas pour les pressés."]],
+  locks:["Pont aux cadenas",["Des cadenas y promettent toujours.","Des centaines de promesses fermées à clé.","Il ne manque que le vôtre ?"]],
+  pastry:["Pâtisserie",["Ça sent le beurre et le sucre.","Deux gâteaux, deux fourchettes… ou une seule.","Une vitrine qui fait briller les yeux."]],
+  chocolate:["Chocolatier",["Le cacao y est roi.","Une boîte de chocolats à partager (ou pas).","Ça fond sur la langue."]],
+  sweets:["Confiserie",["Des bocaux de bonbons jusqu'au plafond.","Un retour en enfance garanti.","Choisis pour l'autre, sans tricher."]],
+  tea:["Salon de thé",["Une théière fume quelque part.","Des tasses fines et des conversations lentes.","On y chuchote entre deux gorgées."]],
+  crepe:["Crêperie",["Ça sent la pâte qui dore.","Sucrée ou salée ? Il faudra négocier.","Une crêpe, deux bouchées chacun."]],
+  icecream:["Glacier",["Deux cuillères, un seul pot ?","Une boule chacun, et on goûte celle de l'autre.","Même en hiver, ça se tente."]],
+  florist:["Fleuriste",["Un bouquet t'attend peut-être.","Ça sent bon dès la porte.","Une fleur, ça ne se refuse pas."]],
+  books:["Librairie",["Des histoires à partager à voix basse.","Choisissez un livre l'un pour l'autre.","Ça sent le papier et l'encre."]],
+  carousel:["Manège",["Un tour de manège pour deux.","Des chevaux de bois qui tournent en musique.","On n'a jamais passé l'âge."]],
+  beach:["Plage",["Du sable, de l'eau, et deux paires de chaussures retirées.","Les vagues s'y occupent de la musique.","Parfait pour écrire vos initiales."]],
+  hide:["Observatoire à oiseaux",["Chut : les oiseaux ne savent pas que vous êtes là.","Une cabane pour observer sans être vus.","Partagez les jumelles."]],
+  island:["Île",["Un petit bout de terre rien qu'à vous.","Entourée d'eau, loin du bruit.","Robinson, version à deux."]],
+  amour:["Lieu des amoureux",["Son nom parle d'amour.","Les amoureux d'autrefois s'y retrouvaient déjà.","Un nom qui fait sourire."]]
+};
+function loveKind(t){
+  const n = String(t.name||"").toLowerCase();
+  if(t.love_locks === "yes" || /cadenas/.test(n)) return "locks";
+  if(/amour|amoureux|baiser|lovers|romanti/.test(n)) return "amour";
+  if(t["garden:type"] === "rose" || /roseraie/.test(n)) return "rose";
+  if(t.tourism === "viewpoint") return "viewpoint";
+  if(t.leisure === "garden") return "garden";
+  if(t.amenity === "fountain") return "fountain";
+  if(t.natural === "waterfall") return "waterfall";
+  if(t.tourism === "picnic_site") return "picnic";
+  if(t.man_made === "pier") return "pier";
+  if(t.man_made === "lighthouse") return "lighthouse";
+  if(t.bridge) return "bridge";
+  if(t.shop === "pastry") return "pastry";
+  if(t.shop === "chocolate") return "chocolate";
+  if(t.shop === "confectionery") return "sweets";
+  if(t.shop === "tea" || /tea/.test(t.cuisine||"")) return "tea";
+  if(/crepe/.test(t.cuisine||"")) return "crepe";
+  if(t.amenity === "ice_cream" || /ice_cream/.test(t.cuisine||"")) return "icecream";
+  if(t.shop === "florist") return "florist";
+  if(t.shop === "books") return "books";
+  if(t.attraction === "carousel") return "carousel";
+  if(t.natural === "beach") return "beach";
+  if(t.leisure === "bird_hide") return "hide";
+  if(t.place === "islet" || t.place === "island") return "island";
+  return null;
+}
+async function fetchLove(lat,lng,radius){
+  const A = `(around:${Math.round(radius)},${lat},${lng})`, nb = "[!brand][!\"brand:wikidata\"]";       // pas de chaînes : des adresses qui ont du charme
+  const q = `[out:json][timeout:20];(
+    node${A}[tourism=viewpoint];nwr${A}[leisure=garden][name];nwr${A}["garden:type"=rose];
+    node${A}[amenity=fountain][name];node${A}[natural=waterfall];node${A}[tourism=picnic_site];
+    nwr${A}[man_made~"^(pier|lighthouse)$"];way${A}[bridge][highway~"^(footway|pedestrian)$"][name];nwr${A}[love_locks=yes];
+    node${A}[shop~"^(pastry|chocolate|confectionery|tea|florist|books)$"][name]${nb};node${A}[amenity=ice_cream][name]${nb};
+    node${A}[amenity=cafe][cuisine~"tea|crepe|ice_cream"][name]${nb};nwr${A}[attraction=carousel];nwr${A}[natural=beach][name];
+    node${A}[leisure=bird_hide];nwr${A}[place=islet][name];nwr${A}[name~"amoureux|amour|baiser|cadenas",i][~"^(tourism|historic|leisure|natural|amenity|man_made|highway)$"~"."];
+  );out center tags 400;`;
+  const j = await overpass(q); let n = 0;
+  const els = (j.elements||[]).map(e=>({e, d: dist([lat,lng],[e.lat ?? e.center?.lat ?? 0, e.lon ?? e.center?.lon ?? 0])})).sort((a,b)=>a.d-b.d).map(x=>x.e);
+  for(const e of els){
+    if(n >= 80) break;
+    const la = e.lat ?? e.center?.lat, ln = e.lon ?? e.center?.lon;
+    if(!Number.isInteger(e.id) || !/^(node|way|relation)$/.test(e.type) || !isFinite(la) || !isFinite(ln)) continue;
+    const id = e.type[0]+e.id; if(pois[id]) continue;
+    const t = e.tags||{}, k = loveKind(t); if(!k) continue;
+    // ni deux belvédères ni deux fontaines collés : un coin tous les 60 m au plus pour un même type
+    if(Object.values(pois).some(p=>p.cat==="love" && p.k===k && dist([p.lat,p.lng],[la,ln]) < 60)) continue;
+    pois[id] = {id, lat:la, lng:ln, name:String(t.name || LOVE[k][0]).slice(0,120), cat:"love", k, hv:2,
+      hints: riddleHints(k, "love", hashStr(id), false), rare: t.name ? 2 : 1, found:null};
+    n++;
+  }
+  return n;
+}
+let busyL = false;
+async function ensureLove(lat,lng,r){
+  if(!prefs.duo || busyL || covered(areas.d,lat,lng,r)) return;
+  busyL = true;
+  try{ const n = await fetchLove(lat,lng,r); remember(areas.d,lat,lng,r); if(me && (mode === "walk" || mode === "bike")) checkPois(me[0], me[1]); saveAll(); drawPois(); if(n) setStatus(n+" coins à deux dans cette zone"); }
+  catch(e){} finally{ busyL = false; }
 }
 /* Repli : lieux notables de Wikipédia autour de toi (API officielle, rapide et fiable) */
 const WIKI_KIND = [
@@ -869,7 +1052,7 @@ async function fetchPoisWiki(lat,lng,radius,max){
     if(/^(gare|station|rue|avenue|boulevard|quartier|lycée|collège|école|entreprise|société|hôtel)\b/i.test(g.desc)) continue;
     pois[id] = {id, lat:g.lat, lng:g.lon, name:title, cat: k ? k[1] : "cult",
       wiki:"https://fr.wikipedia.org/wiki/"+encodeURIComponent(title.replace(/ /g,"_")),
-      hints:[key ? KIND[key][1] : "Un lieu qui a son histoire.", "Les encyclopédies en parlent."], rare:2, found:null};
+      hints:riddleHints(key, k ? k[1] : "cult", hashStr(id), true), k:key, hv:2, rare:2, found:null};
     n++;
   }
   return n;
@@ -879,6 +1062,12 @@ function pinEl(p){
   d.className = p.found ? "pin" : "pin unknown";
   if(p.found) i.style.background = CAT[p.cat].color;
   i.textContent = p.found ? CAT[p.cat].letter : "?"; d.append(i); return d;
+}
+/* bouton Itinéraire : ouvre Google Maps (l'appli si elle est installée) avec le trajet à pied jusqu'au point */
+function navBtn(lat, lng){
+  const a = el("a","btn nav","Itinéraire ↗");
+  a.href = "https://www.google.com/maps/dir/?api=1&destination="+(+lat).toFixed(6)+","+(+lng).toFixed(6)+"&travelmode=walking";
+  a.target = "_blank"; a.rel = "noopener"; a.style.textDecoration = "none"; return a;
 }
 function el(tag, cls, text){ const e = document.createElement(tag); if(cls) e.className = cls; if(text!=null) e.textContent = text; return e; }
 function popupContent(p){
@@ -890,6 +1079,7 @@ function popupContent(p){
     const ext = el("p","extract"); box.append(ext);
     if(p.wiki){
       const a = el("a",null,"Lire sur Wikipédia ↗"); a.href = p.wiki; a.target = "_blank"; box.append(a);
+      box.append(el("div","row"));
       wikiSummary(p).then(w=>{
         if(w && w.extract) ext.textContent = w.extract;
         if(!fig) return;
@@ -898,9 +1088,11 @@ function popupContent(p){
         fig.classList.remove("loading"); fig.replaceChildren(img);
       });
     }
+    const row = box.querySelector(".row") || box.appendChild(el("div","row"));
+    row.append(navBtn(p.lat, p.lng));
     return box;
   }
-  box.append(el("h4",null,"Lieu mystère"));
+  box.append(el("h4",null, p.cat === "love" ? "Coin à deux mystère" : "Lieu mystère"));
   box.append(el("div","meta", c.label+" · +"+c.pts+" pts · rareté "+"★".repeat(p.rare||1)+"☆".repeat(3-(p.rare||1))));
   if(me){
     const d = dist(me,[p.lat,p.lng]), [w,col] = warmth(d), row = el("div","warm");
@@ -908,10 +1100,12 @@ function popupContent(p){
     row.append(b, el("span",null, fmtDist(d)+" "+direction(me,[p.lat,p.lng])));
     box.append(row);
   }
+  refreshHints(p);
   const ul = el("ul");
   const hints = (p.hints||[]).filter(h=>!/lettres|commence par|C'est (un|une|des) /.test(h));
   for(const h of (hints.length ? hints : ["Un endroit à découvrir par toi-même."])) ul.append(el("li",null,h));
-  box.append(ul, el("div","src","Approche-toi à moins de "+discR(p)+" m pour le révéler."));
+  const nr = el("div","row"); nr.append(navBtn(p.lat, p.lng));
+  box.append(ul, nr, el("div","src","Approche-toi à moins de "+discR(p)+" m pour le révéler."));
   return box;
 }
 let openPopup = null;
@@ -922,7 +1116,7 @@ function showPopup(lngLat, content){
   openPopup = new maplibregl.Popup({offset:24, closeButton:true, maxWidth:"290px"}).setLngLat(lngLat).setDOMContent(content).addTo(map);
   return openPopup;
 }
-function poiVisible(p){ const L = prefs.layers; return !!L[p.cat] && (p.found ? L.found : L.mystery); }
+function poiVisible(p){ const L = prefs.layers; return !!L[p.cat] && (p.cat !== "love" || prefs.duo) && (p.found ? L.found : L.mystery); }
 function inBounds(lat,lng){
   const b = map.getBounds(), pa = (b.getNorth()-b.getSouth())*.25, po = (b.getEast()-b.getWest())*.25;
   return lat > b.getSouth()-pa && lat < b.getNorth()+pa && lng > b.getWest()-po && lng < b.getEast()+po;
@@ -943,7 +1137,7 @@ function drawPois(){
 function checkPois(lat,lng,t){
   let changed = false;
   for(const p of Object.values(pois)){
-    if(p.found || dist([lat,lng],[p.lat,p.lng]) > discR(p) + Math.min(25, gpsAcc*0.5)) continue;
+    if(p.found || (p.cat === "love" && !prefs.duo) || dist([lat,lng],[p.lat,p.lng]) > discR(p) + Math.min(25, gpsAcc*0.5)) continue;
     p.found = t || Date.now(); dayOf(t).pois.push(p.id); changed = true;
     if(mode === "bike") p.half = true;
     if(!t) discovery(p);
@@ -1149,11 +1343,12 @@ async function fetchRoutes(lat,lng,radius){
 }
 
 /* ===== zones déjà chargées : on charge ce que l'écran montre, une seule fois par zone ===== */
-const areas = Object.assign({p:[], r:[]}, load("areas", {}));
+const areas = Object.assign({p:[], r:[], d:[]}, load("areas", {}));
 // une zone n'est « déjà chargée » que si ce qu'on y a trouvé est bien encore en mémoire
 { const has = (list, pos)=>a=>list.some(x=>{ const q = pos(x); return dist([a[0],a[1]], q) <= a[2]; });
   areas.p = areas.p.filter(has(Object.values(pois), x=>[x.lat,x.lng]));
-  areas.r = areas.r.filter(has(Object.values(routes), x=>x.start)); save("areas", areas); }
+  areas.r = areas.r.filter(has(Object.values(routes), x=>x.start));
+  areas.d = areas.d.filter(has(Object.values(pois).filter(x=>x.cat==="love"), x=>[x.lat,x.lng])); save("areas", areas); }
 const covered = (list,lat,lng,r)=>list.some(a=>dist([a[0],a[1]],[lat,lng]) + r <= a[2]*1.05);
 function remember(list,lat,lng,r){ list.push([+lat.toFixed(5), +lng.toFixed(5), Math.round(r)]); if(list.length > 400) list.shift(); save("areas", areas); }
 const busy = {p:false, r:false}, queued = {p:null, r:null};
@@ -1182,6 +1377,7 @@ function scanView(){
   if(z < 12.5){ if(!zoomHinted){ zoomHinted = true; setStatus("Rapproche-toi pour révéler les secrets de cette zone"); } return; }
   zoomHinted = false;
   ensurePois(c.lat, c.lng, Math.min(3000, Math.max(300, half)));
+  ensureLove(c.lat, c.lng, Math.min(2500, Math.max(300, half)));
 }
 async function routeStats(id){
   const r = routes[id]; if(!r) return null;
@@ -1384,7 +1580,7 @@ function routePopup(r){
   const row = el("div","row");
   const fiche = el("a","btn","Fiche ↗"); fiche.href = r.url; fiche.target = "_blank"; fiche.style.textDecoration = "none";
   const sh = el("button","btn"); sh.innerHTML = ICON_SHARE; sh.append(" Partager"); sh.onclick = ()=>share(r.name, r.url);
-  row.append(fiche, sh); box.append(row);
+  row.append(fiche, navBtn(r.start[0], r.start[1]), sh); box.append(row);
   box.append(el("div","src","Source : "+r.source));
   return box;
 }
@@ -1491,6 +1687,7 @@ function moveTo(lat,lng,gpsSpeed){
   if(!hasCompass && prev && dist(prev,[lat,lng]) > 4) window.brumeHeading(bearing(prev,[lat,lng]));
   if(follow) map.easeTo({center:[lng,lat], duration:900});
   ensurePois(lat, lng, POI_RADIUS);
+  ensureLove(lat, lng, POI_RADIUS);
   ensureRoutes(lat, lng, ROUTE_RADIUS);
   updateHud(); saveAll();
 }
@@ -1701,6 +1898,13 @@ const goalSel = document.getElementById("goal"); goalSel.value = String(prefs.go
 const travelSel = document.getElementById("travel"); travelSel.value = prefs.travel;
 travelSel.onchange = ()=>{ prefs.travel = travelSel.value; if(prefs.travel !== "auto") setMode(prefs.travel); else { pendingMode = null; renderMode(); } saveAll(); };
 goalSel.onchange = ()=>{ prefs.goal = +goalSel.value; updateHud(); saveAll(); };
+const optDuo = document.getElementById("optDuo"), duoRow = document.getElementById("duoRow");
+optDuo.checked = prefs.duo; duoRow.hidden = !prefs.duo;
+document.getElementById("av2Name").textContent = (AVATARS.find(x=>x.id===prefs.avatar2) || AVATARS[1]).name;
+optDuo.onchange = ()=>{
+  prefs.duo = optDuo.checked; duoRow.hidden = !prefs.duo; placeAvatar(); drawPois(); saveAll();
+  if(prefs.duo){ toast("♥","Mode à deux", "La brume cache maintenant des coins mignons", "#ff9ec4"); const c = map.getCenter(); ensureLove(c.lat, c.lng, 1500); }
+};
 const opt3d = document.getElementById("opt3d"); opt3d.checked = prefs.b3d;
 opt3d.onchange = ()=>{ prefs.b3d = opt3d.checked; prefs.slowRelief = false; if(map.isStyleLoaded()) apply3d(); saveAll(); };
 const LAYERS = [
@@ -1709,12 +1913,14 @@ const LAYERS = [
   ["hist","Histoire","Monuments, ruines, églises, châteaux","H","#f0c96a"],
   ["land","Paysages et panoramas","Points de vue, sommets, cascades, parcs","P","#7fe3a5"],
   ["cult","Culture","Œuvres d'art, musées, fontaines, théâtres","C","#8fe6dc"],
+  ["love","Coins à deux","Les lieux mignons du mode à deux","♥","#ff9ec4"],
   ["hike","Randonnées","Départs de sentiers balisés","ICON_HIKE","#ffb36b"],
   ["run","Courses","Parcours de course, parcours sportifs, pistes d'athlétisme","ICON_RUN","#ff8fb1"],
 ];
 function renderLayers(){
   const box = document.getElementById("layerList"); box.replaceChildren();
   for(const [k,label,desc,ic,col] of LAYERS){
+    if(k === "love" && !prefs.duo) continue;
     const row = el("label","layer"), sw = el("span","sw"); sw.style.background = col;
     if(ic.startsWith("ICON_")) sw.innerHTML = ic==="ICON_HIKE" ? ICON_HIKE : ICON_RUN; else sw.textContent = ic;
     if(k==="mystery"){ sw.style.color = "var(--lime)"; sw.style.border = "2px solid var(--leaf)"; }

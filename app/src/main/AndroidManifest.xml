@@ -12,6 +12,7 @@
     <uses-feature android:name="android.hardware.sensor.stepcounter" android:required="false" />
 
     <application
+        android:largeHeap="true"
         android:label="Brume"
         android:icon="@mipmap/ic_launcher"
         android:theme="@style/Brume"

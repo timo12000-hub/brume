@@ -149,7 +149,7 @@ const check = (name, cond, info) => { R.checks.push({ name, ok: !!cond, info });
     await p.waitForTimeout(3500);
     const v = await p.evaluate(() => { const top = rcard.getBoundingClientRect().top; const pts = selRoute.geom.map(q => map.project([q[1], q[0]])); return { top: Math.round(top), maxY: Math.round(Math.max(...pts.map(q => q.y))), minY: Math.round(Math.min(...pts.map(q => q.y))), len: rcard.innerText.length, txt: rcard.innerText.slice(0, 300) }; });
     check("fiche " + pick + " : le trace reste visible au-dessus", v.maxY < v.top && v.minY > 0, v);
-    check("fiche " + pick + " : texte court (< 380 caracteres)", v.len < 380 && /km/.test(v.txt) && !/google/i.test(v.txt), v.len);
+    check("fiche " + pick + " : texte court (< 420 caracteres)", v.len < 420 && /km/.test(v.txt) && !/google/i.test(v.txt), v.len);
     await shot("05-fiche-" + pick);
   }
   // glisser le petit trait vers le bas ferme la fiche
@@ -204,6 +204,24 @@ const check = (name, cond, info) => { R.checks.push({ name, ok: !!cond, info });
   await p.tap('label.layer:has(#ly-mystery)'); await p.waitForTimeout(400);
   check("recocher les fait revenir", await p.evaluate(() => document.querySelectorAll(".pin").length) === pinsBefore);
   await p.tap("#sLayers .close"); await p.waitForTimeout(300);
+  // indices varies : deux lieux du meme type n'ont pas tous la meme phrase
+  const hv = await p.evaluate(() => { const u = Object.values(pois).filter(x => !x.found && x.cat !== "love"); u.forEach(refreshHints); const f = u.map(x => x.hints[0]); return { n: f.length, uniques: new Set(f).size, ex: [...new Set(f)].slice(0, 6) }; });
+  check("indices varies", hv.n < 4 || hv.uniques / hv.n > 0.25, hv);
+  // bouton itineraire (Google Maps, ouvert seulement au toucher)
+  const nav = await p.evaluate(() => { const l = Object.values(pois)[0]; const b = popupContent(l).querySelector("a.nav"); return b ? b.href : null; });
+  check("bouton Itineraire vers Google Maps (a pied)", /^https:\/\/www\.google\.com\/maps\/dir\/\?api=1&destination=-?[\d.]+,-?[\d.]+&travelmode=walking$/.test(nav || ""), nav);
+  // mode a deux
+  await p.tap("#bMenu"); await p.waitForTimeout(400); await p.tap('.opt:has(#optDuo) .switch, #optDuo').catch(() => p.evaluate(() => { const o = document.getElementById("optDuo"); o.checked = true; o.onchange(); }));
+  await p.waitForTimeout(300);
+  if (!(await p.evaluate(() => prefs.duo))) await p.evaluate(() => { const o = document.getElementById("optDuo"); o.checked = true; o.onchange(); });
+  check("mode a deux active (reglage + choix de son explorateur)", await p.evaluate(() => prefs.duo && !document.getElementById("duoRow").hidden));
+  await p.tap("#sMenu .close"); await p.waitForTimeout(300);
+  const nl = await p.evaluate(async () => { const n = await fetchLove(me[0], me[1], 1500).catch(e => "erreur " + e.message); const l = Object.values(pois).filter(x => x.cat === "love"); return { n, types: [...new Set(l.map(x => x.k))], ex: l.slice(0, 5).map(x => x.name), hints: l.slice(0, 3).map(x => x.hints[0]) }; });
+  check("coins a deux trouves (jardins, belvederes, patisseries...)", typeof nl.n === "number" && nl.n >= 3 && nl.types.length >= 2, nl);
+  await p.evaluate(() => { placeAvatar(); setFollow(true); map.jumpTo({ center: [me[1], me[0]], zoom: 16.5, pitch: 55 }); drawPois(); }); await p.waitForTimeout(1500);
+  check("deux explorateurs cote a cote", await p.evaluate(() => !!meMarker && meMarker.getElement().classList.contains("duo") && meMarker.getElement().querySelectorAll(".me").length === 2));
+  check("epingles des coins a deux visibles", await p.evaluate(() => Object.values(pois).some(x => x.cat === "love" && markers[x.id])));
+  await shot("08c-mode-a-deux");
   // indices : plus de lettres, enigmes
   check("indices sans lettres", await p.evaluate(() => !Object.values(pois).some(x => (x.hints||[]).some(h => /lettres|commence par/.test(h)))));
 

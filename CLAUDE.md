@@ -6,12 +6,14 @@ Tout est gratuit et libre (aucune clé d'API).
 ## Ce que fait l'appli
 - Carte 3D inclinable (MapLibre GL + tuiles OpenFreeMap), brume verte translucide dessinée à chaque image (`drawFog`, évènement `render`).
 - Cases de brume de 0,0002° (≈ 22,3 m), rayon dévoilé 40 m, surface affichée en m².
-- Lieux mystère « ? » (OpenStreetMap via Overpass) : énigme selon le type, chaud/froid selon la distance, rareté, âge, altitude. Découverte à moins de 40 m. Catégories : Histoire, Paysages et panoramas, Culture.
+- Lieux mystère « ? » (OpenStreetMap via Overpass) : énigmes variées (3–4 formulations par type, choisies selon le lieu ; RIDDLES), bouton Itinéraire (Google Maps à pied, ouvert seulement au toucher), chaud/froid selon la distance, rareté, âge, altitude. Découverte à moins de 40 m. Catégories : Histoire, Paysages et panoramas, Culture.
 - Randonnées (fiche courte en bas d'écran, glisser le trait vers le bas pour fermer, tracé cadré au-dessus ; photos préchargées ; chargées dès le zoom 10,5 n'importe où, rayon jusqu'à 15 km) : fiches officielles **Geotrek** (Écrins, Alpes-de-Haute-Provence, Livradois-Forez, Cévennes, Vanoise, Loire-Atlantique, Grands Causses, Forêts ; sans étapes d'itinérance, ≤ 30 km), **SuisseMobile** « La Suisse à pied » en Suisse (geo.admin.ch, étapes et itinéraires locaux 2–35 km), ailleurs **Waymarked Trails** (boucles nommées de 3 à 25 km). Difficulté : une échelle en 4 niveaux (Facile/Moyenne/Difficile/Très difficile) + jauge. D+ Open-Meteo, durée DIN 33466 si non fournie.
 - Pas et distance : micro-sauts GPS filtrés (seuil ≈ 0,8 × précision, 4–25 m ; > 16 km/h « à pied » = saut ignoré). Surface : m² puis km².
 - Découverte des lieux : rayon selon le lieu (40 m petit lieu, 55 m nature, 70 m Wikipédia, 90 m parc/château) + moitié de la précision GPS (25 m max), vérifiée aussi à l'arrêt et dès que des lieux se chargent.
 - Courses : parcours de course, parcours sportifs, pistes d'athlétisme d'OpenStreetMap (aucun site de course n'a d'API ouverte), lien vers la page OSM.
 - Bouton Partager (menu Android) vers la page source. Tracé dessiné au-dessus de la brume.
+- Mode à deux (Réglages) : deux explorateurs côte à côte avec un cœur, coins mignons « ♥ » (catégorie love : belvédères, jardins, roseraies, ponts aux cadenas, pâtisseries/salons de thé/glaciers indépendants, pontons, phares, plages, manèges… via Overpass, fetchLove/ensureLove, zones areas.d).
+- Fluidité : brume à résolution 1×, index spatial par paquets de 8×8 cases (fogIndex), carte pixelRatio ≤ 2 ; relief 3D (Terrain Tiles) coupé automatiquement si < 10 images/s.
 - Calques cochables : lieux mystère, découverts, histoire, panoramas, culture, randos, courses.
 - 10 explorateurs animés (Réglages → Mon explorateur), cône de direction du regard (boussole du téléphone, sinon sens de la marche).
 - Podomètre (capteur TYPE_STEP_COUNTER), journées avec graphique 7 jours.
@@ -20,7 +22,7 @@ Tout est gratuit et libre (aucune clé d'API).
 - Modes de déplacement auto (vitesse sur 15–45 s, confirmée 20 s) : à pied < 12 km/h (40 m, tout compte), vélo 12–30 (60 m, demi-points), véhicule 30–130 (120 m, brume seulement éclaircie, ni lieux ni points ni alertes), train > 130 (rien). Forçable dans Réglages.
 - Lieux : chargés pour la zone visible à l'écran (scanView, rayon 300 m–3 km, zones mémorisées), 100 max par zone du centre vers l'extérieur ; Overpass (serveurs européens en parallèle, 15 s) puis repli/complément Wikipédia ; randos et courses idem (rayon 2,5–8 km). Lieux découverts avec extrait et photo Wikipédia.
 - Sécurité : CSP stricte (liste blanche de serveurs), WebView sans accès fichiers, navigation verrouillée, pont natif filtré, aucun CDN ni Google (MapLibre et polices via npm intégrés à l'APK), pas de sauvegarde cloud, release signée si secrets BRUME_KEYSTORE / BRUME_KEY_PASSWORD présents (sinon debug).
-- Icône adaptative (res/drawable/ic_brume_fg.xml), thème de lancement vert nuit.
+- Icône adaptative : ciel de nuit dégradé (ic_brume_bg), montagnes dans la brume sous la lune, sentier et explorateur lumineux (ic_brume_fg), version monochrome (ic_brume_mono).
 
 ## Fichiers
 - `app/src/main/assets/index.html` : tout le jeu (HTML/CSS/JS).
@@ -33,7 +35,7 @@ Tout est gratuit et libre (aucune clé d'API).
 - Répondre en français, court, avec des liens.
 - Style : brume verte légère (pas de nuages blancs sur la carte, pas de gaz toxique), sobre mais joli ; liberté totale pour améliorer l'esthétique.
 - Ne lancer les tests que quand il le demande.
-- Une seule source pour les randos, lien direct vers le site (jamais Google).
+- Randos : lien direct vers le site source (jamais Google comme source). Google Maps seulement pour le bouton Itinéraire demandé.
 - Vérifier orthographe, syntaxe et véracité de tous les textes de l'appli.
 - Outils gratuits et libres uniquement.
 

@@ -991,8 +991,8 @@ function loveKind(t){
   return null;
 }
 async function fetchLove(lat,lng,radius){
-  const A = `(around:${Math.round(radius)},${lat},${lng})`, nb = "[!brand][!\"brand:wikidata\"]";       // pas de chaînes : des adresses qui ont du charme
-  const q = `[out:json][timeout:20];(
+  const dLa = radius/111320, dLo = dLa/Math.cos(lat*Math.PI/180), A = "", nb = "[!brand][!\"brand:wikidata\"]";       // pas de chaînes : des adresses qui ont du charme
+  const q = `[out:json][timeout:14][bbox:${(lat-dLa).toFixed(5)},${(lng-dLo).toFixed(5)},${(lat+dLa).toFixed(5)},${(lng+dLo).toFixed(5)}];(
     node${A}[tourism=viewpoint];nwr${A}[leisure=garden][name];nwr${A}["garden:type"=rose];
     node${A}[amenity=fountain][name];node${A}[natural=waterfall];node${A}[tourism=picnic_site];
     nwr${A}[man_made~"^(pier|lighthouse)$"];way${A}[bridge][highway~"^(footway|pedestrian)$"][name];nwr${A}[love_locks=yes];
@@ -1000,7 +1000,7 @@ async function fetchLove(lat,lng,radius){
     node${A}[amenity=cafe][cuisine~"tea|crepe|ice_cream"][name]${nb};nwr${A}[attraction=carousel];nwr${A}[natural=beach][name];
     node${A}[leisure=bird_hide];nwr${A}[place=islet][name];nwr${A}[tourism=attraction][name~"amoureux|amour|baiser|cadenas",i];
   );out center tags 400;`;
-  const j = await overpass(q.replace("[timeout:20]","[timeout:14]")); let n = 0;
+  const j = await overpass(q); let n = 0;
   const els = (j.elements||[]).map(e=>({e, d: dist([lat,lng],[e.lat ?? e.center?.lat ?? 0, e.lon ?? e.center?.lon ?? 0])})).sort((a,b)=>a.d-b.d).map(x=>x.e);
   for(const e of els){
     if(n >= 80) break;

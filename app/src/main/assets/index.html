@@ -583,6 +583,7 @@ const MODE_ICON = {
 let mode = prefs.travel !== "auto" ? prefs.travel : "walk", pendingMode = null, pendingSince = 0, speedKmh = null;
 const track = [];
 function updateMode(p, t, gpsSpeed){
+  if(track.length && t < track[track.length-1][0]) track.length = 0;   // horodatages non croissants : on repart de zéro
   track.push([t,p]);
   while(track.length > 2 && t - track[0][0] > 45000) track.shift();
   let kmh = null;
@@ -949,23 +950,29 @@ const strip = h=>String(h||"").replace(/<[^>]*>/g,"").replace(/\s+/g," ").trim()
 async function fetchPhoto(r){
   if(r.photo !== undefined) return r.photo;
   const pt = r.view || r.geom[Math.floor(r.geom.length/2)];
+  for(const radius of [2000, 5000, 10000]){
+    const ph = await photoNear(pt, radius, r);
+    if(ph === undefined) return null;            // erreur réseau : on réessaiera plus tard
+    if(ph){ r.photo = ph; r.photoRadius = radius; saveAll(); return ph; }
+  }
+  r.photo = null; saveAll(); return null;
+}
+async function photoNear(pt, radius, r){
   const u = "https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=geosearch&ggscoord="+pt[0].toFixed(5)+"%7C"+pt[1].toFixed(5)+
-            "&ggsradius=2000&ggslimit=40&ggsnamespace=6&prop=imageinfo&iiprop=url%7Csize%7Cmime%7Cextmetadata&iiurlwidth=640";
+            "&ggsradius="+radius+"&ggslimit=50&ggsnamespace=6&prop=imageinfo&iiprop=url%7Csize%7Cmime%7Cextmetadata&iiurlwidth=640";
   try{
     const j = await getJSON(u);
     const good = /vue|view|panorama|sommet|summit|lac|lake|mont|col |pic |alpes|alps|crête|ridge|vallée|valley|paysage|landscape/i;
     const bad = /carte|map|plan|logo|panneau|sign|blason|coat of arms|diagram|schéma|\.svg/i;
     const list = Object.values(j.query?.pages||{}).map(p=>({t:p.title||"", ii:p.imageinfo?.[0]}))
-      .filter(x=>x.ii && /jpeg|png/.test(x.ii.mime||"") && x.ii.width >= 800 && x.ii.width >= x.ii.height*1.2 && !bad.test(x.t))
+      .filter(x=>x.ii && /jpeg|png/.test(x.ii.mime||"") && x.ii.width >= 800 && x.ii.width >= x.ii.height*1.1 && !bad.test(x.t))
       .map(x=>({...x, sc:(good.test(x.t)?3:0) + (x.ii.width >= 2000 ? 1 : 0)}))
       .sort((a,b)=>b.sc-a.sc);
     const best = list[0];
     const thumb = best && (best.ii.thumburl || best.ii.url), page = best && best.ii.descriptionurl;
-    r.photo = best && okUrl(thumb,["upload.wikimedia.org"]) && okUrl(page,["commons.wikimedia.org"]) ? { thumb, page,
+    return best && okUrl(thumb,["upload.wikimedia.org"]) && okUrl(page,["commons.wikimedia.org"]) ? { thumb, page,
       author: strip(best.ii.extmetadata?.Artist?.value).slice(0,80) || "auteur inconnu", license: strip(best.ii.extmetadata?.LicenseShortName?.value).slice(0,40) } : null;
-  }catch(e){ return null; }
-  saveAll();
-  return r.photo;
+  }catch(e){ return undefined; }
 }
 function fmtHours(h){ const m = Math.max(5, Math.round(h*60/5)*5); return m < 60 ? m+" min" : Math.floor(m/60)+" h "+String(m%60).padStart(2,"0"); }
 function share(title, url){
@@ -1002,7 +1009,8 @@ function routePopup(r){
       if(!ph || !okUrl(ph.thumb,["upload.wikimedia.org"])){ fig.remove(); return; }
       const img = document.createElement("img"); img.src = ph.thumb; img.alt = "Point de vue près de "+r.name; img.onerror = ()=>fig.remove();
       const cap = document.createElement("figcaption");
-      cap.append((r.view ? "À moins de 2 km du point culminant ("+r.view[2].toLocaleString("fr-FR")+" m)" : "À moins de 2 km du parcours")+" · ");
+      const km = (r.photoRadius||2000)/1000;
+      cap.append((r.view ? "À moins de "+km+" km du point culminant ("+r.view[2].toLocaleString("fr-FR")+" m)" : "À moins de "+km+" km du parcours")+" · ");
       const a = el("a",null,"Photo : "+ph.author+(ph.license ? " ("+ph.license+")" : "")+", Wikimedia Commons"); a.href = ph.page; a.target = "_blank";
       cap.append(a); fig.classList.remove("loading"); fig.replaceChildren(img, cap);
     });

@@ -235,7 +235,7 @@ select{background:var(--panel-solid);color:var(--ink);border:1px solid var(--lin
 .photo .track{display:flex;height:100%;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
 .photo .track::-webkit-scrollbar{display:none}
 .photo .slide{flex:0 0 100%;position:relative;scroll-snap-align:center;height:100%}
-.photo .dots{position:absolute;top:8px;left:0;right:0;display:flex;justify-content:center;gap:5px;pointer-events:none}
+.photo .dots{position:absolute;bottom:34px;left:0;right:0;display:flex;justify-content:center;gap:5px;pointer-events:none}
 .photo .dots i{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.5);box-shadow:0 0 2px rgba(0,0,0,.5)}.photo .dots i.on{background:#fff;width:16px;border-radius:9px}
 .photo figcaption{position:absolute;left:0;right:0;bottom:0;padding:16px 10px 5px;font-size:10px;line-height:1.35;color:#e6efe8;background:linear-gradient(180deg,rgba(0,0,0,0),rgba(0,0,0,.7));overflow-wrap:anywhere}
 .photo figcaption span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -754,7 +754,7 @@ function drawGuide(){
   const g = document.getElementById("guide"); if(!g) return;
   const p = guideTarget, W = map.getContainer().clientWidth, H = map.getContainer().clientHeight;
   if(!p || !me || p.found || document.querySelector(".sheet:not([hidden])") || !rcard.hidden){ g.hidden = true; return; }
-  const q = map.project([p.lng,p.lat]), top = 150, bot = H - 120, left = 30, right = W - 80;
+  const q = map.project([p.lng,p.lat]), top = 150, bot = H - 130, left = 34, right = W - 110;      // à l'écart des boutons de droite
   if(q.x > left && q.x < right && q.y > top && q.y < bot){ g.hidden = true; return; }       // déjà visible à l'écran
   const cx = W/2, cy = (top+bot)/2, dx = q.x-cx, dy = q.y-cy, k = Math.min((right-left)/2/Math.abs(dx||1e-6), (bot-top)/2/Math.abs(dy||1e-6), 1);
   g.hidden = false;

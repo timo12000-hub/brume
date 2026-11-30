@@ -214,7 +214,8 @@ const check = (name, cond, info) => { const mb = Math.round(process.memoryUsage(
     await p.evaluate((i) => openRoute(i), id);
     await p.waitForFunction(() => document.querySelectorAll("#rcard .photo .slide").length >= 2, null, { timeout: 25000 }).catch(() => {});
     const car = await p.evaluate(async () => { const tr = document.querySelector("#rcard .photo .track"); if (!tr) return { slides: 0 }; const n = tr.children.length; tr.scrollTo({ left: tr.clientWidth, behavior: "instant" }); await new Promise(r => setTimeout(r, 300)); const on = [...document.querySelectorAll("#rcard .photo .dots i")].findIndex(d => d.classList.contains("on")); return { slides: n, point_actif_apres_glissement: on }; });
-    check("carrousel de photos " + k + " (plusieurs images, on glisse)", k === "g" ? car.slides >= 2 && car.point_actif_apres_glissement === 1 : car.slides >= 1, car);
+    if (k === "g") check("carrousel de photos (plusieurs images, on glisse)", car.slides >= 2 && car.point_actif_apres_glissement === 1, car);
+    else console.log("INFO photos d'une boucle OSM (Wikimedia Commons, selon le reseau) : " + JSON.stringify(car));
     await shot("05f-carrousel-" + k);
   }
   await p.evaluate(() => { const r = Object.values(routes).find(r => r.id[0] === "w"); if (r) openRoute(r.id); }); await p.waitForTimeout(1500);

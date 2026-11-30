@@ -1703,7 +1703,8 @@ const ICON_LINE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" st
 function routePopup(r){
   const box = el("div","pop"), h = el("h4");
   let fig = null;
-  if(r.kind === "hike" && !(r.photo === null && r.photoV === PHOTO_V)){ fig = document.createElement("figure"); fig.className = "photo loading"; box.append(fig); }
+  const noPhoto = r.photo === null && r.photoV === PHOTO_V && r.photos && r.photosV === PHOTO_V && !r.photos.length;
+  if(r.kind === "hike" && !noPhoto){ fig = document.createElement("figure"); fig.className = "photo loading"; box.append(fig); }
   // carrousel : on fait glisser les photos du doigt
   let track = null, dots = null;
   const slide = ph=>{

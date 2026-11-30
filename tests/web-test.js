@@ -5,7 +5,8 @@ const out = process.argv[2] || "out"; fs.mkdirSync(out, { recursive: true });
 const R = { ok: true, checks: [], errors: [] };
 const errCount = {};
 const pushErr = (m) => { const k = m.slice(0, 160); errCount[k] = (errCount[k] || 0) + 1; if (errCount[k] === 1 && R.errors.length < 300) R.errors.push(m.slice(0, 600)); if (errCount[k] === 1000) console.log("ERREUR EN BOUCLE : " + k); };
-const check = (name, cond, info) => { R.checks.push({ name, ok: !!cond, info }); if (!cond) R.ok = false; console.log((cond ? "OK  " : "FAIL") + " " + name + (info !== undefined ? " -> " + JSON.stringify(info) : "")); };
+let lastMem = 0;
+const check = (name, cond, info) => { const mb = Math.round(process.memoryUsage().heapUsed / 1e6); if (mb - lastMem > 150) { console.log("memoire du test : " + mb + " Mo"); lastMem = mb; } R.checks.push({ name, ok: !!cond, info }); if (!cond) R.ok = false; console.log((cond ? "OK  " : "FAIL") + " " + name + (info !== undefined ? " -> " + JSON.stringify(info) : "")); };
 
 (async () => {
   const b = await chromium.launch({ args: ["--use-gl=swiftshader", "--enable-webgl", "--ignore-gpu-blocklist"] });
@@ -201,7 +202,7 @@ const check = (name, cond, info) => { R.checks.push({ name, ok: !!cond, info });
     if (!id) { check("fiche " + pick, false, "aucun parcours"); continue; }
     await p.evaluate((i) => { const r = routes[i]; map.jumpTo({ center: [r.start[1], r.start[0]], zoom: 13 }); openRoute(i); }, id);
     await p.waitForTimeout(3500);
-    const v = await p.evaluate(() => { const top = rcard.getBoundingClientRect().top; const pts = selRoute.geom.map(q => map.project([q[1], q[0]])); const c = rcard.cloneNode(true); c.querySelectorAll("figure").forEach(f => f.remove()); document.body.append(c); c.hidden = false; c.style.visibility = "hidden"; const txt = c.innerText; c.remove(); return { top: Math.round(top), maxY: Math.round(Math.max(...pts.map(q => q.y))), minY: Math.round(Math.min(...pts.map(q => q.y))), len: txt.length, txt: txt.slice(0, 300) }; });
+    const v = await p.evaluate(() => { const top = rcard.getBoundingClientRect().top; const pts = selRoute.geom.map(q => map.project([q[1], q[0]])); const c = rcard.cloneNode(true); c.querySelectorAll("figure").forEach(f => f.remove()); const txt = c.textContent.replace(/\s+/g, " ").trim(); return { top: Math.round(top), maxY: Math.round(Math.max(...pts.map(q => q.y))), minY: Math.round(Math.min(...pts.map(q => q.y))), len: txt.length, txt: txt.slice(0, 300) }; });
     check("fiche " + pick + " : le trace reste visible au-dessus", v.maxY < v.top && v.minY > 0, v);
     check("fiche " + pick + " : texte court (< 420 caracteres)", v.len < 420 && /km/.test(v.txt) && !/google/i.test(v.txt), v.len);
     await shot("05-fiche-" + pick);
@@ -320,7 +321,7 @@ const check = (name, cond, info) => { R.checks.push({ name, ok: !!cond, info });
   check("coins a deux trouves (jardins, belvederes, patisseries...) sans les chaines", typeof nl.n === "number" && nl.n >= 3 && nl.types.length >= 2 && !nl.ex.includes("Chaîne"), nl);
   await p.evaluate(() => { placeAvatar(); setFollow(true); map.jumpTo({ center: [me[1], me[0]], zoom: 16.5, pitch: 55 }); drawPois(); }); await p.waitForTimeout(1500);
   check("deux explorateurs cote a cote avec un coeur", await p.evaluate(() => !!meMarker && meMarker.getElement().classList.contains("duo") && meMarker.getElement().querySelectorAll(".me svg").length === 2 && !!meMarker.getElement().querySelector(".heart svg")));
-  await p.evaluate(() => map.jumpTo({ center: [me[1], me[0]], zoom: 18.5, pitch: 40 })); await p.waitForTimeout(900); await shot("08c2-duo-zoom");
+  await p.evaluate(() => map.jumpTo({ center: [me[1], me[0]], zoom: 17.5, pitch: 40 })); await p.waitForTimeout(900); await shot("08c2-duo-zoom");
   check("epingles des coins a deux visibles", await p.evaluate(() => Object.values(pois).some(x => x.cat === "love" && markers[x.id])));
   await shot("08c-mode-a-deux");
   // indices : plus de lettres, enigmes

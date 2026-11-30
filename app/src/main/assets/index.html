@@ -749,6 +749,7 @@ async function fetchPois(lat,lng){
   }catch(err){
     try{ n = await fetchPoisWiki(lat,lng); ok = true; }catch(e){}
   }
+  if(ok && n < 15){ try{ n += await fetchPoisWiki(lat,lng); }catch(e){} }   // peu de lieux : on complète avec Wikipédia
   if(!ok){ setStatus("Lieux indisponibles pour l'instant, nouvel essai dans 1 min", true); lastFetch = null; poiRetryAt = Date.now()+60000; return; }
   for(const [la,ln,t] of pending) checkPois(la,ln,t);
   pending = [];
@@ -774,7 +775,8 @@ async function fetchPoisWiki(lat,lng){
     if(!Number.isInteger(g.pageid) || !isFinite(g.lat) || !isFinite(g.lon)) continue;
     const title = String(g.title||"").slice(0,120); if(!title || /^(Liste|Gare|Station|Rue|Avenue|Boulevard|Place|Quartier|Arrondissement|Lycée|Collège|École|Hôtel)\b/i.test(title)) continue;
     const id = "wp"+g.pageid; if(pois[id]) continue;
-    const near = Object.values(pois).some(p=>p.name === title && dist([p.lat,p.lng],[g.lat,g.lon]) < 150); if(near) continue;
+    const tl = title.toLowerCase();
+    const near = Object.values(pois).some(p=>dist([p.lat,p.lng],[g.lat,g.lon]) < 150 && (p.name.toLowerCase() === tl || tl.includes(p.name.toLowerCase()) || p.name.toLowerCase().includes(tl))); if(near) continue;
     const k = WIKI_KIND.find(([re])=>re.test(title) || re.test(g.desc)), key = k ? k[2] : null;
     if(/^(gare|station|rue|avenue|boulevard|quartier|lycée|collège|école|entreprise|société|hôtel)\b/i.test(g.desc)) continue;
     pois[id] = {id, lat:g.lat, lng:g.lon, name:title, cat: k ? k[1] : "cult",

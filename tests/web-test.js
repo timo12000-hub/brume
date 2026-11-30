@@ -250,7 +250,21 @@ const check = (name, cond, info) => { R.checks.push({ name, ok: !!cond, info });
   const sat = await p.evaluate(() => ({ on: prefs.sat, ign: map.getLayoutProperty("sat-fr", "visibility"), aplats: map.getStyle().layers.filter(l => l.type === "fill" && map.getLayoutProperty(l.id, "visibility") !== "none").length, charge: map.isSourceLoaded("sat-fr") }));
   check("vue satellite (photos IGN, aplats du plan masques)", sat.on && sat.ign === "visible" && sat.aplats === 0 && [...hosts].includes("data.geopf.fr"), sat);
   await shot("08d-satellite");
-  await p.tap("#bSat"); await p.waitForTimeout(800);
+  // le bug signale : decocher pendant que les photos chargent (on bouge la carte pour forcer le chargement)
+  await p.evaluate(() => map.jumpTo({ center: [me[1] + 0.05, me[0] + 0.02], zoom: 17 })); await p.waitForTimeout(50);
+  const loading = await p.evaluate(() => !map.isStyleLoaded());
+  await p.tap("#bSat"); await p.waitForTimeout(400);
+  check("satellite : on peut decocher meme pendant le chargement", await p.evaluate(() => !prefs.sat && map.getLayoutProperty("sat-fr", "visibility") === "none" && !document.getElementById("bSat").classList.contains("on")), { chargeait: loading });
+  await p.tap("#bSat"); await p.waitForTimeout(100);
+  await p.evaluate(() => { closeSheets(); document.getElementById("bLayers").click(); }); await p.waitForTimeout(300);
+  await p.tap('#baseSeg button[data-b="plan"]'); await p.waitForTimeout(300);
+  check("calques : Plan / Satellite fonctionne dans les deux sens", await p.evaluate(() => !prefs.sat && document.querySelector('#baseSeg button[data-b="plan"]').classList.contains("on")));
+  await p.tap('#baseSeg button[data-b="sat"]'); await p.waitForTimeout(200);
+  const segSat = await p.evaluate(() => prefs.sat && map.getLayoutProperty("sat-fr", "visibility") === "visible");
+  await p.tap('#baseSeg button[data-b="plan"]'); await p.waitForTimeout(200);
+  check("calques : retour au plan", segSat && await p.evaluate(() => !prefs.sat), segSat);
+  await p.evaluate(() => { closeSheets(); map.jumpTo({ center: [me[1], me[0]], zoom: 16.5 }); setFollow(true); });
+  await p.evaluate(() => { if (prefs.sat) setSat(false); }); await p.waitForTimeout(300);
   check("retour au plan", await p.evaluate(() => !prefs.sat && map.getLayoutProperty("sat-fr", "visibility") === "none" && map.getStyle().layers.some(l => l.type === "fill" && map.getLayoutProperty(l.id, "visibility") !== "none")));
   // indices varies : deux lieux du meme type n'ont pas tous la meme phrase
   const hv = await p.evaluate(() => { const u = Object.values(pois).filter(x => !x.found && x.cat !== "love"); u.forEach(refreshHints); const f = u.map(x => x.hints[0]); return { n: f.length, uniques: new Set(f).size, ex: [...new Set(f)].slice(0, 6) }; });

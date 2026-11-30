@@ -514,6 +514,7 @@ map.on("load", ()=>{
       map.addLayer({id, type:"raster", source:id, layout:{visibility:"none"}, paint:{"raster-fade-duration":150}}, below);
     }
   }catch(e){ console.log("satellite indisponible "+e.message); }
+  mapReady = true;
   try{ applySat(); }catch(e){}
   try{ apply3d(); }catch(e){}
   document.querySelectorAll(".maplibregl-ctrl-attrib").forEach(a=>a.classList.remove("maplibregl-compact-show"));  // crédits repliés derrière le « i »
@@ -550,7 +551,9 @@ function applySat(){
   document.getElementById("bSat").classList.toggle("on", on);
   document.querySelectorAll("#baseSeg button").forEach(b=>b.classList.toggle("on", (b.dataset.b === "sat") === on));
 }
-function setSat(v){ prefs.sat = v; saveAll(); if(map.isStyleLoaded()) applySat(); }
+// « isStyleLoaded » reste faux tant que des images chargent : on suit nous-mêmes le moment où le style est prêt
+let mapReady = false;
+function setSat(v){ prefs.sat = v; saveAll(); if(mapReady) applySat(); }
 document.getElementById("bSat").onclick = ()=>setSat(!prefs.sat);
 document.querySelectorAll("#baseSeg button").forEach(b=>b.onclick = ()=>setSat(b.dataset.b === "sat"));
 /* garde-fou : si le relief fait ramer la carte (moins de ~10 images/s), on le coupe et on le dit */
@@ -2085,7 +2088,7 @@ optDuo.onchange = ()=>{
   if(prefs.duo){ toast("♥","Mode à deux", "La brume cache maintenant des coins mignons", "#ff9ec4"); const c = map.getCenter(); ensureLove(c.lat, c.lng, 1500); }
 };
 const opt3d = document.getElementById("opt3d"); opt3d.checked = prefs.b3d;
-opt3d.onchange = ()=>{ prefs.b3d = opt3d.checked; prefs.slowRelief = false; if(map.isStyleLoaded()) apply3d(); saveAll(); };
+opt3d.onchange = ()=>{ prefs.b3d = opt3d.checked; prefs.slowRelief = false; if(mapReady) apply3d(); saveAll(); };
 const LAYERS = [
   ["mystery","Lieux mystère","Les épingles « ? » encore à découvrir","?","#173a2b"],
   ["found","Lieux découverts","Ceux que tu as déjà révélés","✓","#5fd08f"],

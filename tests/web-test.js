@@ -75,7 +75,7 @@ const check = (name, cond, info) => { R.checks.push({ name, ok: !!cond, info });
   // lieux Overpass
   await p.waitForFunction(() => Object.keys(pois).length > 0, null, { timeout: 40000 }).catch(() => {});
   const n = await p.evaluate(() => Object.keys(pois).length);
-  check("lieux trouves autour (Overpass)", n > 0, n);
+  check("lieux trouves autour (OpenStreetMap ou Wikipedia)", n > 0, n);
   await shot("03-apres-marche");
 
   // indices sur un lieu mystere

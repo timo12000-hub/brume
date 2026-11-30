@@ -415,6 +415,7 @@ try{ localStorage.removeItem("brume_trails"); localStorage.removeItem("brume_las
 let saveTimer = null;
 function saveAll(){ clearTimeout(saveTimer); saveTimer = setTimeout(()=>{
   // la progression d'abord ; les randos (lourdes) ensuite, en gardant les plus proches si la mémoire est pleine
+  if(Object.keys(routes).length > 400){ trimStore(routes, 400); areas.r = areas.r.filter(z=>Object.values(routes).some(x=>dist([z[0],z[1]], x.start) <= z[2])); save("areas", areas); }
   save("cells",[...cells]); save("halfCells",[...halfCells]); save("lightCells",[...lightCells]); save("days",days); save("stepState",stepState); save("prefs",prefs);
   if(!save("pois",pois)){ trimStore(pois, 1500, x=>x.found); if(!save("pois",pois)){ for(const k in pois) if(!pois[k].found) delete pois[k]; save("pois",pois); } areas.p = []; save("areas", areas); }
   if(!save("routes",routes)){

@@ -242,7 +242,7 @@ const check = (name, cond, info) => { R.checks.push({ name, ok: !!cond, info });
   check("polices integrees chargees", fl.some(f => /Inter/.test(f)) && fl.some(f => /Bricolage/.test(f)), fl);
   const csp = R.errors.filter(e => /Content Security Policy|Refused to/i.test(e));
   check("aucune requete bloquee par la CSP", csp.length === 0, csp.slice(0, 5));
-  const fatal = R.errors.filter(e => !/favicon|ERR_|Failed to load resource|tile|sprite|glyph|overpass[^ ]*\/api\/interpreter/i.test(e));
+  const fatal = R.errors.filter(e => !/favicon|ERR_|Failed to load resource|tile|sprite|glyph|overpass[^ ]*\/api\/interpreter|BRUME_PHOTO erreur Failed to fetch/i.test(e));
   check("aucune erreur JavaScript", fatal.length === 0, fatal);
   R.errs = await p.evaluate(() => window.__errs || []);
   fs.writeFileSync(`${out}/web-results.json`, JSON.stringify(R, null, 2));

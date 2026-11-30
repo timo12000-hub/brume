@@ -395,7 +395,7 @@ const AVATARS = [
 
 /* ================= sauvegarde ================= */
 function load(k,d){ try{ const v = localStorage.getItem("brume_"+k); return v ? JSON.parse(v) : d; }catch(e){ return d; } }
-function save(k,v){ try{ localStorage.setItem("brume_"+k, JSON.stringify(v)); }catch(e){} }
+function save(k,v){ try{ localStorage.setItem("brume_"+k, JSON.stringify(v)); return true; }catch(e){ return false; } }
 const cells = new Set(load("cells", []));          // brume dissipée (à pied ou à vélo)
 const halfCells = new Set(load("halfCells", []));  // dissipée à vélo : demi-points
 const lightCells = new Set(load("lightCells", [])); // éclaircie en véhicule : ni points ni lieux
@@ -414,9 +414,22 @@ const routesOn = ()=>prefs.layers.hike || prefs.layers.run;
 try{ localStorage.removeItem("brume_trails"); localStorage.removeItem("brume_lastTrailFetch"); }catch(e){}
 let saveTimer = null;
 function saveAll(){ clearTimeout(saveTimer); saveTimer = setTimeout(()=>{
-  save("cells",[...cells]); save("halfCells",[...halfCells]); save("lightCells",[...lightCells]); save("pois",pois); save("routes",routes); save("days",days); save("stepState",stepState);
-  save("prefs",prefs);
+  // la progression d'abord ; les randos (lourdes) ensuite, en gardant les plus proches si la mémoire est pleine
+  save("cells",[...cells]); save("halfCells",[...halfCells]); save("lightCells",[...lightCells]); save("days",days); save("stepState",stepState); save("prefs",prefs);
+  if(!save("pois",pois)){ trimStore(pois, 1500, x=>x.found); if(!save("pois",pois)){ for(const k in pois) if(!pois[k].found) delete pois[k]; save("pois",pois); } areas.p = []; save("areas", areas); }
+  if(!save("routes",routes)){
+    localStorage.removeItem("brume_routes");
+    trimStore(routes, 120); if(!save("routes",routes)){ routes = {}; save("routes",routes); }
+    areas.r = []; save("areas", areas);                             // on rechargera ce qui a été oublié
+  }
 }, 800); }
+/* garde les éléments les plus proches de la vue (et ceux à garder absolument) */
+function trimStore(obj, max, keep){
+  const c = (typeof map !== "undefined" && map.getCenter) ? map.getCenter() : null, ref = me || (c ? [c.lat, c.lng] : [0,0]);
+  const pos = x=>x.start || [x.lat, x.lng];
+  const list = Object.values(obj).filter(x=>!(keep && keep(x))).sort((a,b)=>dist(ref,pos(a)) - dist(ref,pos(b)));
+  for(const x of list.slice(max)) delete obj[x.id];
+}
 function todayKey(d=new Date()){ return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
 function dayOf(t){ const k = todayKey(t ? new Date(t) : new Date()); if(!days[k]) days[k] = {steps:0, dist:0, cells:0, pois:[], estSteps:0, distBike:0, distVeh:0}; return days[k]; }
 function today(){ return dayOf(); }
@@ -976,7 +989,7 @@ async function fetchGeotrek(lat,lng,radius){
       const ph = (t.attachments||[]).find(a=>a.type === "image" && okUrl(a.thumbnail,[host]));
       const df = ref.diff[t.difficulty];
       routes[id] = {
-        id, kind:"hike", name, desc: desc || null, start: line[0], geom: simplify(line, 220),
+        id, kind:"hike", name, desc: desc || null, start: line[0], geom: simplify(line, 140),
         len: isFinite(t.length_2d) && t.length_2d > 0 ? t.length_2d : lineLength(line),
         loop: ref.loops.has(t.route) || dist(line[0], line[line.length-1]) < 300,
         dplus: isFinite(t.ascent) ? Math.round(Math.abs(t.ascent)) : null, dminus: isFinite(t.descent) ? Math.round(Math.abs(t.descent)) : null,
@@ -1012,7 +1025,7 @@ async function fetchSwiss(lat,lng,radius){
     const rn = +m[1], st = +m[2];
     routes[id] = {
       id, kind:"hike", name: t ? (st ? t[2]+" – "+t[3] : t[1]) : title, route: t && st ? t[1] : null,
-      from: t ? t[2] : null, to: t ? t[3] : null, start: line[0], geom: simplify(line, 220), len, loop: dist(line[0], line[line.length-1]) < 500,
+      from: t ? t[2] : null, to: t ? t[3] : null, start: line[0], geom: simplify(line, 140), len, loop: dist(line[0], line[line.length-1]) < 500,
       url: "https://schweizmobil.ch/fr/suisse-a-pied/route-"+rn+(st ? "/etape-"+st : ""), source:"SuisseMobile"
     };
     n++;
@@ -1059,7 +1072,7 @@ async function fetchWaymarked(lat,lng,radius){
         routes["w"+item.id] = {
           id:"w"+item.id, kind:"hike", name, ref: item.ref || t.ref || null, net: {lwn:"locale", rwn:"régionale", nwn:"nationale"}[t.network] || null,
           colour: COLOUR_FR[String(t["osmc:symbol"]||"").split(":")[0].toLowerCase()] || COLOUR_FR[String(t.colour||"").toLowerCase()] || null, osmDesc: t["description:fr"] || t.description ? clean(t["description:fr"] || t.description).slice(0,260) : null,
-          start: line[0], geom: simplify(line, 220), len, loop: isLoop,
+          start: line[0], geom: simplify(line, 140), len, loop: isLoop,
           sac: sac >= 0 ? sac : null, symbol: item.symbol_id ? `${WMT}/symbols/id/${encodeURIComponent(item.symbol_id)}.svg` : null,
           url: `https://hiking.waymarkedtrails.org/#route?id=${item.id}`, source:"Waymarked Trails",
           from: t.from || null, to: t.to || null
@@ -1089,7 +1102,7 @@ async function fetchRuns(lat,lng,radius){
     const type = isTrack ? "Piste d'athlétisme" : fitness ? "Parcours sportif" : "Parcours de course";
     routes[id] = {
       id, kind:"run", name: String(t.name || type).slice(0,120), type,
-      start: line[0], geom: simplify(line, 200), len, loop: isTrack || dist(line[0], line[line.length-1]) < 200,
+      start: line[0], geom: simplify(line, 140), len, loop: isTrack || dist(line[0], line[line.length-1]) < 200,
       surface: SURF[t.surface] || null, lit: t.lit === "yes",
       url: `https://www.openstreetmap.org/${e.type}/${e.id}`, source:"OpenStreetMap"
     };
@@ -1108,6 +1121,10 @@ async function fetchRoutes(lat,lng,radius){
 
 /* ===== zones déjà chargées : on charge ce que l'écran montre, une seule fois par zone ===== */
 const areas = Object.assign({p:[], r:[]}, load("areas", {}));
+// une zone n'est « déjà chargée » que si ce qu'on y a trouvé est bien encore en mémoire
+{ const has = (list, pos)=>a=>list.some(x=>{ const q = pos(x); return dist([a[0],a[1]], q) <= a[2]; });
+  areas.p = areas.p.filter(has(Object.values(pois), x=>[x.lat,x.lng]));
+  areas.r = areas.r.filter(has(Object.values(routes), x=>x.start)); save("areas", areas); }
 const covered = (list,lat,lng,r)=>list.some(a=>dist([a[0],a[1]],[lat,lng]) + r <= a[2]*1.05);
 function remember(list,lat,lng,r){ list.push([+lat.toFixed(5), +lng.toFixed(5), Math.round(r)]); if(list.length > 400) list.shift(); save("areas", areas); }
 const busy = {p:false, r:false}, queued = {p:null, r:null};

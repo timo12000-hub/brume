@@ -219,6 +219,17 @@ const check = (name, cond, info) => { R.checks.push({ name, ok: !!cond, info });
   // relance : la progression est gardee et l'accueil ne revient pas
   await p.reload({ waitUntil: "load" }); await p.waitForTimeout(4000);
   check("progression sauvegardee", (await p.evaluate(() => cells.size)) > 40, await p.evaluate(() => cells.size));
+  const coh = await p.evaluate(() => ({ zonesR: areas.r.length, okR: areas.r.every(a => Object.values(routes).some(x => dist([a[0], a[1]], x.start) <= a[2])), zonesP: areas.p.length, okP: areas.p.every(a => Object.values(pois).some(x => dist([a[0], a[1]], [x.lat, x.lng]) <= a[2])), nR: Object.keys(routes).length, kb: Math.round((localStorage.getItem("brume_routes") || "").length / 1024) }));
+  check("zones chargees coherentes avec ce qui est en memoire", coh.okR && coh.okP, coh);
+  // memoire pleine : la progression est gardee et les randos oubliees seront rechargees
+  const full = await p.evaluate(async () => {
+    let junk = "x".repeat(1 << 20), n = 0; try { for (; n < 12; n++) localStorage.setItem("brume_junk" + n, junk); } catch (e) {}
+    const c0 = cells.size; cells.add("999999,999999"); saveAll(); await new Promise(r => setTimeout(r, 1500));
+    const saved = (JSON.parse(localStorage.getItem("brume_cells") || "[]")).includes("999999,999999");
+    const r = { mo_remplis: n, progression_gardee: saved, zonesR: areas.r.length, randos_en_memoire: Object.keys(JSON.parse(localStorage.getItem("brume_routes") || "{}")).length };
+    for (let i = 0; i < 12; i++) localStorage.removeItem("brume_junk" + i); cells.delete("999999,999999"); return r;
+  });
+  check("memoire pleine : progression gardee, zones a recharger oubliees", full.progression_gardee && (full.randos_en_memoire > 0 || full.zonesR === 0), full);
 
   await shot("09-relance");
 

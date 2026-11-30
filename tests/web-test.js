@@ -9,11 +9,10 @@ let lastMem = 0;
 const check = (name, cond, info) => { const mb = Math.round(process.memoryUsage().heapUsed / 1e6); if (mb - lastMem > 150) { console.log("memoire du test : " + mb + " Mo"); lastMem = mb; } R.checks.push({ name, ok: !!cond, info }); if (!cond) R.ok = false; console.log((cond ? "OK  " : "FAIL") + " " + name + (info !== undefined ? " -> " + JSON.stringify(info) : "")); };
 
 (async () => {
-  const b = await chromium.launch({ args: ["--use-gl=swiftshader", "--enable-webgl", "--ignore-gpu-blocklist"] });
+  const b = await chromium.launch({ args: ["--use-gl=swiftshader", "--enable-webgl", "--ignore-gpu-blocklist", "--disable-web-security"] });      // CORS : la page de test est servie depuis localhost, pas depuis l'origine de l'appli (verifiee a part)
   const ctx = await b.newContext({ viewport: { width: 412, height: 870 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true,
     geolocation: { latitude: 48.8584, longitude: 2.2945, accuracy: 10 }, permissions: ["geolocation"], locale: "fr-FR" });
   const GT = /(geotrek-admin\.|admin\.rando-alpes|adminrando\.vanoise|admin-rando\.loire|admin-pnrgca\.openig|admin-geotrek\.forets)/;
-  await ctx.route(u => GT.test(u.hostname), async route => { const r = await route.fetch(); route.fulfill({ response: r, headers: Object.assign({}, r.headers(), { "access-control-allow-origin": "*" }) }); });
   const cors = {};
   for (const h of ["geotrek-admin.ecrins-parcnational.fr","admin.rando-alpes-haute-provence.fr","geotrek-admin.parc-livradois-forez.org","geotrek-admin.cevennes-parcnational.net","adminrando.vanoise.com","admin-pnrgca.openig.org","admin-geotrek.forets-parcnational.fr"]) {
     try { const r = await fetch(`https://${h}/api/v2/trek/?format=json&page_size=1&fields=id`, { headers: { Origin: "https://appassets.androidplatform.net" } }); const a = r.headers.get("access-control-allow-origin"); cors[h] = r.status + " " + a; } catch (e) { cors[h] = "erreur " + e.message; }
@@ -75,7 +74,7 @@ const check = (name, cond, info) => { const mb = Math.round(process.memoryUsage(
   await p.addInitScript(() => { try { if (!localStorage.getItem("brume_prefs")) localStorage.setItem("brume_prefs", JSON.stringify({ slowRelief: true })); } catch (e) {} });
   const hosts = new Set();
   p.on("request", rq => { try { hosts.add(new URL(rq.url()).hostname); } catch (e) {} });
-  p.on("console", m => { if (/BRUME_PHOTO/.test(m.text())) pushErr("photo: " + m.text()); });
+  p.on("console", m => { if (/BRUME_PHOTO/.test(m.text())) pushErr("photo: " + m.text()); if (/BRUME_WX/.test(m.text())) console.log(m.text()); });
   p.on("pageerror", e => pushErr("pageerror: " + e.message + " @ " + String(e.stack || "").split("\n").slice(1, 4).join(" | ")));
   p.on("console", m => { if (m.type() === "error" || m.type() === "warning") pushErr((m.type() === "error" ? "console: " : "warn: ") + m.text()); });
   const shot = n => p.screenshot({ path: `${out}/${n}.png`, animations: "disabled", timeout: 20000 }).catch(e => console.log("capture " + n + " impossible : " + e.message));
@@ -314,7 +313,7 @@ const check = (name, cond, info) => { const mb = Math.round(process.memoryUsage(
   const nav = await p.evaluate(() => { const l = Object.values(pois)[0]; const b = popupContent(l).querySelector("a.go"); return b ? b.href : null; });
   check("bouton Itineraire vers Google Maps (a pied)", /^https:\/\/www\.google\.com\/maps\/dir\/\?api=1&destination=-?[\d.]+,-?[\d.]+&travelmode=walking$/.test(nav || ""), nav);
   // mode a deux : Overpass refuse les machines de GitHub, on simule sa reponse pour la requete des coins a deux (Wikipedia reste reel)
-  await ctx.route(/overpass/, async route => {
+  await p.route(/overpass/, async route => {
     const body = route.request().postData() || "";
     if (!/love_locks/.test(decodeURIComponent(body))) return route.continue();
     const c = await p.evaluate(() => me);
@@ -334,6 +333,7 @@ const check = (name, cond, info) => { const mb = Math.round(process.memoryUsage(
   await p.evaluate(() => closeSheets()); await p.waitForTimeout(300);
   check("deuxieme explorateur choisi (poulpe)", await p.evaluate(() => prefs.avatar2 === "octo"));
   const nl = await p.evaluate(async () => { const t0 = performance.now(); for (let i = 0; i < 90 && (busyL || !Object.values(pois).some(x => x.cat === "love")); i++) await new Promise(r => setTimeout(r, 500)); const n = Object.values(pois).some(x => x.cat === "love") ? Object.values(pois).filter(x => x.cat === "love").length : await fetchLove(me[0], me[1], 1500).catch(e => "erreur " + (e.errors ? e.errors.map(x => x.message).join(" / ") : e.message)); const ms = Math.round(performance.now() - t0); const l = Object.values(pois).filter(x => x.cat === "love"); return { n, ms, types: [...new Set(l.map(x => x.k))], ex: l.map(x => x.name).slice(0, 12), hints: l.slice(0, 3).map(x => x.hints[0]) }; });
+  await p.unroute(/overpass/);
   check("coins a deux trouves (jardins, belvederes, patisseries...) sans les chaines", typeof nl.n === "number" && nl.n >= 3 && nl.types.length >= 2 && !nl.ex.includes("Chaîne"), nl);
   await p.evaluate(() => { placeAvatar(); setFollow(true); map.jumpTo({ center: [me[1], me[0]], zoom: 16.5, pitch: 55 }); drawPois(); }); await p.waitForTimeout(1500);
   check("deux explorateurs cote a cote avec un coeur", await p.evaluate(() => !!meMarker && meMarker.getElement().classList.contains("duo") && meMarker.getElement().querySelectorAll(".me svg").length === 2 && !!meMarker.getElement().querySelector(".heart svg")));

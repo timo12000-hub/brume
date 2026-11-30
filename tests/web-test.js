@@ -298,7 +298,7 @@ const shot = async n => { try { await p.evaluate(() => new Promise(r => { if (!w
     await cdp.send("Debugger.resume").catch(() => {});
     throw new Error("page figee : " + label);
   };
-  await stackOnHang("zoom 13 apres la meteo", () => map.jumpTo({ center: [me[1], me[0]], zoom: 13, pitch: 0 }));
+  await stackOnHang("zoom 13 apres la meteo", () => { map.jumpTo({ center: [me[1], me[0]], zoom: 13, pitch: 0 }); });
   await stackOnHang("rendu apres zoom", () => new Promise(r => setTimeout(r, 3000)));
   for (let s = 0; s < 12; s++) {
     await p.waitForTimeout(1000);
@@ -362,7 +362,7 @@ const shot = async n => { try { await p.evaluate(() => new Promise(r => { if (!w
   check("coins a deux trouves (jardins, belvederes, patisseries...) sans les chaines", typeof nl.n === "number" && nl.n >= 3 && nl.types.length >= 2 && !nl.ex.includes("Chaîne"), nl);
   await p.evaluate(() => { placeAvatar(); setFollow(true); map.jumpTo({ center: [me[1], me[0]], zoom: 16.5, pitch: 55 }); drawPois(); }); await p.waitForTimeout(1500);
   check("deux explorateurs cote a cote avec un coeur", await p.evaluate(() => !!meMarker && meMarker.getElement().classList.contains("duo") && meMarker.getElement().querySelectorAll(".me svg").length === 2 && !!meMarker.getElement().querySelector(".heart svg")));
-  await p.evaluate(() => map.jumpTo({ center: [me[1], me[0]], zoom: 17.5, pitch: 40 })); await p.waitForTimeout(900); await shot("08c2-duo-zoom");
+  await p.evaluate(() => { map.jumpTo({ center: [me[1], me[0]], zoom: 17.5, pitch: 40 }); }); await p.waitForTimeout(900); await shot("08c2-duo-zoom");
   check("epingles des coins a deux visibles", await p.evaluate(() => Object.values(pois).some(x => x.cat === "love" && markers[x.id])));
   await shot("08c-mode-a-deux");
   // indices : plus de lettres, enigmes

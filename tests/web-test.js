@@ -77,7 +77,9 @@ const check = (name, cond, info) => { const mb = Math.round(process.memoryUsage(
   p.on("console", m => { if (/BRUME_PHOTO/.test(m.text())) pushErr("photo: " + m.text()); if (/BRUME_WX/.test(m.text())) console.log(m.text()); });
   p.on("pageerror", e => pushErr("pageerror: " + e.message + " @ " + String(e.stack || "").split("\n").slice(1, 4).join(" | ")));
   p.on("console", m => { if (m.type() === "error" || m.type() === "warning") pushErr((m.type() === "error" ? "console: " : "warn: ") + m.text()); });
-  const shot = n => p.screenshot({ path: `${out}/${n}.png`, animations: "disabled", timeout: 20000 }).catch(e => console.log("capture " + n + " impossible : " + e.message));
+  // avant une capture, on laisse la carte finir de charger (sinon la machine de test, sans carte graphique, s'etouffe)
+const shot = async n => { try { await p.evaluate(() => new Promise(r => { if (!window.map || map.loaded()) return r(); const t = setTimeout(r, 8000); map.once("idle", () => { clearTimeout(t); r(); }); })); } catch (e) {}
+  return p.screenshot({ path: `${out}/${n}.png`, animations: "disabled", timeout: 20000 }).catch(e => console.log("capture " + n + " impossible : " + e.message)); };
 
   await p.goto("http://localhost:8000/index.html", { waitUntil: "load" });
   await p.waitForTimeout(3000);
@@ -277,11 +279,12 @@ const check = (name, cond, info) => { const mb = Math.round(process.memoryUsage(
   await p.evaluate(() => closeSheets()); await p.waitForTimeout(3000);
   const w1 = await p.evaluate(() => ({ source: wx.src && wx.src.json, images: wx.frames.length, prevision: wx.frames.filter(f => f.fc).length, calque: [...wx.layers].length, etiquette: document.getElementById("wxLabel").textContent, ici: document.getElementById("wxHere").textContent, barre: !document.getElementById("wxbar").hidden }));
   check("meteo : radar de pluie charge (images passees + prevision)", w1.images >= 6 && w1.calque >= 1 && w1.barre && /maintenant|il y a|prévision/.test(w1.etiquette), w1);
-  check("meteo : pluie prevue ici (Open-Meteo)", /pluie|neige|Pas de pluie/i.test(w1.ici), w1.ici);
+  if (/indisponible/.test(w1.ici)) console.log("INFO prevision ici : Open-Meteo refuse la machine de test (trop de requetes) -> " + w1.ici);
+  else check("meteo : pluie prevue ici (Open-Meteo)", /pluie|neige|Pas de pluie/i.test(w1.ici), w1.ici);
   await p.evaluate(() => wxPlay(true)); await p.waitForTimeout(2300);
   const w2 = await p.evaluate(() => { const i = wx.i; wxPlay(false); return { i, couches: wx.layers.size }; });
   check("meteo : animation (lecture)", w2.couches >= 2, w2);
-  await p.evaluate(() => map.jumpTo({ center: [me[1], me[0]], zoom: 8, pitch: 0 })); await p.waitForTimeout(2500); await shot("08h-meteo");
+  await p.evaluate(() => map.jumpTo({ center: [me[1], me[0]], zoom: 11, pitch: 0 })); await p.waitForTimeout(1500); await shot("08h-meteo");
   allBad.push(...await overflowScan("meteo"));
   await p.evaluate(() => { const o = document.getElementById("optWx"); o.checked = false; o.onchange({ target: o }); map.jumpTo({ center: [me[1], me[0]], zoom: 16.5, pitch: 55 }); setFollow(true); });
   check("meteo : on peut la couper", await p.evaluate(() => !prefs.wx && wx.layers.size === 0 && document.getElementById("wxbar").hidden));

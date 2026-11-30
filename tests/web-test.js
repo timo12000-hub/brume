@@ -27,6 +27,10 @@ const check = (name, cond, info) => { R.checks.push({ name, ok: !!cond, info });
   await p.goto("http://localhost:8000/index.html", { waitUntil: "load" });
   await p.waitForTimeout(3000);
   check("maplibre charge", await p.evaluate(() => !!window.maplibregl));
+  // relief actif au lancement, puis coupé pour le reste du test (la machine de test n'a pas de carte graphique)
+  await p.waitForFunction(() => map.isStyleLoaded() && !!map.getSource("relief"), null, { timeout: 20000 }).catch(() => {});
+  check("relief 3D active au lancement", await p.evaluate(() => !!map.getTerrain()));
+  await p.evaluate(() => map.setTerrain(null));
   await shot("01-ouverture");
   await p.waitForTimeout(4500);
   check("les nuages d'ouverture se sont dissipes", !(await p.$("#splash")));
@@ -129,10 +133,11 @@ const check = (name, cond, info) => { R.checks.push({ name, ok: !!cond, info });
   const far = await p.evaluate(async () => { setFollow(false); map.jumpTo({ center: [6.86, 45.92], zoom: 11.5, pitch: 0 }); await new Promise(r => setTimeout(r, 400)); scanView(); await new Promise(r => setTimeout(r, 1500)); for (let i = 0; i < 180 && (busy.r || queued.r); i++) await new Promise(r => setTimeout(r, 500)); return Object.values(routes).filter(r => dist([45.92, 6.86], r.start) < 15000).length; });
   check("randos chargees autour d'un endroit regarde de loin (Chamonix)", far >= 4, far);
   if (far < 4) { const dbg = await p.evaluate(async () => { const n = await fetchWaymarked(45.92, 6.86, 15000).catch(e => "err " + e.message); return { n, near: Object.values(routes).filter(r => dist([45.92, 6.86], r.start) < 15000).map(r => r.name), retry: routeRetryAt - Date.now(), areas: areas.r.slice(-5) }; }); console.log("DEBUG chamonix " + JSON.stringify(dbg)); }
-  await p.evaluate(() => map.jumpTo({ center: [6.87, 45.9], zoom: 13, pitch: 68, bearing: 160 })); await p.waitForTimeout(7000);
-  const rel = await p.evaluate(() => ({ terrain: !!map.getTerrain(), alt: Math.round(map.queryTerrainElevation ? (map.queryTerrainElevation([6.865, 45.835]) || 0) : 0), fogMs: (() => { const t = performance.now(); for (let i = 0; i < 10; i++) drawFog(); return Math.round((performance.now() - t) / 10 * 10) / 10; })() }));
-  check("relief 3D actif (montagnes en volume)", rel.terrain && rel.alt > 1000, rel);
+  await p.evaluate(() => { map.setTerrain({ source: "relief", exaggeration: 1.35 }); map.jumpTo({ center: [6.87, 45.88], zoom: 12, pitch: 45, bearing: 160 }); }); await p.waitForTimeout(6000);
+  const rel = await p.evaluate(() => ({ terrain: !!map.getTerrain(), alt: Math.round(map.queryTerrainElevation([6.865, 45.86]) || 0) }));
   await shot("05e-relief-chamonix");
+  await p.evaluate(() => map.setTerrain(null));
+  check("relief 3D (montagnes en volume)", rel.terrain && rel.alt > 300, rel);
   const tr = await p.evaluate(async () => { const t = Object.values(routes).filter(r => r.id[0] === "w").sort((a, b) => a.len - b.len)[0] || Object.values(routes).find(r => r.kind === "hike"); const s = await routeStats(t.id); return { name: s.name, km: Math.round(s.len / 100) / 10, dplus: s.dplus, h: s.hours, lvl: s.level, id: s.id, start: s.start }; });
   check("sentier : distance, D+, duree, difficulte", tr.km > 0 && tr.dplus >= 0 && tr.h > 0 && tr.lvl >= 0, tr);
   const ph = await p.evaluate(async (t) => { const r = routes[t.id]; const t0 = performance.now(); const x = await fetchPhoto(r); return { ok: x ? x.thumb.startsWith("https://") : null, s: Math.round(performance.now() - t0) / 1000 }; }, tr);

@@ -16,11 +16,20 @@ jobs:
         with: { distribution: temurin, java-version: "17" }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: "8.11.1" }
-      - name: Integrer la carte
+      - name: Integrer la carte et les polices (paquets npm verifies)
         run: |
-          mkdir -p app/src/main/assets/lib
-          curl -fsSL https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js -o app/src/main/assets/lib/maplibre-gl.js
-          curl -fsSL https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css -o app/src/main/assets/lib/maplibre-gl.css
+          set -e
+          L=app/src/main/assets/lib; mkdir -p $L/fonts; T=$(mktemp -d)
+          (cd $T && npm pack maplibre-gl@4.7.1 @fontsource/inter@5 @fontsource/bricolage-grotesque@5 >/dev/null)
+          for f in $T/*.tgz; do mkdir -p $T/x && tar -xzf $f -C $T/x && mv $T/x/package $T/$(basename $f .tgz); rm -rf $T/x; done
+          cp $T/maplibre-gl-4.7.1/dist/maplibre-gl.js $T/maplibre-gl-4.7.1/dist/maplibre-gl.css $L/
+          for w in 400 500 600; do cp $(ls -d $T/fontsource-inter-*/)files/inter-latin-$w-normal.woff2 $L/fonts/; done
+          for w in 600 800; do cp $(ls -d $T/fontsource-bricolage-grotesque-*/)files/bricolage-grotesque-latin-$w-normal.woff2 $L/fonts/; done
+          {
+            for w in 400 500 600; do echo "@font-face{font-family:Inter;font-weight:$w;font-style:normal;font-display:swap;src:url(fonts/inter-latin-$w-normal.woff2) format('woff2')}"; done
+            for w in 600 800; do echo "@font-face{font-family:'Bricolage Grotesque';font-weight:$w;font-style:normal;font-display:swap;src:url(fonts/bricolage-grotesque-latin-$w-normal.woff2) format('woff2')}"; done
+          } > $L/fonts.css
+          ls -la $L $L/fonts
       - name: Compiler
         run: gradle assembleDebug --no-daemon
       - name: Test interface (Chromium)

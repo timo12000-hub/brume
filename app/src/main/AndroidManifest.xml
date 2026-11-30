@@ -15,7 +15,11 @@
         android:label="Brume"
         android:icon="@android:drawable/ic_dialog_map"
         android:theme="@android:style/Theme.Material.NoActionBar"
-        android:hardwareAccelerated="true">
+        android:hardwareAccelerated="true"
+        android:allowBackup="false"
+        android:fullBackupContent="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:usesCleartextTraffic="false">
         <activity
             android:name=".MainActivity"
             android:exported="true"

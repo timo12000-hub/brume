@@ -20,22 +20,45 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.11.1"
-      - name: Intégrer la carte dans l'appli
+      - name: Integrer la carte et les polices (paquets npm verifies)
         run: |
-          mkdir -p app/src/main/assets/lib
-          curl -fsSL https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js -o app/src/main/assets/lib/maplibre-gl.js
-          curl -fsSL https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css -o app/src/main/assets/lib/maplibre-gl.css
-      - name: Compiler
-        run: gradle assembleDebug --no-daemon
+          set -e
+          L=app/src/main/assets/lib; mkdir -p $L/fonts; T=$(mktemp -d)
+          (cd $T && npm pack maplibre-gl@4.7.1 @fontsource/inter@5 @fontsource/bricolage-grotesque@5 >/dev/null)
+          for f in $T/*.tgz; do mkdir -p $T/x && tar -xzf $f -C $T/x && mv $T/x/package $T/$(basename $f .tgz); rm -rf $T/x; done
+          cp $T/maplibre-gl-4.7.1/dist/maplibre-gl.js $T/maplibre-gl-4.7.1/dist/maplibre-gl.css $L/
+          for w in 400 500 600; do cp $(ls -d $T/fontsource-inter-*/)files/inter-latin-$w-normal.woff2 $L/fonts/; done
+          for w in 600 800; do cp $(ls -d $T/fontsource-bricolage-grotesque-*/)files/bricolage-grotesque-latin-$w-normal.woff2 $L/fonts/; done
+          {
+            for w in 400 500 600; do echo "@font-face{font-family:Inter;font-weight:$w;font-style:normal;font-display:swap;src:url(fonts/inter-latin-$w-normal.woff2) format('woff2')}"; done
+            for w in 600 800; do echo "@font-face{font-family:'Bricolage Grotesque';font-weight:$w;font-style:normal;font-display:swap;src:url(fonts/bricolage-grotesque-latin-$w-normal.woff2) format('woff2')}"; done
+          } > $L/fonts.css
+          ls -la $L $L/fonts
+      - name: Compiler (version release signee si la cle est configuree)
+        env:
+          BRUME_KEYSTORE: ${{ secrets.BRUME_KEYSTORE }}
+          BRUME_KEY_PASSWORD: ${{ secrets.BRUME_KEY_PASSWORD }}
+        run: |
+          if [ -n "$BRUME_KEYSTORE" ]; then
+            echo "$BRUME_KEYSTORE" | base64 -d > $RUNNER_TEMP/brume.jks
+            export BRUME_KEYSTORE_FILE=$RUNNER_TEMP/brume.jks
+            gradle assembleRelease --no-daemon
+            cp app/build/outputs/apk/release/app-release.apk app/build/outputs/apk/Brume.apk
+            rm -f $RUNNER_TEMP/brume.jks
+          else
+            echo "::warning::Cle de signature absente : APK de debogage"
+            gradle assembleDebug --no-daemon
+            cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/Brume.apk
+          fi
       - uses: actions/upload-artifact@v4
         with:
           name: Brume-apk
-          path: app/build/outputs/apk/debug/*.apk
+          path: app/build/outputs/apk/Brume.apk
       - name: Publier l'APK (lien direct)
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          mkdir pub && cp app/build/outputs/apk/debug/app-debug.apk pub/Brume.apk
+          mkdir pub && cp app/build/outputs/apk/Brume.apk pub/Brume.apk
           gh release delete latest -y --cleanup-tag || true
           gh release create latest pub/Brume.apk --title "Brume - derniere version" --notes "Telecharge Brume.apk sur ton telephone et ouvre-le pour l'installer."
           cd pub && git init -q && git checkout -q -b apk && git add -A

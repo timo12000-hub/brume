@@ -10,6 +10,8 @@ const check = (name, cond, info) => { R.checks.push({ name, ok: !!cond, info });
   const ctx = await b.newContext({ viewport: { width: 412, height: 870 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true,
     geolocation: { latitude: 48.8584, longitude: 2.2945, accuracy: 10 }, permissions: ["geolocation"], locale: "fr-FR" });
   const p = await ctx.newPage();
+  const hosts = new Set();
+  p.on("request", rq => { try { hosts.add(new URL(rq.url()).hostname); } catch (e) {} });
   p.on("pageerror", e => R.errors.push("pageerror: " + e.message));
   p.on("console", m => { if (m.type() === "error") R.errors.push("console: " + m.text()); });
   const shot = n => p.screenshot({ path: `${out}/${n}.png` });
@@ -123,6 +125,21 @@ const check = (name, cond, info) => { R.checks.push({ name, ok: !!cond, info });
   check("fiche du sentier affichee", /km/.test(ptxt) && /Waymarked Trails/.test(ptxt) && !/Visorando|google/.test(ptxt), ptxt.slice(0, 200));
   await p.evaluate(() => { openPopup && openPopup.remove(); map.jumpTo({ center: [me[1], me[0]], zoom: 16.5, pitch: 60 }); setFollow(true); });
 
+  // modes de deplacement : 60 s a ~45 km/h puis 60 s a pied (points avec horodatage, comme en arriere-plan)
+  const mv = await p.evaluate(() => {
+    const t0 = Date.now() - 300000, lat0 = me[0], lng0 = me[1], pts = [];
+    for (let i = 0; i <= 40; i++) pts.push([lat0 + i * 0.00011, lng0, 5, t0 + i * 2000]);          // ~12 m/s
+    const c0 = cells.size, l0 = lightCells.size;
+    window.brumeBackground(pts);
+    const r = { mode: mode, nouvellesCasesPleines: cells.size - c0, casesEclaircies: lightCells.size - l0 };
+    const lat1 = lat0 + 40 * 0.00011, t1 = t0 + 82000, wpts = [];
+    for (let i = 1; i <= 40; i++) wpts.push([lat1 + i * 0.00002, lng0, 5, t1 + i * 2000]);          // ~1,1 m/s
+    window.brumeBackground(wpts);
+    r.modeApres = mode; return r;
+  });
+  check("detection vehicule : brume seulement eclaircie", mv.mode === "vehicle" && mv.casesEclaircies > 50, mv);
+  check("retour a pied detecte", mv.modeApres === "walk", mv.modeApres);
+
   // calques
   await p.tap("#bLayers"); await p.waitForTimeout(500);
   check("liste des calques (7 cases)", (await p.$$("#layerList .layer")).length === 7);
@@ -160,6 +177,14 @@ const check = (name, cond, info) => { R.checks.push({ name, ok: !!cond, info });
 
   await shot("09-relance");
 
+  // securite : l'appli ne contacte que les serveurs autorises
+  const allowed = ["localhost","tiles.openfreemap.org","overpass-api.de","overpass.kumi.systems","overpass.private.coffee","maps.mail.ru","hiking.waymarkedtrails.org","api.open-meteo.com","commons.wikimedia.org","upload.wikimedia.org"];
+  const extra = [...hosts].filter(h => !allowed.includes(h));
+  check("aucun serveur non autorise contacte (ni Google, ni CDN)", extra.length === 0, { contactes: [...hosts], hors_liste: extra });
+  check("politique de securite (CSP) active", await p.evaluate(() => !!document.querySelector('meta[http-equiv="Content-Security-Policy"]')));
+  check("polices integrees chargees", await p.evaluate(async () => { await document.fonts.ready; return document.fonts.check("16px Inter") && document.fonts.check("16px 'Bricolage Grotesque'"); }));
+  const csp = R.errors.filter(e => /Content Security Policy|Refused to/i.test(e));
+  check("aucune requete bloquee par la CSP", csp.length === 0, csp.slice(0, 5));
   const fatal = R.errors.filter(e => !/favicon|ERR_|Failed to load resource|tile|sprite|glyph/i.test(e));
   check("aucune erreur JavaScript", fatal.length === 0, fatal);
   R.errs = await p.evaluate(() => window.__errs || []);

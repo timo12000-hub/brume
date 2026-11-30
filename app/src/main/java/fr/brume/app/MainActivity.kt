@@ -10,6 +10,7 @@ import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
 import android.os.Build
+import android.net.Uri
 import android.os.Bundle
 import android.os.SystemClock
 import android.view.WindowManager
@@ -18,6 +19,7 @@ import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
+import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.webkit.WebViewAssetLoader
@@ -38,25 +40,32 @@ class MainActivity : Activity(), SensorEventListener {
     private var lastSent = 0L
     private var pendingOrigin: String? = null
     private var pendingCallback: GeolocationPermissions.Callback? = null
-    private var pageReady = false
+    @Volatile private var pageReady = false
+    @Volatile private var onOwnPage = false          // le pont n'agit que sur la page de l'appli
     private val host = "appassets.androidplatform.net"
+    private val home = "https://$host/assets/index.html"
 
     /** Fonctions appelables depuis le jeu : window.BrumeNative */
     inner class Bridge {
         @JavascriptInterface fun setBackground(on: Boolean) {
+            if (!onOwnPage) return
             getSharedPreferences("brume", MODE_PRIVATE).edit().putBoolean("bg", on).apply()
             runOnUiThread { if (on) startBackground() else LocationService.stop(this@MainActivity) }
         }
         @JavascriptInterface fun isBackground(): Boolean = LocationService.running
         @JavascriptInterface fun share(title: String, url: String) {
+            if (!onOwnPage) return
+            val u = Uri.parse(url)
+            if (u.scheme != "https" || u.host.isNullOrEmpty() || url.length > 2000) return
+            val t = title.replace(Regex("[\\r\\n\\t]"), " ").take(150)
             runOnUiThread {
                 val i = Intent(Intent.ACTION_SEND).setType("text/plain")
-                    .putExtra(Intent.EXTRA_SUBJECT, title)
-                    .putExtra(Intent.EXTRA_TEXT, "$title\n$url")
-                startActivity(Intent.createChooser(i, "Partager"))
+                    .putExtra(Intent.EXTRA_SUBJECT, t)
+                    .putExtra(Intent.EXTRA_TEXT, "$t\n$url")
+                try { startActivity(Intent.createChooser(i, "Partager")) } catch (e: Exception) {}
             }
         }
-        @JavascriptInterface fun ready() { runOnUiThread { pageReady = true; deliverBackground(); startStepSensor() } }
+        @JavascriptInterface fun ready() { if (!onOwnPage) return; runOnUiThread { pageReady = true; deliverBackground(); startStepSensor() } }
     }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -71,10 +80,17 @@ class MainActivity : Activity(), SensorEventListener {
 
         web = WebView(this)
         setContentView(web)
+        WebView.setWebContentsDebuggingEnabled(false)
         web.settings.apply {
             javaScriptEnabled = true
             domStorageEnabled = true
             setGeolocationEnabled(true)
+            allowFileAccess = false                 // aucun accès aux fichiers du téléphone
+            allowContentAccess = false
+            mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+            javaScriptCanOpenWindowsAutomatically = false
+            setSupportMultipleWindows(false)
+            if (Build.VERSION.SDK_INT >= 26) safeBrowsingEnabled = true
         }
         web.addJavascriptInterface(Bridge(), "BrumeNative")
 
@@ -82,22 +98,35 @@ class MainActivity : Activity(), SensorEventListener {
             override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? =
                 loader.shouldInterceptRequest(request.url)
 
+            // La WebView ne quitte jamais l'appli : les liens https s'ouvrent dans le navigateur, le reste est bloqué
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
-                if (request.url.host == host) return false
-                startActivity(Intent(Intent.ACTION_VIEW, request.url))
+                val u = request.url
+                if (u.scheme == "https" && u.host == host) return false
+                if (u.scheme == "https" && request.hasGesture()) {
+                    try { startActivity(Intent(Intent.ACTION_VIEW, u).addCategory(Intent.CATEGORY_BROWSABLE)) } catch (e: Exception) {}
+                }
                 return true
+            }
+
+            override fun onPageStarted(view: WebView, url: String, favicon: android.graphics.Bitmap?) {
+                onOwnPage = url.startsWith("https://$host/assets/")
+            }
+
+            override fun onRenderProcessGone(view: WebView, detail: android.webkit.RenderProcessGoneDetail): Boolean {
+                recreate(); return true                // le moteur web a planté : on relance proprement
             }
         }
 
         web.webChromeClient = object : WebChromeClient() {
             override fun onGeolocationPermissionsShowPrompt(origin: String, callback: GeolocationPermissions.Callback) {
+                if (!origin.startsWith("https://$host")) { callback.invoke(origin, false, false); return }
                 if (hasLocation()) callback.invoke(origin, true, false)
                 else { pendingOrigin = origin; pendingCallback = callback; askPermissions() }
             }
         }
 
         askPermissions()
-        web.loadUrl("https://$host/assets/index.html")
+        web.loadUrl(home)
     }
 
     private fun granted(p: String) = checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED

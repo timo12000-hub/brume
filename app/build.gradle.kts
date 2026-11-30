@@ -14,8 +14,24 @@ android {
         versionCode = 1
         versionName = "1.0"
     }
+    // Signature : clé fournie par la CI (secrets GitHub), jamais stockée dans le dépôt
+    val ks = System.getenv("BRUME_KEYSTORE_FILE")
+    signingConfigs {
+        if (ks != null && File(ks).exists()) {
+            create("brume") {
+                storeFile = File(ks)
+                storePassword = System.getenv("BRUME_KEY_PASSWORD")
+                keyAlias = "brume"
+                keyPassword = System.getenv("BRUME_KEY_PASSWORD")
+            }
+        }
+    }
     buildTypes {
-        release { isMinifyEnabled = false }
+        release {
+            isMinifyEnabled = false
+            isDebuggable = false
+            signingConfigs.findByName("brume")?.let { signingConfig = it }
+        }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

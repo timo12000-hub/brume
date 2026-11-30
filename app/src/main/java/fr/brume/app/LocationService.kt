@@ -51,7 +51,11 @@ class LocationService : Service(), LocationListener {
             "[" + lines.joinToString(",") + "]"
         }
 
-        fun append(ctx: Context, line: String) = synchronized(lock) { file(ctx).appendText(line + "\n") }
+        /** Ajoute un point (au plus ~5 Mo en attente, pour ne jamais remplir le téléphone). */
+        fun append(ctx: Context, line: String) = synchronized(lock) {
+            val f = file(ctx)
+            if (f.length() < 5_000_000) f.appendText(line + "\n")
+        }
     }
 
     private var lm: LocationManager? = null

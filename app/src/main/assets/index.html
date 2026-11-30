@@ -4,9 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0b1d15">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://upload.wikimedia.org https://hiking.waymarkedtrails.org https://tiles.openfreemap.org; connect-src 'self' https://tiles.openfreemap.org https://overpass-api.de https://overpass.kumi.systems https://overpass.private.coffee https://maps.mail.ru https://hiking.waymarkedtrails.org https://api.open-meteo.com https://commons.wikimedia.org; worker-src 'self' blob:; child-src blob:; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
 <title>Brume</title>
 <link rel="stylesheet" href="lib/maplibre-gl.css">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Inter:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="lib/fonts.css">
 <style>
 /* Carte 3D sous une brume verte légère ; panneaux vitrés vert nuit, accents feuille et citron */
 :root{
@@ -38,6 +40,11 @@ html,body{margin:0;height:100%;background:var(--night);color:var(--ink);font:14p
 .lvl .track{flex:1;height:6px;border-radius:9px;background:rgba(255,255,255,.08);overflow:hidden}
 .lvl .fill{height:100%;width:0;background:linear-gradient(90deg,var(--leaf),var(--lime));border-radius:9px;transition:width .6s}
 .lvl b{color:var(--lime);font-family:var(--display)}
+
+.mode{display:inline-flex;align-items:center;gap:4px;padding:2px 8px 2px 6px;border-radius:99px;background:rgba(255,255,255,.08);color:var(--ink);font:600 11px var(--body);white-space:nowrap}
+.mode svg{width:14px;height:14px}
+.mode.m-bike{background:rgba(200,241,105,.18);color:var(--lime)}
+.mode.m-vehicle,.mode.m-train{background:rgba(143,230,220,.16);color:var(--cult)}
 
 /* ---- commandes 3D ---- */
 .tools{position:absolute;z-index:5;right:12px;top:calc(150px + var(--top));display:flex;flex-direction:column;gap:8px;align-items:center}
@@ -233,7 +240,7 @@ select{background:var(--panel-solid);color:var(--ink);border:1px solid var(--lin
     <div class="stat"><span>Dévoilé</span><b id="hArea">0 m²</b></div>
     <div class="stat"><span>Lieux</span><b id="hPoi">0</b></div>
   </div>
-  <div class="lvl">Niv. <b id="hLvl">1</b><div class="track"><div class="fill" id="lvlFill"></div></div><span id="hPts">0 pts</span></div>
+  <div class="lvl">Niv. <b id="hLvl">1</b><div class="track"><div class="fill" id="lvlFill"></div></div><span id="hPts">0 pts</span><span class="mode m-walk" id="hMode"></span></div>
 </div>
 
 <div class="tools">
@@ -276,6 +283,8 @@ select{background:var(--panel-solid);color:var(--ink);border:1px solid var(--lin
   <div class="opt" id="optBgRow" hidden><div>Exploration en arrière-plan<small>La brume se dissipe même écran éteint (notification permanente)</small></div><input type="checkbox" class="switch" id="optBg" checked></div>
   <div class="opt"><div>Objectif de pas<small>Le cercle en haut se remplit vers cet objectif</small></div>
     <select id="goal"><option>5000</option><option>8000</option><option selected>10000</option><option>12000</option><option>15000</option></select></div>
+  <div class="opt"><div>Mode de déplacement<small>Automatique : vélo dès 12 km/h, véhicule dès 30 km/h (brume seulement éclaircie, sans lieux ni points)</small></div>
+    <select id="travel"><option value="auto">Automatique</option><option value="walk">Toujours à pied</option><option value="bike">Vélo</option><option value="vehicle">Véhicule</option></select></div>
   <div class="opt"><div>Calques<small>Lieux, panoramas, randos, courses…</small></div><button class="btn" id="bLayers2">Choisir</button></div>
   <div class="opt"><div>Bâtiments en 3D<small>Désactive si le téléphone rame</small></div><input type="checkbox" class="switch" id="opt3d" checked></div>
   <div class="opt"><div>Mode test<small>Touche la carte pour te déplacer, sans GPS</small></div><input type="checkbox" class="switch" id="demo"></div>
@@ -287,6 +296,7 @@ select{background:var(--panel-solid);color:var(--ink);border:1px solid var(--lin
     Effacer toute ta progression ? C'est définitif.
     <div class="row"><button class="btn main" id="bResetYes">Oui, effacer</button><button class="btn" id="bResetNo">Annuler</button></div>
   </div>
+  <p class="sub">Confidentialité : ta progression et tes positions restent sur ton téléphone. Pour afficher la carte et les lieux, l'appli demande seulement la zone autour de toi à OpenFreeMap, OpenStreetMap (Overpass), Waymarked Trails, Open-Meteo et Wikimedia Commons. Aucun compte, aucune publicité, aucun traceur.</p>
   <p class="sub">Carte © OpenStreetMap, tuiles OpenFreeMap, moteur MapLibre. Lieux et parcours de course : OpenStreetMap. Randonnées : Waymarked Trails. Altitudes : Open-Meteo. Photos : Wikimedia Commons.</p>
 </div>
 
@@ -314,11 +324,8 @@ setTimeout(window.openSky, 4500);   // au plus tard
 </script>
 <script src="lib/maplibre-gl.js"></script>
 <script>
-if(!window.maplibregl){ document.write('<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"><\/script>'); }
-</script>
-<script>
 "use strict";
-if(!window.maplibregl) showErr("la carte n'a pas pu se charger (connexion Internet ?)");
+if(!window.maplibregl) showErr("la carte n'a pas pu se charger");
 /* ================= réglages ================= */
 const CELL = 0.0002;               // case de brume : 0,0002° ≈ 22,3 m de côté
 const CELL_M = CELL*111320;
@@ -351,23 +358,25 @@ const AVATARS = [
 /* ================= sauvegarde ================= */
 function load(k,d){ try{ const v = localStorage.getItem("brume_"+k); return v ? JSON.parse(v) : d; }catch(e){ return d; } }
 function save(k,v){ try{ localStorage.setItem("brume_"+k, JSON.stringify(v)); }catch(e){} }
-const cells = new Set(load("cells", []));
+const cells = new Set(load("cells", []));          // brume dissipée (à pied ou à vélo)
+const halfCells = new Set(load("halfCells", []));  // dissipée à vélo : demi-points
+const lightCells = new Set(load("lightCells", [])); // éclaircie en véhicule : ni points ni lieux
 let pois = load("pois", {});
 let routes = load("routes", {});
 let days = load("days", {});
 let stepState = load("stepState", {last:null});
 let lastFetch = load("lastFetch", null), lastRouteFetch = load("lastRouteFetch", null);
-let prefs = Object.assign({goal:10000, b3d:true, avatar:"dot", bg:true}, load("prefs", {}));
+let prefs = Object.assign({goal:10000, b3d:true, avatar:"dot", bg:true, travel:"auto"}, load("prefs", {}));
 prefs.layers = Object.assign({mystery:true, found:true, hist:true, land:true, cult:true, hike:true, run:true}, prefs.layers||{});
 const routesOn = ()=>prefs.layers.hike || prefs.layers.run;
 try{ localStorage.removeItem("brume_trails"); localStorage.removeItem("brume_lastTrailFetch"); }catch(e){}
 let saveTimer = null;
 function saveAll(){ clearTimeout(saveTimer); saveTimer = setTimeout(()=>{
-  save("cells",[...cells]); save("pois",pois); save("routes",routes); save("days",days); save("stepState",stepState);
+  save("cells",[...cells]); save("halfCells",[...halfCells]); save("lightCells",[...lightCells]); save("pois",pois); save("routes",routes); save("days",days); save("stepState",stepState);
   save("lastFetch",lastFetch); save("lastRouteFetch",lastRouteFetch); save("prefs",prefs);
 }, 800); }
 function todayKey(d=new Date()){ return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
-function dayOf(t){ const k = todayKey(t ? new Date(t) : new Date()); if(!days[k]) days[k] = {steps:0, dist:0, cells:0, pois:[], estSteps:0}; return days[k]; }
+function dayOf(t){ const k = todayKey(t ? new Date(t) : new Date()); if(!days[k]) days[k] = {steps:0, dist:0, cells:0, pois:[], estSteps:0, distBike:0, distVeh:0}; return days[k]; }
 function today(){ return dayOf(); }
 
 /* ================= carte 3D ================= */
@@ -502,6 +511,20 @@ function drawFog(){
     const r = Math.max(1.5, Math.hypot(q.x-p.x, q.y-p.y));
     ctx.drawImage(brush, p.x-r, p.y-r, r*2, r*2);
   }
+  if(lightCells.size){
+    ctx.globalAlpha = .45;
+    for(const k of lightCells){
+      if(cells.has(k)) continue;
+      const [la,ln] = cellCenter(k);
+      if(la < S || la > N || ln < W || ln > E) continue;
+      const p = map.project([ln,la]);
+      if(p.x < -150 || p.y < -150 || p.x > fogW+150 || p.y > fogH+150) continue;
+      const q = map.project([ln + kLng/Math.cos(la*Math.PI/180), la]);
+      const r = Math.max(1.5, Math.hypot(q.x-p.x, q.y-p.y));
+      ctx.drawImage(brush, p.x-r, p.y-r, r*2, r*2);
+    }
+    ctx.globalAlpha = 1;
+  }
   ctx.globalCompositeOperation = "source-over";
   // tracé choisi, au-dessus de la brume
   if(selRoute){
@@ -525,14 +548,62 @@ function dist(a,b){ const R=6371000, t=Math.PI/180, dLa=(b[0]-a[0])*t, dLo=(b[1]
 function bearing(a,b){ const t=Math.PI/180, y=Math.sin((b[1]-a[1])*t)*Math.cos(b[0]*t), x=Math.cos(a[0]*t)*Math.sin(b[0]*t)-Math.sin(a[0]*t)*Math.cos(b[0]*t)*Math.cos((b[1]-a[1])*t); return (Math.atan2(y,x)/t+360)%360; }
 const DIRS = ["au nord","au nord-est","à l'est","au sud-est","au sud","au sud-ouest","à l'ouest","au nord-ouest"];
 function direction(a,b){ return DIRS[Math.round(bearing(a,b)/45)%8]; }
+/* Modes de déplacement, détectés d'après la vitesse moyenne sur 15 à 45 s, confirmés après 20 s :
+   à pied < 12 km/h : rayon 40 m, tout compte · vélo 12–30 km/h : rayon 60 m, demi-points
+   véhicule 30–130 km/h : rayon 120 m, brume seulement éclaircie, ni lieux ni points ni alertes · train > 130 km/h : rien */
+const MODES = {
+  walk:{label:"À pied", radius:40, kind:"full"},
+  bike:{label:"Vélo", radius:60, kind:"half"},
+  vehicle:{label:"Véhicule", radius:120, kind:"light"},
+  train:{label:"Train", radius:0, kind:"none"}
+};
+const MODE_ICON = {
+  walk:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13" cy="4" r="2"/><path d="M9 21l2-6 3 3v3M8 11l3-4 3 2 2 3"/></svg>',
+  bike:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="17" r="3.5"/><circle cx="18" cy="17" r="3.5"/><path d="M6 17l4-8h5l3 8M10 9l2 8M14 5h2"/></svg>',
+  vehicle:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16V12l2-5h12l2 5v4z"/><circle cx="7.5" cy="16.5" r="1.8"/><circle cx="16.5" cy="16.5" r="1.8"/></svg>',
+  train:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="3" width="12" height="14" rx="3"/><path d="M6 11h12M9 21l1.5-4M15 21l-1.5-4"/></svg>'
+};
+let mode = prefs.travel !== "auto" ? prefs.travel : "walk", pendingMode = null, pendingSince = 0, speedKmh = null;
+const track = [];
+function updateMode(p, t, gpsSpeed){
+  track.push([t,p]);
+  while(track.length > 2 && t - track[0][0] > 45000) track.shift();
+  let kmh = null;
+  if(track.length >= 2 && t - track[0][0] >= 15000){
+    let d = 0; for(let i=1;i<track.length;i++) d += dist(track[i-1][1], track[i][1]);
+    kmh = d / ((t - track[0][0]) / 1000) * 3.6;
+  }
+  if(gpsSpeed != null && gpsSpeed >= 0) kmh = kmh == null ? gpsSpeed*3.6 : (kmh + gpsSpeed*3.6)/2;
+  speedKmh = kmh;
+  if(prefs.travel !== "auto"){ setMode(prefs.travel); return; }
+  if(kmh == null) return;
+  const target = kmh < 12 ? "walk" : kmh < 30 ? "bike" : kmh < 130 ? "vehicle" : "train";
+  if(target === mode){ pendingMode = null; return; }
+  if(pendingMode !== target){ pendingMode = target; pendingSince = t; return; }
+  if(t - pendingSince >= 20000){ pendingMode = null; setMode(target, t); }
+}
+function setMode(m, t){
+  if(!MODES[m] || m === mode) { renderMode(); return; }
+  const was = mode; mode = m; renderMode();
+  if(m === "walk" && (was === "vehicle" || was === "train") && !t) toast("✓","De retour à pied","La brume se dissipe à nouveau complètement");
+}
+function renderMode(){
+  const e = document.getElementById("hMode"); if(!e) return;
+  e.innerHTML = MODE_ICON[mode]; e.append(el("span",null,MODES[mode].label));
+  e.className = "mode m-"+mode;
+}
 function reveal(lat,lng,t){
-  let added = 0; const n = Math.ceil(REVEAL_M/CELL_M)+1;
+  const M = MODES[mode]; if(!M.radius) return 0;
+  let added = 0; const R = M.radius, n = Math.ceil(R/CELL_M)+1;
   for(let di=-n; di<=n; di++) for(let dj=-n; dj<=n; dj++){
     const k = cellKey(lat + di*CELL, lng + dj*CELL/Math.cos(lat*Math.PI/180));
-    if(cells.has(k) || dist([lat,lng], cellCenter(k)) > REVEAL_M) continue;
-    cells.add(k); added++;
+    if(dist([lat,lng], cellCenter(k)) > R) continue;
+    if(M.kind === "light"){ if(!cells.has(k) && !lightCells.has(k)){ lightCells.add(k); added++; } continue; }
+    if(cells.has(k)){ if(M.kind === "full" && halfCells.delete(k)) added++; continue; }   // à pied, une case vélo devient pleine
+    cells.add(k); added++; dayOf(t).cells++;
+    if(M.kind === "half") halfCells.add(k);
   }
-  if(added){ dayOf(t).cells += added; map.triggerRepaint(); }
+  if(added) map.triggerRepaint();
   return added;
 }
 
@@ -606,12 +677,21 @@ function warmth(d){
   if(d < 800) return ["Tiède","#f0c96a"];
   return ["Froid… très froid","#8fd3e6"];
 }
+/* Toute requête réseau : délai maximal de 25 s, réponse JSON uniquement */
+async function getJSON(url, opts){
+  const ac = new AbortController(), timer = setTimeout(()=>ac.abort(), 25000);
+  try{
+    const r = await fetch(url, Object.assign({signal:ac.signal, credentials:"omit", referrerPolicy:"no-referrer"}, opts||{}));
+    if(!r.ok) throw new Error("HTTP "+r.status);
+    return await r.json();
+  } finally { clearTimeout(timer); }
+}
+const okUrl = (u, hosts)=>{ try{ const x = new URL(u); return x.protocol === "https:" && hosts.includes(x.hostname); }catch(e){ return false; } };
 async function overpass(q){
   const urls = ["https://overpass-api.de/api/interpreter","https://overpass.kumi.systems/api/interpreter","https://overpass.private.coffee/api/interpreter","https://maps.mail.ru/osm/tools/overpass/api/interpreter"];
   let err;
   for(const u of urls){
-    try{ const r = await fetch(u,{method:"POST",body:"data="+encodeURIComponent(q),headers:{"Content-Type":"application/x-www-form-urlencoded"}});
-      if(!r.ok) throw new Error("HTTP "+r.status); return await r.json(); }catch(e){ err = e; }
+    try{ return await getJSON(u,{method:"POST",body:"data="+encodeURIComponent(q),headers:{"Content-Type":"application/x-www-form-urlencoded"}}); }catch(e){ err = e; }
   }
   throw err;
 }
@@ -632,11 +712,12 @@ async function fetchPois(lat,lng){
     const j = await overpass(q); let n = 0;
     for(const e of j.elements){
       const la = e.lat ?? e.center?.lat, ln = e.lon ?? e.center?.lon; if(la==null) continue;
+      if(!Number.isInteger(e.id) || !/^(node|way|relation)$/.test(e.type) || !isFinite(la) || !isFinite(ln)) continue;
       const id = e.type[0]+e.id; if(pois[id]) continue;
       const t = e.tags||{}, cat = classify(t);
       let wiki = null;
-      if(t.wikipedia && t.wikipedia.includes(":")){ const [lg,...rest] = t.wikipedia.split(":"); if(/^[a-z-]{2,12}$/.test(lg)) wiki = "https://"+lg+".wikipedia.org/wiki/"+encodeURIComponent(rest.join(":")); }
-      pois[id] = {id, lat:la, lng:ln, name:poiName(t), cat, wiki, hints:hintsFor(t), rare:rarity(t), found:null}; n++;
+      if(t.wikipedia && t.wikipedia.includes(":")){ const [lg,...rest] = t.wikipedia.split(":"); if(/^[a-z]{2,3}(-[a-z]{2,8})?$/.test(lg)) wiki = "https://"+lg+".wikipedia.org/wiki/"+encodeURIComponent(rest.join(":").slice(0,200)); }
+      pois[id] = {id, lat:la, lng:ln, name:poiName(t).slice(0,120), cat, wiki, hints:hintsFor(t), rare:rarity(t), found:null}; n++;
     }
     for(const [la,ln,t] of pending) checkPois(la,ln,t);
     pending = [];
@@ -695,6 +776,7 @@ function checkPois(lat,lng,t){
   for(const p of Object.values(pois)){
     if(p.found || dist([lat,lng],[p.lat,p.lng]) > DISCOVER_M) continue;
     p.found = t || Date.now(); dayOf(t).pois.push(p.id); changed = true;
+    if(mode === "bike") p.half = true;
     if(!t) discovery(p);
   }
   if(changed){ drawPois(); saveAll(); }
@@ -726,14 +808,13 @@ const SAC_FR = [["Facile · T1","#7fe3a5"],["Montagne · T2","#c8f169"],["Montag
 const EST_FR = [["Facile","#7fe3a5"],["Moyenne","#c8f169"],["Difficile","#f0c96a"],["Très difficile","#ff8a6b"]];
 async function fetchHikes(lat,lng){
   const a = toMerc(lat-0.045, lng-0.065), b = toMerc(lat+0.045, lng+0.065);
-  const r = await fetch(`${WMT}/list/by_area?bbox=${Math.round(a[0])},${Math.round(a[1])},${Math.round(b[0])},${Math.round(b[1])}&limit=30`);
-  if(!r.ok) throw new Error("Waymarked "+r.status);
-  const list = ((await r.json()).results||[]).filter(x=>x.group!=="INT" && x.group!=="NAT" && !routes["w"+x.id]).slice(0,20);
+  const j = await getJSON(`${WMT}/list/by_area?bbox=${Math.round(a[0])},${Math.round(a[1])},${Math.round(b[0])},${Math.round(b[1])}&limit=30`);
+  const list = (j.results||[]).filter(x=>Number.isInteger(x.id) && x.group!=="INT" && x.group!=="NAT" && !routes["w"+x.id]).slice(0,20);
   let n = 0;
   for(let i=0;i<list.length;i+=4){
     await Promise.all(list.slice(i,i+4).map(async item=>{
       try{
-        const d = await (await fetch(`${WMT}/details/relation/${item.id}`)).json();
+        const d = await getJSON(`${WMT}/details/relation/${item.id}`);
         const lines = []; let sac = -1;
         const walk = node=>{ if(!node) return;
           for(const w of node.ways||[]){ const c = w.geometry?.coordinates; if(c && c.length > 1) lines.push(c.map(p=>fromMerc(p[0],p[1]))); const s = SAC[w.tags?.sac_scale]; if(s != null && s > sac) sac = s; }
@@ -743,9 +824,9 @@ async function fetchHikes(lat,lng){
         const line = chain(lines); if(line.length < 2) return;
         const t = d.tags||{};
         routes["w"+item.id] = {
-          id:"w"+item.id, kind:"hike", name: d.name || item.name || (item.ref ? "Sentier "+item.ref : "Randonnée"), ref: item.ref || t.ref || null,
+          id:"w"+item.id, kind:"hike", name: String(d.name || item.name || (item.ref ? "Sentier "+item.ref : "Randonnée")).slice(0,120), ref: item.ref || t.ref || null,
           start: line[0], geom: simplify(line, 220), len: d.route?.length || lineLength(line), loop: d.route?.linear === "no" || dist(line[0], line[line.length-1]) < 300,
-          sac: sac >= 0 ? sac : null, symbol: item.symbol_id ? `${WMT}/symbols/id/${item.symbol_id}.svg` : null,
+          sac: sac >= 0 ? sac : null, symbol: item.symbol_id ? `${WMT}/symbols/id/${encodeURIComponent(item.symbol_id)}.svg` : null,
           url: `https://hiking.waymarkedtrails.org/#route?id=${item.id}`, source:"Waymarked Trails",
           from: t.from || null, to: t.to || null
         };
@@ -761,6 +842,7 @@ async function fetchRuns(lat,lng){
   const q = `[out:json][timeout:30];(rel${A}[route~"^(running|fitness_trail)$"];way${A}[route~"^(running|fitness_trail)$"];way${A}[leisure=track][sport~"running|athletics"];);out geom 40;`;
   const j = await overpass(q); let n = 0;
   for(const e of j.elements){
+    if(!Number.isInteger(e.id) || !/^(way|relation)$/.test(e.type)) continue;
     const id = "o"+e.type[0]+e.id; if(routes[id]) continue;
     const t = e.tags||{};
     const line = e.type==="way" ? (e.geometry||[]).map(p=>[p.lat,p.lon]) : chain((e.members||[]).filter(m=>m.type==="way" && m.geometry).map(m=>m.geometry.map(p=>[p.lat,p.lon])));
@@ -770,7 +852,7 @@ async function fetchRuns(lat,lng){
     if(len < 200) continue;
     const type = isTrack ? "Piste d'athlétisme" : fitness ? "Parcours sportif" : "Parcours de course";
     routes[id] = {
-      id, kind:"run", name: t.name || type, type,
+      id, kind:"run", name: String(t.name || type).slice(0,120), type,
       start: line[0], geom: simplify(line, 200), len, loop: isTrack || dist(line[0], line[line.length-1]) < 200,
       surface: SURF[t.surface] || null, lit: t.lit === "yes",
       url: `https://www.openstreetmap.org/${e.type}/${e.id}`, source:"OpenStreetMap"
@@ -792,7 +874,7 @@ async function routeStats(id){
     const pts = simplify(r.geom, 100);
     try{
       const u = "https://api.open-meteo.com/v1/elevation?latitude="+pts.map(p=>p[0].toFixed(5)).join(",")+"&longitude="+pts.map(p=>p[1].toFixed(5)).join(",");
-      const e = (await (await fetch(u)).json()).elevation || [];
+      const e = ((await getJSON(u)).elevation || []).filter(v=>typeof v === "number" && isFinite(v));
       let up = 0, down = 0, ref = e[0];
       for(let i=1;i<e.length;i++){ const d = e[i]-ref; if(Math.abs(d) >= 4){ if(d>0) up += d; else down -= d; ref = e[i]; } }
       if(e.length){
@@ -821,7 +903,7 @@ async function fetchPhoto(r){
   const u = "https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=geosearch&ggscoord="+pt[0].toFixed(5)+"%7C"+pt[1].toFixed(5)+
             "&ggsradius=2000&ggslimit=40&ggsnamespace=6&prop=imageinfo&iiprop=url%7Csize%7Cmime%7Cextmetadata&iiurlwidth=640";
   try{
-    const j = await (await fetch(u)).json();
+    const j = await getJSON(u);
     const good = /vue|view|panorama|sommet|summit|lac|lake|mont|col |pic |alpes|alps|crête|ridge|vallée|valley|paysage|landscape/i;
     const bad = /carte|map|plan|logo|panneau|sign|blason|coat of arms|diagram|schéma|\.svg/i;
     const list = Object.values(j.query?.pages||{}).map(p=>({t:p.title||"", ii:p.imageinfo?.[0]}))
@@ -829,14 +911,16 @@ async function fetchPhoto(r){
       .map(x=>({...x, sc:(good.test(x.t)?3:0) + (x.ii.width >= 2000 ? 1 : 0)}))
       .sort((a,b)=>b.sc-a.sc);
     const best = list[0];
-    r.photo = best ? { thumb: best.ii.thumburl || best.ii.url, page: best.ii.descriptionurl,
-      author: strip(best.ii.extmetadata?.Artist?.value) || "auteur inconnu", license: strip(best.ii.extmetadata?.LicenseShortName?.value) } : null;
+    const thumb = best && (best.ii.thumburl || best.ii.url), page = best && best.ii.descriptionurl;
+    r.photo = best && okUrl(thumb,["upload.wikimedia.org"]) && okUrl(page,["commons.wikimedia.org"]) ? { thumb, page,
+      author: strip(best.ii.extmetadata?.Artist?.value).slice(0,80) || "auteur inconnu", license: strip(best.ii.extmetadata?.LicenseShortName?.value).slice(0,40) } : null;
   }catch(e){ return null; }
   saveAll();
   return r.photo;
 }
 function fmtHours(h){ const m = Math.max(5, Math.round(h*60/5)*5); return m < 60 ? m+" min" : Math.floor(m/60)+" h "+String(m%60).padStart(2,"0"); }
 function share(title, url){
+  if(!okUrl(url,["hiking.waymarkedtrails.org","www.openstreetmap.org"])) return;
   if(NATIVE && NATIVE.share){ try{ NATIVE.share(title, url); return; }catch(e){} }
   if(navigator.share){ navigator.share({title, url}).catch(()=>{}); return; }
   (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(()=>toast("↗","Lien copié", title), ()=>toast("↗","Partage", url));
@@ -866,7 +950,7 @@ function routePopup(r){
     const L = r.kind==="hike" ? (r.sac != null ? SAC_FR[r.level ?? 0] : EST_FR[r.level ?? 0]) : [["Facile","#7fe3a5"],["Moyen","#f0c96a"],["Exigeant","#ff8a6b"]][r.level ?? 0];
     const b = el("span","badge",L[0]); b.style.background = L[1]; lv.firstChild.replaceChildren(b);
     if(fig) fetchPhoto(r).then(ph=>{
-      if(!ph || !ph.thumb.startsWith("https://")){ fig.remove(); return; }
+      if(!ph || !okUrl(ph.thumb,["upload.wikimedia.org"])){ fig.remove(); return; }
       const img = document.createElement("img"); img.src = ph.thumb; img.alt = "Point de vue près de "+r.name; img.onerror = ()=>fig.remove();
       const cap = document.createElement("figcaption");
       cap.append((r.view ? "À moins de 2 km du point culminant ("+r.view[2].toLocaleString("fr-FR")+" m)" : "À moins de 2 km du parcours")+" · ");
@@ -908,21 +992,28 @@ function drawRoutes(){
 
 /* ================= déplacements ================= */
 let lastPos = null;
-function processPoint(lat,lng,t){
+function processPoint(lat,lng,t,gpsSpeed){
+  if(!isFinite(lat) || !isFinite(lng) || Math.abs(lat) > 85 || Math.abs(lng) > 180) return false;
   const p = [lat,lng];
+  updateMode(p, t || Date.now(), gpsSpeed);
   if(lastPos){
     const d = dist(lastPos, p);
     if(d < 2) return false;
-    if(d < 300){ const day = dayOf(t); day.dist += d; day.estSteps += d/STEP_LEN; }
+    if(d < 3000){
+      const day = dayOf(t);
+      if(mode === "walk"){ if(d < 300){ day.dist += d; day.estSteps += d/STEP_LEN; } }
+      else if(mode === "bike") day.distBike = (day.distBike||0) + d;
+      else day.distVeh = (day.distVeh||0) + d;
+    }
   }
   lastPos = p; me = p;
   reveal(lat,lng,t);
-  checkPois(lat,lng,t);
+  if(mode === "walk" || mode === "bike") checkPois(lat,lng,t);
   return true;
 }
-function moveTo(lat,lng){
+function moveTo(lat,lng,gpsSpeed){
   const first = !me, prev = me;
-  if(!processPoint(lat,lng) && !first) return;
+  if(!processPoint(lat,lng,undefined,gpsSpeed) && !first) return;
   if(first || !meMarker) placeAvatar(); else meMarker.setLngLat([lng,lat]);
   if(coneMarker) coneMarker.setLngLat([lng,lat]);
   if(!hasCompass && prev && dist(prev,[lat,lng]) > 4) window.brumeHeading(bearing(prev,[lat,lng]));
@@ -934,7 +1025,11 @@ function moveTo(lat,lng){
 window.brumeBackground = function(pts){
   if(!Array.isArray(pts) || !pts.length) return;
   const c0 = cells.size, d0 = Object.values(days).reduce((a,d)=>a+d.dist,0), f0 = Object.values(pois).filter(p=>p.found).length;
-  for(const [la,ln,acc,t] of pts){ if(acc > 60) continue; if(processPoint(la,ln,t)) pending.push([la,ln,t]); }
+  for(const q of pts.slice(-20000)){
+    if(!Array.isArray(q) || q.length < 4 || !q.every(v=>typeof v === "number" && isFinite(v))) continue;
+    const [la,ln,acc,t] = q; if(acc > 60) continue;
+    if(processPoint(la,ln,t)) pending.push([la,ln,t]);
+  }
   if(pending.length > 3000) pending = pending.slice(-3000);
   const dc = cells.size-c0, dd = Object.values(days).reduce((a,d)=>a+d.dist,0)-d0, df = Object.values(pois).filter(p=>p.found).length-f0;
   console.log("BRUME_BG points="+pts.length+" cases="+dc+" dist="+Math.round(dd));
@@ -946,10 +1041,10 @@ window.brumeBackground = function(pts){
 };
 function onGps(p){
   if(document.getElementById("demo").checked) return;
-  const {latitude, longitude, accuracy} = p.coords;
+  const {latitude, longitude, accuracy, speed} = p.coords;
   if(accuracy > 60){ setStatus("GPS imprécis (±"+Math.round(accuracy)+" m)…", true); return; }
   setStatus("GPS actif · ±"+Math.round(accuracy)+" m");
-  moveTo(latitude, longitude);
+  moveTo(latitude, longitude, speed);
 }
 var gpsOn = false;
 function beginGps(){
@@ -974,7 +1069,7 @@ function stepsOf(d){ return hasSensor || d.steps > 0 ? d.steps : Math.round(d.es
 function fmtArea(m2){ return Math.round(m2).toLocaleString("fr-FR")+" m²"; }
 function fmtDist(m){ return m >= 10000 ? Math.round(m/1000).toLocaleString("fr-FR")+" km" : m >= 1000 ? (m/1000).toFixed(1).replace(".",",")+" km" : Math.round(m)+" m"; }
 function fmtN(n){ return n.toLocaleString("fr-FR"); }
-function score(){ let s = cells.size; for(const p of Object.values(pois)) if(p.found) s += CAT[p.cat].pts; return s; }
+function score(){ let s = cells.size - halfCells.size/2; for(const p of Object.values(pois)) if(p.found) s += CAT[p.cat].pts * (p.half ? .5 : 1); return Math.round(s); }
 function level(s){ return Math.floor(Math.sqrt(s/60))+1; }
 function updateHud(){
   const t = today(), steps = stepsOf(t), pct = Math.min(1, steps/prefs.goal);
@@ -988,7 +1083,7 @@ function updateHud(){
   document.getElementById("hLvl").textContent = L;
   document.getElementById("hPts").textContent = s+" pts";
   document.getElementById("lvlFill").style.width = ((s-lo)/(hi-lo)*100)+"%";
-  if(L > (prefs.lvl||1)){ if(prefs.lvl) setTimeout(()=>toast("★","Niveau "+L+" atteint","Continue comme ça"), 1200); prefs.lvl = L; }
+  if(L > (prefs.lvl||1)){ if(prefs.lvl && mode !== "vehicle" && mode !== "train") setTimeout(()=>toast("★","Niveau "+L+" atteint","Continue comme ça"), 1200); prefs.lvl = L; }
 }
 function setStatus(s, warn){ const e = document.getElementById("status"); e.textContent = s; e.classList.toggle("warn", !!warn); }
 let toastT;
@@ -999,7 +1094,7 @@ function toast(letter, title, sub, color){
   d.append(ic, tx); document.body.append(d); clearTimeout(toastT); toastT = setTimeout(()=>d.remove(), 4500);
 }
 function discovery(p){
-  const c = CAT[p.cat]; toast(c.letter, p.name, c.label+" découvert · +"+c.pts+" pts", c.color);
+  const c = CAT[p.cat]; toast(c.letter, p.name, c.label+" découvert · +"+(p.half ? c.pts/2 : c.pts)+" pts"+(p.half ? " (à vélo)" : ""), c.color);
   if(navigator.vibrate) navigator.vibrate([60,40,120]);
 }
 
@@ -1020,6 +1115,8 @@ function dayCard(k, d, isToday){
   const stat = (label,val)=>{ const c = el("div",null,label); c.prepend(el("b",null,val)); g.append(c); };
   stat("pas", fmtN(steps)); stat("marchés", fmtDist(d.dist)); stat("dévoilés", fmtArea(d.cells*CELL_M2)); stat("lieux", String(d.pois.length));
   box.append(g);
+  const extra = [d.distBike ? "à vélo : "+fmtDist(d.distBike) : null, d.distVeh ? "en véhicule : "+fmtDist(d.distVeh) : null].filter(Boolean);
+  if(extra.length) box.append(el("div","found","Aussi "+extra.join(" · ")));
   const names = d.pois.map(id=>pois[id]?.name).filter(Boolean);
   if(names.length) box.append(el("div","found","Découverts : "+names.join(" · ")));
   return box;
@@ -1091,6 +1188,8 @@ document.getElementById("b3d").onclick = ()=>map.easeTo({pitch: map.getPitch() >
 document.getElementById("bNorth").onclick = ()=>map.easeTo({bearing:0, duration:600});
 document.getElementById("bTrails").onclick = ()=>{ jFilter = "hike"; renderJournal(); };
 const goalSel = document.getElementById("goal"); goalSel.value = String(prefs.goal);
+const travelSel = document.getElementById("travel"); travelSel.value = prefs.travel;
+travelSel.onchange = ()=>{ prefs.travel = travelSel.value; if(prefs.travel !== "auto") setMode(prefs.travel); else { pendingMode = null; renderMode(); } saveAll(); };
 goalSel.onchange = ()=>{ prefs.goal = +goalSel.value; updateHud(); saveAll(); };
 const opt3d = document.getElementById("opt3d"); opt3d.checked = prefs.b3d;
 opt3d.onchange = ()=>{ prefs.b3d = opt3d.checked; if(map.isStyleLoaded()) apply3d(); saveAll(); };
@@ -1142,7 +1241,7 @@ document.getElementById("bExport").onclick = async ()=>{
 /* ================= démarrage ================= */
 beginGps();
 resizeFog(); addEventListener("resize", resizeFog);
-drawPois(); drawRoutes(); updateHud();
+drawPois(); drawRoutes(); updateHud(); renderMode();
 if(NATIVE){ try{ NATIVE.ready(); }catch(e){} }
 </script>
 </body>

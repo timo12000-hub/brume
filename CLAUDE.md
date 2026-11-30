@@ -15,6 +15,10 @@ Tout est gratuit et libre (aucune clé d'API).
 - Podomètre (capteur TYPE_STEP_COUNTER), journées avec graphique 7 jours.
 - Arrière-plan : service de premier plan GPS (`LocationService.kt`) avec notification ; points rejoués au retour (`window.brumeBackground`).
 - Ouverture : le nom « Brume » et une brume qui s'écarte (animation seulement).
+- Modes de déplacement auto (vitesse sur 15–45 s, confirmée 20 s) : à pied < 12 km/h (40 m, tout compte), vélo 12–30 (60 m, demi-points), véhicule 30–130 (120 m, brume seulement éclaircie, ni lieux ni points ni alertes), train > 130 (rien). Forçable dans Réglages.
+- Lieux : Overpass (serveurs européens en parallèle, 15 s) puis repli Wikipédia (geosearch + description) ; lieux découverts avec extrait et photo Wikipédia.
+- Sécurité : CSP stricte (liste blanche de serveurs), WebView sans accès fichiers, navigation verrouillée, pont natif filtré, aucun CDN ni Google (MapLibre et polices via npm intégrés à l'APK), pas de sauvegarde cloud, release signée si secrets BRUME_KEYSTORE / BRUME_KEY_PASSWORD présents (sinon debug).
+- Icône adaptative (res/drawable/ic_brume_fg.xml), thème de lancement vert nuit.
 
 ## Fichiers
 - `app/src/main/assets/index.html` : tout le jeu (HTML/CSS/JS).

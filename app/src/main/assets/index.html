@@ -765,14 +765,18 @@ const WIKI_KIND = [
   [/^(mont|pic|sommet|col|aiguille|dent|pointe)/i,"land","peak"], [/^(belvédère|point de vue)/i,"land","viewpoint"]
 ];
 async function fetchPoisWiki(lat,lng){
-  const u = "https://fr.wikipedia.org/w/api.php?action=query&format=json&origin=*&list=geosearch&gscoord="+lat.toFixed(5)+"%7C"+lng.toFixed(5)+"&gsradius="+Math.min(10000,POI_RADIUS)+"&gslimit=100";
+  const u = "https://fr.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=geosearch&ggscoord="+lat.toFixed(5)+"%7C"+lng.toFixed(5)+
+            "&ggsradius="+Math.min(10000,POI_RADIUS)+"&ggslimit=100&prop=coordinates%7Cdescription";
   const j = await getJSON(u, null, 15000); let n = 0;
-  for(const g of j.query?.geosearch||[]){
+  for(const pg of Object.values(j.query?.pages||{})){
+    const c = pg.coordinates?.[0]; if(!c) continue;
+    const g = {pageid: pg.pageid, title: pg.title, lat: c.lat, lon: c.lon, desc: String(pg.description||"").slice(0,160)};
     if(!Number.isInteger(g.pageid) || !isFinite(g.lat) || !isFinite(g.lon)) continue;
     const title = String(g.title||"").slice(0,120); if(!title || /^(Liste|Gare|Station|Rue|Avenue|Boulevard|Place|Quartier|Arrondissement|Lycée|Collège|École|Hôtel)\b/i.test(title)) continue;
     const id = "wp"+g.pageid; if(pois[id]) continue;
     const near = Object.values(pois).some(p=>p.name === title && dist([p.lat,p.lng],[g.lat,g.lon]) < 150); if(near) continue;
-    const k = WIKI_KIND.find(([re])=>re.test(title)), key = k ? k[2] : null;
+    const k = WIKI_KIND.find(([re])=>re.test(title) || re.test(g.desc)), key = k ? k[2] : null;
+    if(/^(gare|station|rue|avenue|boulevard|quartier|lycée|collège|école|entreprise|société|hôtel)\b/i.test(g.desc)) continue;
     pois[id] = {id, lat:g.lat, lng:g.lon, name:title, cat: k ? k[1] : "cult",
       wiki:"https://fr.wikipedia.org/wiki/"+encodeURIComponent(title.replace(/ /g,"_")),
       hints:[key ? KIND[key][1] : "Un lieu qui a son histoire.", "Les encyclopédies en parlent."], rare:2, found:null};

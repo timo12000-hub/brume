@@ -284,7 +284,15 @@ const shot = async n => { try { await p.evaluate(() => new Promise(r => { if (!w
   await p.evaluate(() => wxPlay(true)); await p.waitForTimeout(2300);
   const w2 = await p.evaluate(() => { const i = wx.i; wxPlay(false); return { i, couches: wx.layers.size }; });
   check("meteo : animation (lecture)", w2.couches >= 2, w2);
-  await p.evaluate(() => map.jumpTo({ center: [me[1], me[0]], zoom: 11, pitch: 0 })); await p.waitForTimeout(1500); await shot("08h-meteo");
+  // diagnostic memoire : la page grossit-elle apres le zoom arriere avec la meteo ?
+  await p.evaluate(() => map.jumpTo({ center: [me[1], me[0]], zoom: 13, pitch: 0 }));
+  for (let s = 0; s < 12; s++) {
+    await p.waitForTimeout(1000);
+    const m = await p.evaluate(() => ({ mo: Math.round((performance.memory?.usedJSHeapSize || 0) / 1e6), tuiles: Object.values(map.style.sourceCaches || map.style.tileManagers || {}).reduce((a, c) => a + Object.keys(c._tiles || {}).length, 0), rendus: (window.__r = (window.__r || 0)) })).catch(e => ({ err: e.message }));
+    console.log("DIAG meteo t+" + s + "s " + JSON.stringify(m));
+    if (m.mo > 1500) { console.log("DIAG : la page depasse 1,5 Go, on arrete ce test"); break; }
+  }
+  await shot("08h-meteo");
   allBad.push(...await overflowScan("meteo"));
   await p.evaluate(() => { const o = document.getElementById("optWx"); o.checked = false; o.onchange({ target: o }); map.jumpTo({ center: [me[1], me[0]], zoom: 16.5, pitch: 55 }); setFollow(true); });
   check("meteo : on peut la couper", await p.evaluate(() => !prefs.wx && wx.layers.size === 0 && document.getElementById("wxbar").hidden));

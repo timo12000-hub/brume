@@ -193,7 +193,10 @@ select{background:var(--panel-solid);color:var(--ink);border:1px solid var(--lin
 .pop .meta{color:var(--muted);font-size:12px;margin-bottom:8px}
 .pop ul{margin:6px 0 0;padding:0;list-style:none;display:grid;gap:6px}
 .pop li{display:flex;gap:8px}.pop li::before{content:"";flex:none;width:5px;height:5px;margin-top:7px;border-radius:1px;background:var(--lime);transform:rotate(45deg)}
-.pop .kv{display:grid;grid-template-columns:repeat(2,1fr);gap:6px 10px;margin:8px 0}
+.pop .kv{display:grid;grid-template-columns:repeat(3,1fr);gap:6px 10px;margin:8px 0}
+.pop .diff{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;align-items:center;margin:4px 0 8px;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.04)}
+.pop .diff .gauge{display:flex;gap:3px}.pop .diff .gauge i{width:14px;height:6px;border-radius:3px;background:var(--line)}
+.pop .diff b{font:700 14px var(--display)}.pop .diff small{grid-column:1/-1;color:var(--muted);font-size:11.5px;line-height:1.35}
 .pop .kv div{font-size:11px;color:var(--muted)}.pop .kv b{display:block;font:700 15px var(--display);color:var(--ink)}
 .pop .src{font-size:11px;color:var(--muted);margin-top:8px}.pop .src a{color:var(--muted)}
 .pop .row{margin:8px 0 0}.pop .btn{padding:7px 11px;font-size:13px}
@@ -924,8 +927,6 @@ function chain(lines){
 function lineLength(l){ let s = 0; for(let i=1;i<l.length;i++) s += dist(l[i-1],l[i]); return s; }
 function simplify(l, max){ const o = l.length <= max ? l : Array.from({length:max}, (_,i)=>l[Math.round(i*(l.length-1)/(max-1))]); return o.map(p=>[+p[0].toFixed(5),+p[1].toFixed(5)]); }
 const SAC = {hiking:0, mountain_hiking:1, demanding_mountain_hiking:2, alpine_hiking:3, demanding_alpine_hiking:4, difficult_alpine_hiking:5};
-const SAC_FR = [["Facile · T1","#7fe3a5"],["Montagne · T2","#c8f169"],["Montagne exigeante · T3","#f0c96a"],["Alpine · T4","#ffb36b"],["Alpine exigeante · T5","#ff8a6b"],["Alpine difficile · T6","#ff6b6b"]];
-const EST_FR = [["Facile","#7fe3a5"],["Moyenne","#c8f169"],["Difficile","#f0c96a"],["Très difficile","#ff8a6b"]];
 /* Fiches officielles des parcs et départements (Geotrek, données ouvertes) : nom, description, photo, durée et difficulté de l'auteur */
 const GEOTREK = [
   {api:"https://geotrek-admin.ecrins-parcnational.fr", site:"https://destination.ecrins-parcnational.fr", name:"Parc national des Écrins", bb:[5.7,44.4,6.8,45.25]},
@@ -1213,6 +1214,25 @@ async function prefetchPhotos(){
     }
   } finally { prefetching = false; }
 }
+/* difficulté : une seule échelle en 4 niveaux, expliquée en clair, avec d'où elle vient */
+const LEVELS = [
+  ["Facile","#7fe3a5","Chemin facile, peu de montée : pour tout le monde, enfants compris."],
+  ["Moyenne","#d6e86a","Quelques montées et un sentier parfois caillouteux : bonnes chaussures conseillées."],
+  ["Difficile","#f0b35a","Longue ou raide, sentier de montagne : il faut être en forme."],
+  ["Très difficile","#ff7b6b","Terrain de haute montagne, passages délicats : pour randonneurs expérimentés."]
+];
+const RUN_LEVELS = [["Facile","#7fe3a5","Court et plutôt plat."],["Moyenne","#d6e86a","Distance moyenne ou quelques côtes."],["Difficile","#f0b35a","Long ou vallonné."]];
+function showDiff(box, r){
+  let i, why;
+  if(r.kind === "run"){ i = r.level ?? 0; why = "estimée d'après la distance et le dénivelé"; }
+  else if(r.diff){ i = Math.round(r.diff.i * 3 / Math.max(1, r.diff.n-1)); why = "selon la fiche officielle"+(r.diff.label && r.diff.label.toLowerCase() !== LEVELS[i][0].toLowerCase() ? " (« "+r.diff.label+" »)" : ""); }
+  else if(r.sac != null){ i = r.sac <= 0 ? 0 : r.sac === 1 ? 1 : r.sac === 2 ? 2 : 3; why = "d'après le passage le plus dur du sentier"; }
+  else { i = Math.min(3, r.level ?? 0); why = "estimée d'après la distance et le dénivelé"; }
+  const L = (r.kind === "run" ? RUN_LEVELS : LEVELS)[i], n = r.kind === "run" ? 3 : 4;
+  const g = el("span","gauge"); for(let k=0;k<n;k++){ const t = document.createElement("i"); if(k <= i) t.style.background = L[1]; g.append(t); }
+  const name = el("b",null,L[0]); name.style.color = L[1];
+  box.replaceChildren(g, name, el("small",null,L[2]+" Difficulté "+why+"."));
+}
 /* petite description factuelle, écrite à partir des données du parcours (rien d'inventé) */
 function hikeText(r){
   const km = (r.len/1000).toFixed(1).replace(".",","), f = [];
@@ -1257,18 +1277,16 @@ function routePopup(r){
   stat("distance", (r.len/1000).toFixed(1).replace(".",",")+" km");
   const dP = stat("dénivelé +", r.dplus != null ? r.dplus+" m" : "…");
   const du = stat(r.kind==="hike" ? "durée estimée" : "à 6 min/km", r.hours ? fmtHours(r.hours) : "…");
-  const lv = stat(r.kind==="hike" && r.sac == null && !r.diff ? "difficulté estimée" : "difficulté", "…");
   box.append(kv);
+  const lv = el("div","diff"); box.append(lv);
+  if(r.diff || r.sac != null) showDiff(lv, r); else lv.append(el("small",null,"Difficulté : calcul en cours…"));
   if(r.kind==="run" && (r.surface || r.lit)) box.append(el("div","meta", [r.surface ? "Sol : "+r.surface : null, r.lit ? "éclairé la nuit" : null].filter(Boolean).join(" · ")));
   if(r.kind==="hike" && r.from && r.to && r.from !== r.to) box.append(el("div","meta", r.from+" → "+r.to));
   const vpsP = r.kind==="hike" && r.id[0]==="w" && !r.desc && !r.osmDesc ? Promise.race([viewpointsOf(r), new Promise(ok=>setTimeout(()=>ok(null), 9000))]).catch(()=>null) : null;
   routeStats(r.id).then(async ()=>{
     dP.firstChild.textContent = r.dplus != null ? r.dplus+" m" : "–";
     du.firstChild.textContent = r.hours ? fmtHours(r.hours) : "–";
-    const DIFF_COL = ["#7fe3a5","#c8f169","#f0c96a","#ffb36b","#ff8a6b","#ff6b6b"];
-    const L = r.diff ? [r.diff.label, DIFF_COL[Math.min(5, Math.round(r.diff.i * 4 / Math.max(1, r.diff.n-1)))]]
-      : r.kind==="hike" ? (r.sac != null ? SAC_FR[r.level ?? 0] : EST_FR[r.level ?? 0]) : [["Facile","#7fe3a5"],["Moyen","#f0c96a"],["Exigeant","#ff8a6b"]][r.level ?? 0];
-    const b = el("span","badge",L[0]); b.style.background = L[1]; lv.firstChild.replaceChildren(b);
+    showDiff(lv, r);
     if(vpsP){ await vpsP; desc.textContent = hikeText(r); }
     if(fig && !(r.photo && r.photo.own)) fetchPhoto(r).then(showPhoto);
   });

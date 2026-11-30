@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0b1d15">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://upload.wikimedia.org https://hiking.waymarkedtrails.org https://tiles.openfreemap.org; connect-src 'self' https://tiles.openfreemap.org https://overpass-api.de https://overpass.kumi.systems https://overpass.private.coffee https://maps.mail.ru https://hiking.waymarkedtrails.org https://api.open-meteo.com https://commons.wikimedia.org https://*.wikipedia.org; worker-src 'self' blob:; child-src blob:; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://upload.wikimedia.org https://thumb.wikimedia.org https://hiking.waymarkedtrails.org https://tiles.openfreemap.org; connect-src 'self' https://tiles.openfreemap.org https://overpass-api.de https://overpass.kumi.systems https://overpass.private.coffee https://maps.mail.ru https://hiking.waymarkedtrails.org https://api.open-meteo.com https://commons.wikimedia.org https://*.wikipedia.org; worker-src 'self' blob:; child-src blob:; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <title>Brume</title>
 <link rel="stylesheet" href="lib/maplibre-gl.css">
@@ -942,7 +942,7 @@ async function wikiSummary(p){
     const j = await getJSON("https://"+u.hostname+"/api/rest_v1/page/summary/"+title);
     const sentences = String(j.extract||"").match(/[^.!?]+[.!?]+/g) || [];
     const img = j.thumbnail?.source;
-    p.sum = { extract: sentences.slice(0,2).join(" ").trim().slice(0,320), img: okUrl(img,["upload.wikimedia.org"]) ? img : null };
+    p.sum = { extract: sentences.slice(0,2).join(" ").trim().slice(0,320), img: okUrl(img,["upload.wikimedia.org","thumb.wikimedia.org"]) ? img : null };
   }catch(e){ return null; }
   saveAll(); return p.sum;
 }
@@ -970,7 +970,7 @@ async function photoNear(pt, radius, r){
       .sort((a,b)=>b.sc-a.sc);
     const best = list[0];
     const thumb = best && (best.ii.thumburl || best.ii.url), page = best && best.ii.descriptionurl;
-    return best && okUrl(thumb,["upload.wikimedia.org"]) && okUrl(page,["commons.wikimedia.org"]) ? { thumb, page,
+    return best && okUrl(thumb,["upload.wikimedia.org","thumb.wikimedia.org"]) && okUrl(page,["commons.wikimedia.org"]) ? { thumb, page,
       author: strip(best.ii.extmetadata?.Artist?.value).slice(0,80) || "auteur inconnu", license: strip(best.ii.extmetadata?.LicenseShortName?.value).slice(0,40) } : null;
   }catch(e){ console.log("BRUME_PHOTO erreur "+(e && e.message)); return undefined; }
 }
@@ -1006,7 +1006,7 @@ function routePopup(r){
     const L = r.kind==="hike" ? (r.sac != null ? SAC_FR[r.level ?? 0] : EST_FR[r.level ?? 0]) : [["Facile","#7fe3a5"],["Moyen","#f0c96a"],["Exigeant","#ff8a6b"]][r.level ?? 0];
     const b = el("span","badge",L[0]); b.style.background = L[1]; lv.firstChild.replaceChildren(b);
     if(fig) fetchPhoto(r).then(ph=>{
-      if(!ph || !okUrl(ph.thumb,["upload.wikimedia.org"])){ fig.remove(); return; }
+      if(!ph || !okUrl(ph.thumb,["upload.wikimedia.org","thumb.wikimedia.org"])){ fig.remove(); return; }
       const img = document.createElement("img"); img.src = ph.thumb; img.alt = "Point de vue près de "+r.name; img.onerror = ()=>fig.remove();
       const cap = document.createElement("figcaption");
       const km = (r.photoRadius||2000)/1000;

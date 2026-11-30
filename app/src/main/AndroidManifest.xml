@@ -13,8 +13,8 @@
 
     <application
         android:label="Brume"
-        android:icon="@android:drawable/ic_dialog_map"
-        android:theme="@android:style/Theme.Material.NoActionBar"
+        android:icon="@mipmap/ic_launcher"
+        android:theme="@style/Brume"
         android:hardwareAccelerated="true"
         android:allowBackup="false"
         android:fullBackupContent="false"

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Fond vert nuit dès le lancement : pas d'écran blanc avant la carte -->
+    <style name="Brume" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/brume_night</item>
+        <item name="android:statusBarColor">@color/brume_night</item>
+        <item name="android:navigationBarColor">@color/brume_night</item>
+        <item name="android:colorAccent">#5FD08F</item>
+    </style>
+</resources>

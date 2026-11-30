@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Premier plan de l'icône : une éclaircie dans la brume, un sentier en pointillés, l'explorateur -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#1F4A35" android:pathData="M15,55a39,33 0,1 1,78 0a39,33 0,1 1,-78 0z"/>
+    <path android:fillColor="#2C6A4A" android:pathData="M25,54a29,25 0,1 1,58 0a29,25 0,1 1,-58 0z"/>
+    <path android:fillColor="#BFE0C2" android:pathData="M35,53a19,16 0,1 1,38 0a19,16 0,1 1,-38 0z"/>
+    <path android:strokeColor="#FFB36B" android:strokeWidth="3" android:strokeLineCap="round"
+        android:pathData="M40,63 L44,59 M48,57 L53,55 M57,53 L61,50"/>
+    <path android:fillColor="#0B1D15" android:pathData="M60,45a5.5,5.5 0,1 1,11 0a5.5,5.5 0,1 1,-11 0z"/>
+    <path android:fillColor="#C8F169" android:pathData="M61.8,45a3.7,3.7 0,1 1,7.4 0a3.7,3.7 0,1 1,-7.4 0z"/>
+</vector>

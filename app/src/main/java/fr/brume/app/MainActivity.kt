@@ -79,6 +79,7 @@ class MainActivity : Activity(), SensorEventListener {
             .build()
 
         web = WebView(this)
+        web.setBackgroundColor(0xFF0B1D15.toInt())
         setContentView(web)
         WebView.setWebContentsDebuggingEnabled(false)
         web.settings.apply {

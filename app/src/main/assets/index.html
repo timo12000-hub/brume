@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0b1d15">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://upload.wikimedia.org https://thumb.wikimedia.org https://hiking.waymarkedtrails.org https://tiles.openfreemap.org https://geotrek-admin.ecrins-parcnational.fr https://admin.rando-alpes-haute-provence.fr https://geotrek-admin.parc-livradois-forez.org https://geotrek-admin.cevennes-parcnational.net https://adminrando.vanoise.com https://admin-rando.loire-atlantique.fr https://admin-pnrgca.openig.org https://admin-geotrek.forets-parcnational.fr; connect-src 'self' https://tiles.openfreemap.org https://overpass-api.de https://overpass.kumi.systems https://overpass.private.coffee https://hiking.waymarkedtrails.org https://api.open-meteo.com https://commons.wikimedia.org https://*.wikipedia.org https://api3.geo.admin.ch https://geotrek-admin.ecrins-parcnational.fr https://admin.rando-alpes-haute-provence.fr https://geotrek-admin.parc-livradois-forez.org https://geotrek-admin.cevennes-parcnational.net https://adminrando.vanoise.com https://admin-rando.loire-atlantique.fr https://admin-pnrgca.openig.org https://admin-geotrek.forets-parcnational.fr; worker-src 'self' blob:; child-src blob:; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://upload.wikimedia.org https://thumb.wikimedia.org https://hiking.waymarkedtrails.org https://tiles.openfreemap.org https://geotrek-admin.ecrins-parcnational.fr https://admin.rando-alpes-haute-provence.fr https://geotrek-admin.parc-livradois-forez.org https://geotrek-admin.cevennes-parcnational.net https://adminrando.vanoise.com https://admin-pnrgca.openig.org https://admin-geotrek.forets-parcnational.fr; connect-src 'self' https://tiles.openfreemap.org https://overpass-api.de https://overpass.kumi.systems https://overpass.private.coffee https://hiking.waymarkedtrails.org https://api.open-meteo.com https://commons.wikimedia.org https://*.wikipedia.org https://api3.geo.admin.ch https://geotrek-admin.ecrins-parcnational.fr https://admin.rando-alpes-haute-provence.fr https://geotrek-admin.parc-livradois-forez.org https://geotrek-admin.cevennes-parcnational.net https://adminrando.vanoise.com https://admin-pnrgca.openig.org https://admin-geotrek.forets-parcnational.fr; worker-src 'self' blob:; child-src blob:; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <title>Brume</title>
 <link rel="stylesheet" href="lib/maplibre-gl.css">
@@ -73,7 +73,7 @@ button:focus-visible{outline:2px solid var(--lime);outline-offset:2px}
 @keyframes up{from{transform:translateY(40px);opacity:0}}
 .grab{width:40px;height:5px;border-radius:9px;background:var(--line);margin:0 auto 14px;position:relative;touch-action:none}
 .grab::before{content:"";position:absolute;inset:-16px -60px}          /* zone tactile large pour glisser vers le bas */
-#rcard .grab{position:absolute;top:7px;left:50%;margin:0 0 0 -20px;z-index:4;background:rgba(255,255,255,.55)}
+#rcard .grab{position:absolute;top:7px;left:50%;margin:0 0 0 -20px;z-index:4;background:rgba(255,255,255,.85);box-shadow:0 0 0 1px rgba(0,0,0,.25),0 1px 4px rgba(0,0,0,.4)}
 .sheet h2{font:800 26px var(--display);margin:0 0 2px;text-wrap:balance}
 .sub{color:var(--muted);font-size:13px;margin-bottom:16px}
 .close{position:absolute;right:14px;top:16px;background:rgba(255,255,255,.06);border:1px solid var(--line);color:var(--ink);border-radius:12px;padding:7px 12px;font:600 13px var(--body);cursor:pointer}
@@ -938,7 +938,6 @@ const GEOTREK = [
   {api:"https://geotrek-admin.parc-livradois-forez.org", site:"https://rando.parc-livradois-forez.org", name:"Parc Livradois-Forez", bb:[3.2,44.95,4.15,46.1]},
   {api:"https://geotrek-admin.cevennes-parcnational.net", site:"https://destination.cevennes-parcnational.fr", name:"Parc national des Cévennes", bb:[2.9,43.4,4.9,45.0]},
   {api:"https://adminrando.vanoise.com", site:"https://rando.vanoise.com", name:"Parc national de la Vanoise", bb:[6.4,45.05,7.25,45.65]},
-  {api:"https://admin-rando.loire-atlantique.fr", site:"https://rando.loire-atlantique.fr", name:"Rando Loire-Atlantique", bb:[-2.65,46.8,-0.9,47.85]},
   {api:"https://admin-pnrgca.openig.org", site:"https://rando.parc-grands-causses.fr", name:"Parc des Grands Causses", bb:[2.3,43.55,3.6,44.45]},
   {api:"https://admin-geotrek.forets-parcnational.fr", site:"https://rando.forets-parcnational.fr", name:"Parc national de Forêts", bb:[4.4,47.35,5.5,48.25]}
 ];
@@ -1021,6 +1020,7 @@ async function fetchSwiss(lat,lng,radius){
 }
 /* Randos OpenStreetMap (Waymarked Trails) : seulement les vrais itinéraires nommés, pas les « Randonnée » ni les tronçons */
 const GENERIC = /^(randonn[ée]es?|rando|sentiers?|boucles?|circuits?|promenades?|balades?|chemins?|itin[ée]raires?|parcours|liaisons?|variantes?|raccourcis?|wanderweg|wanderung|hiking( route| trail)?|trail|walk|pr|gr|gr ?p)( (p[ée]destres?|vtt|local|n°))?[\s\d°.\-–—()#]{0,8}$/i;
+const DEST = /\b(lac|lacs|col|mont|pointe|refuge|cascades?|aiguille|belv[ée]d[èe]re|sommet|pic|cr[êe]tes?|dent|glacier|gorges?|cirque|plateau|chalets?|alpages?|grottes?|ch[âa]teau|chapelle|tour d[eu]s?)\b/i;
 const goodName = (nm, ref)=>{ nm = String(nm||"").trim(); return nm.length >= 4 && !GENERIC.test(nm) && !/^[\d\s.\-–—#n°]+$/i.test(nm) && nm !== ref && !/^(PR|GR|GRP|SL|PL)\s*\d+[a-z]?$/i.test(nm); };
 async function fetchHikes(lat,lng,radius){
   const R = radius||ROUTE_RADIUS;
@@ -1049,14 +1049,16 @@ async function fetchWaymarked(lat,lng,radius){
         const line = chain(lines); if(line.length < 2) return;
         const t = d.tags||{}, len = d.route?.length || lineLength(line);
         if(len < 3000 || len > 25000) return;                           // une vraie rando à la journée
-        if(dist(line[0], line[line.length-1]) > 500) return;            // hors fiches officielles : les boucles seulement
+        const isLoop = dist(line[0], line[line.length-1]) < 500;
+        // hors fiches officielles : les boucles, ou les allers vers un vrai but (lac, col, sommet, refuge…)
+        if(!isLoop && !(DEST.test(name) && len <= 20000)) return;
         const name = String(d.name || item.name).slice(0,120);
         // déjà présente en fiche officielle ? on garde la fiche
         if(Object.values(routes).some(o=>o.kind==="hike" && (o.id[0]==="g" || o.id[0]==="s") && dist(o.start,line[0]) < 400 && Math.abs(o.len-len) < len*0.2)) return;
         routes["w"+item.id] = {
           id:"w"+item.id, kind:"hike", name, ref: item.ref || t.ref || null, net: {lwn:"locale", rwn:"régionale", nwn:"nationale"}[t.network] || null,
           colour: COLOUR_FR[String(t["osmc:symbol"]||"").split(":")[0].toLowerCase()] || COLOUR_FR[String(t.colour||"").toLowerCase()] || null, osmDesc: t["description:fr"] || t.description ? clean(t["description:fr"] || t.description).slice(0,260) : null,
-          start: line[0], geom: simplify(line, 220), len, loop: true,
+          start: line[0], geom: simplify(line, 220), len, loop: isLoop,
           sac: sac >= 0 ? sac : null, symbol: item.symbol_id ? `${WMT}/symbols/id/${encodeURIComponent(item.symbol_id)}.svg` : null,
           url: `https://hiking.waymarkedtrails.org/#route?id=${item.id}`, source:"Waymarked Trails",
           from: t.from || null, to: t.to || null
@@ -1296,7 +1298,7 @@ function routePopup(r){
     if(!ph || !okUrl(ph.thumb,["upload.wikimedia.org","thumb.wikimedia.org",...GT_HOSTS])){ fig.remove(); fig = null; return; }
     const img = document.createElement("img"); img.src = ph.thumb; img.alt = ph.spot || "Paysage de "+r.name; img.onerror = ()=>fig && fig.remove();
     const cap = document.createElement("figcaption");
-    if(ph.own) cap.append((ph.spot ? ph.spot+" · " : "")+"Photo "+(ph.author ? ph.author+", " : "")+r.source);
+    if(ph.own) cap.append((ph.spot ? ph.spot+" · " : "")+(ph.author ? "Photo "+ph.author : ""));
     else {
       cap.append(ph.spot+(ph.ele ? " ("+ph.ele.toLocaleString("fr-FR")+" m)" : "")+" · photo prise à "+fmtDist(ph.d)+" · ");
       const a = el("a",null,ph.author+(ph.license ? " ("+ph.license+")" : "")+", Wikimedia Commons"); a.href = ph.page; a.target = "_blank"; cap.append(a);
@@ -1423,7 +1425,7 @@ function processPoint(lat,lng,t,gpsSpeed,acc){
     const noise = Math.min(25, Math.max(4, (acc ?? gpsAcc) * 0.8));
     if(d < noise){ if(mode === "walk" || mode === "bike") checkPois(lat,lng,t); return false; }
     const now = t || Date.now(), dt = lastT ? (now - lastT)/1000 : 0;
-    const jump = dt > 0 && d/dt > 4.5 && mode === "walk";          // plus de 16 km/h « à pied » : un saut de GPS, pas des pas
+    const jump = dt > 0 && d > 30 && d/dt > 6 && mode === "walk" && !(gpsSpeed > 3);   // bond soudain de plus de 30 m « à pied » : un saut de GPS, pas des pas
     if(d < 3000 && !jump){
       const day = dayOf(t);
       if(mode === "walk"){ if(d < 300){ day.dist += d; day.estSteps += d/STEP_LEN; } }

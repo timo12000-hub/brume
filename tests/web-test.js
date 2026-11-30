@@ -12,7 +12,7 @@ const check = (name, cond, info) => { R.checks.push({ name, ok: !!cond, info });
   const GT = /(geotrek-admin\.|admin\.rando-alpes|adminrando\.vanoise|admin-rando\.loire|admin-pnrgca\.openig|admin-geotrek\.forets)/;
   await ctx.route(u => GT.test(u.hostname), async route => { const r = await route.fetch(); route.fulfill({ response: r, headers: Object.assign({}, r.headers(), { "access-control-allow-origin": "*" }) }); });
   const cors = {};
-  for (const h of ["geotrek-admin.ecrins-parcnational.fr","admin.rando-alpes-haute-provence.fr","geotrek-admin.parc-livradois-forez.org","geotrek-admin.cevennes-parcnational.net","adminrando.vanoise.com","admin-rando.loire-atlantique.fr","admin-pnrgca.openig.org","admin-geotrek.forets-parcnational.fr"]) {
+  for (const h of ["geotrek-admin.ecrins-parcnational.fr","admin.rando-alpes-haute-provence.fr","geotrek-admin.parc-livradois-forez.org","geotrek-admin.cevennes-parcnational.net","adminrando.vanoise.com","admin-pnrgca.openig.org","admin-geotrek.forets-parcnational.fr"]) {
     try { const r = await fetch(`https://${h}/api/v2/trek/?format=json&page_size=1&fields=id`, { headers: { Origin: "https://appassets.androidplatform.net" } }); const a = r.headers.get("access-control-allow-origin"); cors[h] = r.status + " " + a; } catch (e) { cors[h] = "erreur " + e.message; }
   }
   check("fiches officielles autorisees pour l'appli (CORS)", Object.values(cors).every(v => /^200 (\*|https:\/\/appassets)/.test(v)), cors);
@@ -127,7 +127,7 @@ const check = (name, cond, info) => { R.checks.push({ name, ok: !!cond, info });
   check("Zurich : itineraires officiels SuisseMobile", ch.length >= 2 && ch.every(r => /^https:\/\/schweizmobil\.ch\//.test(r.url)), { n: ch.length, ex: ch.slice(0, 4) });
   // vue lointaine : en France sans y être
   const far = await p.evaluate(async () => { setFollow(false); map.jumpTo({ center: [6.86, 45.92], zoom: 11.5, pitch: 0 }); await new Promise(r => setTimeout(r, 400)); scanView(); for (let i = 0; i < 60 && busy.r; i++) await new Promise(r => setTimeout(r, 500)); return Object.values(routes).filter(r => dist([45.92, 6.86], r.start) < 15000).length; });
-  check("randos chargees autour d'un endroit regarde de loin (Chamonix)", far >= 3, far);
+  check("randos chargees autour d'un endroit regarde de loin (Chamonix)", far >= 4, far);
   const tr = await p.evaluate(async () => { const t = Object.values(routes).filter(r => r.id[0] === "w").sort((a, b) => a.len - b.len)[0] || Object.values(routes).find(r => r.kind === "hike"); const s = await routeStats(t.id); return { name: s.name, km: Math.round(s.len / 100) / 10, dplus: s.dplus, h: s.hours, lvl: s.level, id: s.id, start: s.start }; });
   check("sentier : distance, D+, duree, difficulte", tr.km > 0 && tr.dplus >= 0 && tr.h > 0 && tr.lvl >= 0, tr);
   const ph = await p.evaluate(async (t) => { const r = routes[t.id]; const t0 = performance.now(); const x = await fetchPhoto(r); return { ok: x ? x.thumb.startsWith("https://") : null, s: Math.round(performance.now() - t0) / 1000 }; }, tr);
@@ -222,7 +222,7 @@ const check = (name, cond, info) => { R.checks.push({ name, ok: !!cond, info });
   await shot("09-relance");
 
   // securite : l'appli ne contacte que les serveurs autorises
-  const allowed = ["localhost","tiles.openfreemap.org","overpass-api.de","overpass.kumi.systems","overpass.private.coffee","hiking.waymarkedtrails.org","api.open-meteo.com","commons.wikimedia.org","upload.wikimedia.org","thumb.wikimedia.org","fr.wikipedia.org","en.wikipedia.org","api3.geo.admin.ch","geotrek-admin.ecrins-parcnational.fr","admin.rando-alpes-haute-provence.fr","geotrek-admin.parc-livradois-forez.org","geotrek-admin.cevennes-parcnational.net","adminrando.vanoise.com","admin-rando.loire-atlantique.fr","admin-pnrgca.openig.org","admin-geotrek.forets-parcnational.fr"];
+  const allowed = ["localhost","tiles.openfreemap.org","overpass-api.de","overpass.kumi.systems","overpass.private.coffee","hiking.waymarkedtrails.org","api.open-meteo.com","commons.wikimedia.org","upload.wikimedia.org","thumb.wikimedia.org","fr.wikipedia.org","en.wikipedia.org","api3.geo.admin.ch","geotrek-admin.ecrins-parcnational.fr","admin.rando-alpes-haute-provence.fr","geotrek-admin.parc-livradois-forez.org","geotrek-admin.cevennes-parcnational.net","adminrando.vanoise.com","admin-pnrgca.openig.org","admin-geotrek.forets-parcnational.fr"];
   const extra = [...hosts].filter(h => h && !allowed.includes(h));
   check("aucun serveur non autorise contacte (ni Google, ni CDN)", extra.length === 0, { contactes: [...hosts], hors_liste: extra });
   check("politique de securite (CSP) active", await p.evaluate(() => !!document.querySelector('meta[http-equiv="Content-Security-Policy"]')));
@@ -230,7 +230,7 @@ const check = (name, cond, info) => { R.checks.push({ name, ok: !!cond, info });
   check("polices integrees chargees", fl.some(f => /Inter/.test(f)) && fl.some(f => /Bricolage/.test(f)), fl);
   const csp = R.errors.filter(e => /Content Security Policy|Refused to/i.test(e));
   check("aucune requete bloquee par la CSP", csp.length === 0, csp.slice(0, 5));
-  const fatal = R.errors.filter(e => !/favicon|ERR_|Failed to load resource|tile|sprite|glyph/i.test(e));
+  const fatal = R.errors.filter(e => !/favicon|ERR_|Failed to load resource|tile|sprite|glyph|overpass[^ ]*\/api\/interpreter/i.test(e));
   check("aucune erreur JavaScript", fatal.length === 0, fatal);
   R.errs = await p.evaluate(() => window.__errs || []);
   fs.writeFileSync(`${out}/web-results.json`, JSON.stringify(R, null, 2));

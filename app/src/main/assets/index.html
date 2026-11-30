@@ -988,6 +988,7 @@ async function fetchGeotrek(lat,lng,radius){
       };
       n++;
     }
+    routeGroupsKey = ""; drawRoutes();
   }));
   return n;
 }
@@ -1066,6 +1067,7 @@ async function fetchWaymarked(lat,lng,radius){
         n++;
       }catch(e){}
     }));
+    routeGroupsKey = ""; drawRoutes();                 // les randos apparaissent au fur et à mesure
   }
   return n;
 }

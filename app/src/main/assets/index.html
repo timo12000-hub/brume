@@ -813,21 +813,22 @@ const RIDDLES = {
   place_of_worship:["Un lieu de recueillement ouvert sur la ville.","On y parle à voix basse.","Les fidèles s'y retrouvent depuis longtemps."]
 };
 const GENERIC_HINTS = {
-  hist:["Le temps a laissé ici sa signature.","Une page d'histoire, à ciel ouvert.","Les pierres du coin ont de la mémoire."],
-  land:["Prends une grande inspiration en arrivant.","Le genre d'endroit qu'on photographie deux fois.","La nature y a le dernier mot."],
-  cult:["Quelqu'un a voulu qu'on le remarque.","Beaucoup le frôlent sans le voir.","Ça se regarde de près."],
-  love:["Un coin parfait pour deux.","On y reste un peu plus longtemps à deux.","Le genre d'endroit qu'on garde en souvenir."]
+  hist:["Le temps a laissé ici sa signature.","Une page d'histoire, à ciel ouvert.","Les pierres du coin ont de la mémoire.","Tes arrière-grands-parents l'ont peut-être connu.","Il en a vu passer, des époques.","Un témoin d'un autre siècle.","Les historiens du coin en parlent avec passion.","Il a traversé les guerres et les modes.","Regarde bien les détails : ils ont une histoire."],
+  land:["Prends une grande inspiration en arrivant.","Le genre d'endroit qu'on photographie deux fois.","La nature y a le dernier mot.","Le bruit de la ville s'y fait discret.","Un coin où l'on ralentit sans s'en rendre compte.","Le ciel y paraît plus grand.","Les saisons y changent tout le décor.","Un bol d'air à portée de pas."],
+  cult:["Quelqu'un a voulu qu'on le remarque.","Beaucoup le frôlent sans le voir.","Ça se regarde de près.","Les habitants y donnent parfois rendez-vous.","Une petite fierté du quartier.","Il a sa place sur les cartes postales.","Un détail qui change toute la rue.","On le remarque une fois, puis on le voit partout.","Une touche de caractère dans le paysage."],
+  love:["Un coin parfait pour deux.","On y reste un peu plus longtemps à deux.","Le genre d'endroit qu'on garde en souvenir.","Idéal pour une pause main dans la main.","Un endroit qui donne envie de revenir.","Pour un moment rien qu'à vous."]
 };
-const FAME = ["Il a sa page dans l'encyclopédie.","Les guides en parlent.","Les curieux du coin le connaissent bien.","On vient parfois de loin pour le voir."];
+const FAME = ["Il a sa page dans l'encyclopédie.","Les guides en parlent.","Les curieux du coin le connaissent bien.","On vient parfois de loin pour le voir.","Les érudits lui ont consacré des lignes.","Il figure dans plus d'un livre."];
 const OLD_HINTS = new Set(["Un endroit à découvrir par toi-même.","Un lieu qui a son histoire.","Les encyclopédies en parlent."]);
 function hashStr(x){ let h = 2166136261; for(const ch of String(x)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return h >>> 0; }
 function pick(list, seed, n){ const out = [], L = list.slice(); let h = seed; while(out.length < n && L.length){ out.push(L.splice(h % L.length, 1)[0]); h = Math.imul(h, 2654435761) >>> 3; } return out; }
 /* indices d'un lieu : une énigme sur sa nature, puis ce que disent ses données (âge, altitude, patrimoine…) */
 function riddleHints(kind, cat, seed, fame){
-  const pool = kind && (RIDDLES[kind] || LOVE[kind]) ? [KIND[kind]?.[1], ...(RIDDLES[kind] || LOVE[kind][1])].filter(Boolean) : GENERIC_HINTS[cat] || GENERIC_HINTS.cult;
-  const h = pick(pool, seed, 1);
-  if(fame) h.push(pick(FAME, seed >> 5, 1)[0]); else h.push(pick(GENERIC_HINTS[cat] || GENERIC_HINTS.cult, seed >> 7, 1)[0]);
-  return h;
+  const own = kind && (RIDDLES[kind] || LOVE[kind]) ? [KIND[kind]?.[1], ...(RIDDLES[kind] || LOVE[kind][1])].filter(Boolean) : null;
+  const gen = GENERIC_HINTS[cat] || GENERIC_HINTS.cult;
+  const first = pick(own || gen, seed, 1)[0];
+  const second = fame ? pick(FAME, seed >>> 5, 1)[0] : pick(gen.filter(x=>x !== first), seed >>> 9, 1)[0];
+  return [first, second];
 }
 function refreshHints(p){        // anciens lieux enregistrés : on remplace les phrases répétitives
   if(p.hv === 2 || p.found) return;
@@ -997,9 +998,9 @@ async function fetchLove(lat,lng,radius){
     nwr${A}[man_made~"^(pier|lighthouse)$"];way${A}[bridge][highway~"^(footway|pedestrian)$"][name];nwr${A}[love_locks=yes];
     node${A}[shop~"^(pastry|chocolate|confectionery|tea|florist|books)$"][name]${nb};node${A}[amenity=ice_cream][name]${nb};
     node${A}[amenity=cafe][cuisine~"tea|crepe|ice_cream"][name]${nb};nwr${A}[attraction=carousel];nwr${A}[natural=beach][name];
-    node${A}[leisure=bird_hide];nwr${A}[place=islet][name];nwr${A}[name~"amoureux|amour|baiser|cadenas",i][~"^(tourism|historic|leisure|natural|amenity|man_made|highway)$"~"."];
+    node${A}[leisure=bird_hide];nwr${A}[place=islet][name];nwr${A}[tourism=attraction][name~"amoureux|amour|baiser|cadenas",i];
   );out center tags 400;`;
-  const j = await overpass(q); let n = 0;
+  const j = await overpass(q.replace("[timeout:20]","[timeout:14]")); let n = 0;
   const els = (j.elements||[]).map(e=>({e, d: dist([lat,lng],[e.lat ?? e.center?.lat ?? 0, e.lon ?? e.center?.lon ?? 0])})).sort((a,b)=>a.d-b.d).map(x=>x.e);
   for(const e of els){
     if(n >= 80) break;

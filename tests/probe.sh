@@ -1,18 +1,14 @@
 #!/bin/bash
-# sonde 11
 mkdir -p out; O=out/r.txt; : > $O
-UA="Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/130.0 Mobile Safari/537.36"
-B="https://api3.geo.admin.ch/rest/services/api/MapServer"
-curl -s -m 20 -D /tmp/h -H "Origin: https://appassets.androidplatform.net" "$B/identify?geometryType=esriGeometryEnvelope&geometry=8.45,47.30,8.65,47.42&sr=4326&layers=all:ch.astra.wanderland&tolerance=0&returnGeometry=true&geometryFormat=geojson&limit=50&lang=fr" | python3 -c "
-import json,sys;d=json.load(sys.stdin)
-for x in d['results'][:4]: print({k:v for k,v in x.items() if k!='geometry'}, str(x['geometry'])[:150])" >> $O
-grep -i access-control-allow-origin /tmp/h >> $O
-for h in https://geotrek-aggr.gard.fr https://adminrando.vanoise.com; do curl -s -m 20 -D /tmp/h -H "Origin: https://appassets.androidplatform.net" "$h/api/v2/trek/?format=json&page_size=1&language=fr&fields=id,name" | head -c 200 >> $O; grep -i access-control-allow-origin /tmp/h >> $O; echo >> $O; done
-for u in https://rando.gard.fr/trek/1 https://rando.vanoise.com/trek/1; do echo "$u -> $(curl -s -o /dev/null -m 15 -w '%{http_code} %{redirect_url}' -A "$UA" $u)" >> $O; done
-echo "--- portails" >> $O
-for p in rando.paysdesecrins.com rando.pays-des-ecrins.fr rando.jura.fr rando.jura-tourisme.com www.jura-rando.fr rando.parc-pyrenees-ariegeoises.fr rando.ariege.com rando.pyrenees-ariegeoises.fr www.rando-pyrenees-ariegeoises.fr rando.lot.fr rando.lot-tourisme.com rando.aveyron.fr rando.cantal.fr rando.puy-de-dome.fr rando.allier.fr rando.correze.fr rando.creuse.fr rando.haute-vienne.fr rando.dordogne.fr rando.gironde.fr rando.pyrenees-atlantiques.fr rando.herault.fr rando.var.fr rando.alpes-maritimes.fr rando.departement06.fr rando.vaucluse.fr rando.bouches-du-rhone.fr rando.drome.fr rando.ladrome.fr rando.hautes-alpes.fr rando.savoie.fr rando.haute-savoie.fr rando.isere.fr rando.rhone.fr rando.loire.fr rando.saone-et-loire.fr rando.cote-dor.fr rando.yonne.fr rando.nievre.fr rando.vosges.fr rando.alsace.fr rando.bas-rhin.fr rando.moselle.fr rando.meuse.fr rando.marne.fr rando.ardennes.fr rando.aisne.fr rando.somme.fr rando.nord.fr rando.pas-de-calais.fr rando.calvados.fr rando.manche.fr rando.orne.fr rando.finistere.fr rando.morbihan.fr rando.bretagne.fr rando.loire-atlantique.fr rando.vendee.fr rando.maine-et-loire.fr rando.sarthe.fr rando.mayenne.fr rando.indre.fr rando.cher.fr rando.loiret.fr rando.yvelines.fr rando.val-d-oise.fr rando.hauts-de-seine.fr rando.iledefrance.fr rando.paris.fr www.randonnee-iledefrance.fr rando.pnr-chevreuse.fr rando.parc-naturel-chevreuse.fr rando.parc-gatinais-francais.fr rando.vosgesdunord.fr rando.parc-ballons-vosges.fr rando.parc-du-morvan.org rando.morvan.fr rando.parc-volcans-auvergne.com rando.volcans-auvergne.fr rando.parc-millevaches.fr rando.parc-monts-ardeche.fr rando.parc-vercors.fr rando.parc-chartreuse.net rando.parc-bauges.fr rando.parc-queyras.fr rando.pnr-queyras.fr rando.queyras.fr rando.parc-verdon.fr rando.parc-luberon.fr rando.parcduluberon.fr rando.parc-alpilles.fr rando.parc-camargue.fr rando.parc-sainte-baume.fr rando.parc-prealpes-azur.fr rando.parc-haut-languedoc.fr rando.parc-grands-causses.fr rando.parc-causses-du-quercy.fr rando.parc-aubrac.fr rando.parc-narbonnaise.fr rando.parc-pyrenees-catalanes.fr rando.parc-landes-de-gascogne.fr rando.parc-marais-poitevin.fr rando.parc-brenne.fr rando.parc-loire-anjou-touraine.fr rando.parc-perche.fr rando.parc-normandie-maine.fr rando.parc-boucles-seine-normande.fr rando.parc-armorique.fr rando.parc-golfe-morbihan.fr rando.parc-briere.fr rando.parc-oise-paysdefrance.fr rando.parc-avesnois.fr rando.parc-caps-marais-opale.fr rando.parc-scarpe-escaut.fr rando.parc-montagne-reims.fr rando.parc-foret-orient.fr rando.parc-lorraine.fr rando.parc-vosges-du-nord.fr rando.parc-haut-jura.fr rando.parc-doubs-horloger.fr rando.parc-massif-des-bauges.fr rando.parc-livradois-forez.org rando.parcnational-forets.fr rando.forets-parcnational.fr rando.calanques-parcnational.fr rando.portcros-parcnational.fr rando.mercantour-parcnational.fr rando.pyrenees-parcnational.fr rando.vanoise-parcnational.fr; do
-  html=$(curl -s -m 8 -L -A "$UA" "https://$p" | head -c 400000)
-  api=$(echo "$html" | grep -oE '"apiUrl"\s*:\s*"[^"]+"' | head -1)
-  [ -n "$api" ] && echo "$p :: $api" >> $O
-done
-echo fin >> $O
+python3 - >> $O <<'PY'
+import json,math,urllib.request
+def merc(lat,lng):
+  R=6378137;return lng*math.pi/180*R, math.log(math.tan(math.pi/4+lat*math.pi/360))*R
+lat,lng,r=45.92,6.86,15000
+dla=r/111320; dlo=dla/math.cos(lat*math.pi/180)
+a=merc(lat-dla,lng-dlo); b=merc(lat+dla,lng+dlo)
+u=f"https://hiking.waymarkedtrails.org/api/v1/list/by_area?bbox={int(a[0])},{int(a[1])},{int(b[0])},{int(b[1])}&limit=100"
+d=json.load(urllib.request.urlopen(u,timeout=30))
+res=d["results"];print("total",len(res))
+for x in res: print(x.get("group"),x.get("linear"),x.get("name"),x.get("ref"))
+PY

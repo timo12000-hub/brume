@@ -15,6 +15,7 @@ Tout est gratuit et libre (aucune clé d'API).
 - Mode à deux (Réglages) : deux explorateurs côte à côte avec un cœur, coins mignons « ♥ » (catégorie love : belvédères, jardins, roseraies, ponts aux cadenas, pâtisseries/salons de thé/glaciers indépendants, pontons, phares, plages, manèges… via Overpass, fetchLove/ensureLove, zones areas.d).
 - Fluidité : brume à résolution 1×, index spatial par paquets de 8×8 cases (fogIndex), carte pixelRatio ≤ 2 ; relief 3D (Terrain Tiles) coupé automatiquement si < 10 images/s.
 - Vue satellite (bouton satellite + Calques → Plan/Satellite) : IGN ortho (France), swisstopo SWISSIMAGE (Suisse), EOX Sentinel-2 cloudless 2016 ailleurs ; aplats masqués, routes estompées.
+- Jeu : 18 succès (Carnet → Succès, toast au déblocage), série de jours (≥ 1 000 pas ou 700 m), flèche au bord de l'écran vers le lieu mystère le plus proche (< 3 km), gerbe de lumière à chaque découverte.
 - Calques cochables : lieux mystère, découverts, histoire, panoramas, culture, randos, courses.
 - 10 explorateurs animés (Réglages → Mon explorateur), cône de direction du regard (boussole du téléphone, sinon sens de la marche).
 - Podomètre (capteur TYPE_STEP_COUNTER), journées avec graphique 7 jours.

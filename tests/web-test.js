@@ -40,6 +40,7 @@ const check = (name, cond, info) => { R.checks.push({ name, ok: !!cond, info });
     for (const [btn, sheet] of [["#bDay", "#sDay"], ["#bJournal", "#sJournal"], ["#bMenu", "#sMenu"], ["#bLayers", "#sLayers"]]) {
       await p.evaluate(() => closeSheets()); await p.tap(btn).catch(() => {}); await p.waitForTimeout(500);
       allBad.push(...await overflowScan(tag + " " + sheet));
+      if (sheet === "#sJournal") { await p.evaluate(() => { jFilter = "ach"; renderJournal(); }); await p.waitForTimeout(300); allBad.push(...await overflowScan(tag + " succes")); await p.evaluate(() => { jFilter = "all"; }); }
     }
     await p.evaluate(() => { closeSheets(); avFor = "avatar"; renderAvatars(); openSheet("sAvatar"); }); await p.waitForTimeout(500);
     allBad.push(...await overflowScan(tag + " #sAvatar")); await p.evaluate(() => closeSheets());
@@ -298,6 +299,16 @@ const check = (name, cond, info) => { R.checks.push({ name, ok: !!cond, info });
   await p.mouse.click(206, 330); await p.waitForTimeout(1200);
   check("mode test : toucher la carte deplace", (await p.evaluate(() => cells.size)) > before);
 
+  // succes, serie, fleche guide, gerbe de decouverte
+  const gm = await p.evaluate(async () => { checkAchievements(); pickGuide(); const p0 = guideTarget; if (p0) { setFollow(false); map.jumpTo({ center: [me[1] + 0.03, me[0]], zoom: 16 }); await new Promise(r => setTimeout(r, 600)); map.triggerRepaint(); await new Promise(r => setTimeout(r, 300)); }
+    const g = document.getElementById("guide"); return { succes: Object.keys(prefs.ach || {}), serie: streak(), cible: p0 && p0.name, fleche: !g.hidden, texte: g.textContent }; });
+  check("succes debloques (Premier pas...)", gm.succes.includes("first"), gm.succes);
+  check("fleche vers le lieu mystere le plus proche", gm.cible && gm.fleche && /\? à \d/.test(gm.texte), gm);
+  await shot("08e-fleche-guide");
+  await p.evaluate(() => { map.jumpTo({ center: [me[1], me[0]], zoom: 16.5 }); setFollow(true); jFilter = "ach"; renderJournal(); }); await p.waitForTimeout(600);
+  check("carnet : succes affiches", await p.evaluate(() => document.querySelectorAll("#sJournal .badge2").length === ACH.length && document.querySelectorAll("#sJournal .badge2.on").length >= 1));
+  await shot("08f-succes"); await p.evaluate(() => { jFilter = "all"; closeSheets(); });
+  await p.evaluate(() => burst(me[0], me[1], "#c8f169")); await p.waitForTimeout(250); await shot("08g-gerbe");
   // tous les textes rentrent dans leurs cases (telephone 412 px, puis petit telephone 360 px)
   await scanScreens("412px");
   await p.setViewportSize({ width: 360, height: 740 }); await p.waitForTimeout(800);

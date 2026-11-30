@@ -177,6 +177,20 @@ select{background:var(--panel-solid);color:var(--ink);border:1px solid var(--lin
 /* ---- notifications ---- */
 .toast{position:absolute;z-index:9;left:50%;top:calc(132px + var(--top));transform:translateX(-50%);display:flex;gap:12px;align-items:center;
   background:#ecf7ee;color:#0b1d15;padding:12px 16px 12px 12px;border-radius:18px;font-weight:600;max-width:92%;box-shadow:0 14px 40px rgba(0,0,0,.45);animation:pop .45s cubic-bezier(.2,1.4,.3,1)}
+#guide{position:absolute;z-index:5;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;display:grid;place-items:center;cursor:pointer;
+  background:rgba(13,34,25,.82);border:1.5px solid var(--leaf);box-shadow:0 6px 20px rgba(0,0,0,.4);backdrop-filter:blur(6px);transition:opacity .3s}
+#guide svg{width:20px;height:20px;transition:transform .2s}#guide small{position:absolute;top:47px;left:50%;transform:translateX(-50%);white-space:nowrap;font:700 10.5px var(--body);color:var(--ink);text-shadow:0 1px 3px #000}
+.burst{position:relative;width:0;height:0;pointer-events:none}
+.burst i{position:absolute;left:-6px;top:-6px;width:12px;height:12px;border-radius:50%;background:var(--c,#c8f169);animation:shoot .9s cubic-bezier(.2,.7,.3,1) forwards}
+.burst b{position:absolute;left:-30px;top:-30px;width:60px;height:60px;border-radius:50%;border:3px solid var(--c,#c8f169);animation:ring 1s ease-out forwards}
+@keyframes shoot{to{transform:translate(var(--x),var(--y)) scale(.3);opacity:0}}
+@keyframes ring{from{transform:scale(.2);opacity:1}to{transform:scale(2.6);opacity:0}}
+.badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin-top:6px}
+.badge2{padding:10px 8px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.04);text-align:center;min-width:0}
+.badge2 .em{font-size:26px;line-height:1.1;filter:grayscale(1) opacity(.35)}.badge2.on .em{filter:none}
+.badge2 b{display:block;font:700 12.5px var(--display);margin-top:4px;color:var(--ink)}.badge2 small{display:block;font-size:10.5px;color:var(--muted);line-height:1.3;margin-top:2px}
+.badge2 .bar{height:4px;border-radius:9px;background:var(--line);margin-top:6px;overflow:hidden}.badge2 .bar i{display:block;height:100%;background:var(--leaf)}
+.badge2.on{border-color:rgba(200,241,105,.5);background:rgba(200,241,105,.08)}
 .toast .ic{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;font:800 16px var(--display);flex:none;background:var(--leaf)}
 .toast small{display:block;font-weight:500;color:#3d5a4a}
 @keyframes pop{from{transform:translate(-50%,-14px) scale(.9);opacity:0}}
@@ -291,6 +305,7 @@ select{background:var(--panel-solid);color:var(--ink);border:1px solid var(--lin
 </div>
 
 <div id="status" class="glass">Recherche du GPS…</div>
+<div id="guide" hidden title="Lieu mystère le plus proche"><svg viewBox="0 0 24 24"><path d="M12 3l7 17-7-4-7 4z" fill="#c8f169"/></svg><small></small></div>
 
 <nav class="nav glass">
   <button id="bCenter" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>Me suivre</button>
@@ -708,6 +723,27 @@ function drawFog(){
   }
 }
 map.on("render", drawFog);
+/* flèche vers le lieu mystère le plus proche quand il est hors de l'écran */
+let guideTarget = null;
+function pickGuide(){
+  guideTarget = null; if(!me) return;
+  let best = 1e9;
+  for(const p of Object.values(pois)){ if(p.found || !poiVisible(p)) continue; const d = dist(me,[p.lat,p.lng]); if(d < best && d < 3000){ best = d; guideTarget = p; } }
+}
+function drawGuide(){
+  const g = document.getElementById("guide"); if(!g) return;
+  const p = guideTarget, W = map.getContainer().clientWidth, H = map.getContainer().clientHeight;
+  if(!p || !me || p.found || document.querySelector(".sheet:not([hidden])") || !rcard.hidden){ g.hidden = true; return; }
+  const q = map.project([p.lng,p.lat]), top = 150, bot = H - 120, left = 30, right = W - 80;
+  if(q.x > left && q.x < right && q.y > top && q.y < bot){ g.hidden = true; return; }       // déjà visible à l'écran
+  const cx = W/2, cy = (top+bot)/2, dx = q.x-cx, dy = q.y-cy, k = Math.min((right-left)/2/Math.abs(dx||1e-6), (bot-top)/2/Math.abs(dy||1e-6), 1);
+  g.hidden = false;
+  g.style.left = (cx+dx*k)+"px"; g.style.top = (cy+dy*k)+"px";
+  g.firstChild.style.transform = "rotate("+(Math.atan2(dy,dx)*180/Math.PI+90)+"deg)";
+  g.lastChild.textContent = "? à "+fmtDist(dist(me,[p.lat,p.lng]));
+}
+map.on("render", drawGuide);
+document.getElementById("guide").onclick = ()=>{ const p = guideTarget; if(!p) return; setFollow(false); map.flyTo({center:[p.lng,p.lat], zoom:Math.max(map.getZoom(),16), duration:1300}); setTimeout(()=>showPopup([p.lng,p.lat], popupContent(p)), 1350); };
 map.on("moveend", ()=>{ drawPois(); drawRoutes(); clearTimeout(viewT); viewT = setTimeout(scanView, 900); });
 map.on("zoomend", ()=>{ routeGroupsKey = ""; });
 /* sans réseau : message clair, puis reprise automatique au retour de la connexion */
@@ -1198,6 +1234,7 @@ function inBounds(lat,lng){
 }
 const inView = (lat,lng)=>map.getZoom() >= 12.5 && inBounds(lat,lng);      // épingles de lieux : vue rapprochée seulement
 function drawPois(){
+  if(typeof pickGuide === "function") pickGuide();
   for(const p of Object.values(pois)){
     if(!poiVisible(p) || !inView(p.lat,p.lng)){ if(markers[p.id]){ markers[p.id].m.remove(); delete markers[p.id]; } continue; }
     const key = p.found ? "f" : "u";
@@ -1216,6 +1253,7 @@ function checkPois(lat,lng,t){
     p.found = t || Date.now(); dayOf(t).pois.push(p.id); changed = true;
     if(mode === "bike") p.half = true;
     if(!t) discovery(p);
+    else burst(p.lat, p.lng, CAT[p.cat].color);
   }
   if(changed){ drawPois(); saveAll(); }
   return changed;
@@ -1764,7 +1802,7 @@ function moveTo(lat,lng,gpsSpeed){
   ensurePois(lat, lng, POI_RADIUS);
   ensureLove(lat, lng, POI_RADIUS);
   ensureRoutes(lat, lng, ROUTE_RADIUS);
-  updateHud(); saveAll();
+  pickGuide(); updateHud(); saveAll();
 }
 window.brumeBackground = function(pts){
   if(!Array.isArray(pts) || !pts.length) return;
@@ -1835,6 +1873,7 @@ function updateHud(){
   document.getElementById("hLvl").textContent = L;
   document.getElementById("hPts").textContent = s+" pts";
   document.getElementById("lvlFill").style.width = ((s-lo)/(hi-lo)*100)+"%";
+  checkAchievements(!prefs.ach);
   if(L > (prefs.lvl||1)){ if(prefs.lvl && mode !== "vehicle" && mode !== "train") setTimeout(()=>toast("★","Niveau "+L+" atteint","Continue comme ça"), 1200); prefs.lvl = L; }
 }
 let statusT;
@@ -1852,6 +1891,52 @@ function toast(letter, title, sub, color){
 function discovery(p){
   const c = CAT[p.cat]; toast(c.letter, p.name, c.label+" découvert · +"+(p.half ? c.pts/2 : c.pts)+" pts"+(p.half ? " (à vélo)" : ""), c.color);
   if(navigator.vibrate) navigator.vibrate([60,40,120]);
+  burst(p.lat, p.lng, c.color);
+  pickGuide(); checkAchievements();
+}
+/* petite gerbe de lumière à l'endroit découvert */
+function burst(lat, lng, color){
+  const d = el("div","burst"); d.style.setProperty("--c", color);
+  d.append(el("b"));
+  for(let i=0;i<10;i++){ const t = el("i"), a = i/10*Math.PI*2, r = 46 + (i%3)*14; t.style.setProperty("--x", Math.cos(a)*r+"px"); t.style.setProperty("--y", Math.sin(a)*r+"px"); t.style.animationDelay = (i%2)*60+"ms"; d.append(t); }
+  const m = new maplibregl.Marker({element:d}).setLngLat([lng,lat]).addTo(map);
+  setTimeout(()=>m.remove(), 1300);
+}
+/* série : jours de suite avec au moins 1 000 pas (ou 700 m marchés) */
+function activeDay(d){ return !!d && (stepsOf(d) >= 1000 || d.dist >= 700); }
+function streak(){
+  let n = 0; const d = new Date();
+  if(!activeDay(days[todayKey(d)])) d.setDate(d.getDate()-1);            // la journée en cours ne casse pas la série
+  while(activeDay(days[todayKey(d)])){ n++; d.setDate(d.getDate()-1); }
+  return n;
+}
+/* succès */
+const ACH = [
+  ["first","🔍","Premier pas","Découvrir un lieu",()=>nFound(),1],
+  ["ten","🧭","Curieux","10 lieux découverts",()=>nFound(),10],
+  ["fifty","🗺️","Explorateur","50 lieux découverts",()=>nFound(),50],
+  ["twoh","🏆","Légende du coin","200 lieux découverts",()=>nFound(),200],
+  ["hist","🏰","Historien","10 lieux d'histoire",()=>nFound("hist"),10],
+  ["land","🏞️","Contemplatif","10 paysages",()=>nFound("land"),10],
+  ["cult","🎭","Esthète","10 lieux de culture",()=>nFound("cult"),10],
+  ["love","💞","Romantique","5 coins à deux",()=>nFound("love"),5],
+  ["rare","💎","Chasseur de trésors","Un lieu ★★★",()=>Object.values(pois).some(p=>p.found && p.rare >= 3) ? 1 : 0,1],
+  ["a1","🌫️","Éclaircie","0,1 km² dévoilé",()=>cells.size*CELL_M2/1e5,1],
+  ["a2","☀️","Grand ciel","1 km² dévoilé",()=>cells.size*CELL_M2/1e6,1],
+  ["a3","🌍","Cartographe","10 km² dévoilés",()=>cells.size*CELL_M2/1e7,1],
+  ["s10","👟","Bon pied","10 000 pas en un jour",()=>Math.max(0,...Object.values(days).map(stepsOf))/10000,1],
+  ["s20","🥾","Grand marcheur","20 000 pas en un jour",()=>Math.max(0,...Object.values(days).map(stepsOf))/20000,1],
+  ["r3","🔥","Régulier","3 jours de suite",()=>streak(),3],
+  ["r7","⚡","Infatigable","7 jours de suite",()=>streak(),7],
+  ["early","🌅","Lève-tôt","Une découverte avant 8 h",()=>Object.values(pois).some(p=>p.found && new Date(p.found).getHours() < 8) ? 1 : 0,1],
+  ["night","🌙","Noctambule","Une découverte après 22 h",()=>Object.values(pois).some(p=>p.found && new Date(p.found).getHours() >= 22) ? 1 : 0,1]
+];
+function nFound(cat){ let n = 0; for(const p of Object.values(pois)) if(p.found && (!cat || p.cat === cat)) n++; return n; }
+function checkAchievements(quiet){
+  prefs.ach = prefs.ach || {}; let fresh = null;
+  for(const [id,em,name,,val,goal] of ACH){ if(prefs.ach[id]) continue; let v = 0; try{ v = val(); }catch(e){} if(v >= goal){ prefs.ach[id] = Date.now(); fresh = [em,name]; } }
+  if(fresh && !quiet) setTimeout(()=>toast(fresh[0], "Succès : "+fresh[1], "Retrouve tous tes succès dans le Carnet", "#c8f169"), 1800);
+  if(fresh) saveAll();
 }
 
 /* ================= tiroirs ================= */
@@ -1905,7 +1990,8 @@ function dayCard(k, d, isToday){
 }
 function renderDays(){
   const s = document.getElementById("sDay");
-  head(s, "Mes journées", hasSensor ? "Pas mesurés par le capteur du téléphone" : "Pas estimés d'après la distance marchée");
+  const st = streak();
+  head(s, "Mes journées", (st >= 2 ? "🔥 "+st+" jours de suite · " : "")+(hasSensor ? "pas mesurés par le capteur du téléphone" : "pas estimés d'après la distance marchée"));
   const week = [];
   for(let i=6;i>=0;i--){ const d = new Date(); d.setDate(d.getDate()-i); const k = todayKey(d); week.push([d, days[k] ? stepsOf(days[k]) : 0]); }
   const max = Math.max(prefs.goal*1.15, ...week.map(x=>x[1])), best = Math.max(...week.map(x=>x[1]));
@@ -1929,11 +2015,24 @@ function renderJournal(){
   head(s, "Carnet", found.length+" découverts sur "+all.length+" repérés · "+score()+" points");
   const f = el("div","filters");
   const rs = Object.values(routes);
-  for(const [k,label] of [["all","Tout"],["hist","Histoire"],["land","Paysage"],["cult","Culture"],["hike","Randos"],["run","Courses"]]){
-    const n = k==="all" ? found.length : (k==="hike"||k==="run") ? rs.filter(r=>r.kind===k).length : found.filter(p=>p.cat===k).length;
+  const chips = [["ach","Succès"],["all","Tout"],["hist","Histoire"],["land","Paysage"],["cult","Culture"]].concat(prefs.duo || found.some(p=>p.cat==="love") ? [["love","À deux"]] : [], [["hike","Randos"],["run","Courses"]]);
+  for(const [k,label] of chips){
+    const n = k==="ach" ? Object.keys(prefs.ach||{}).length+"/"+ACH.length : k==="all" ? found.length : (k==="hike"||k==="run") ? rs.filter(r=>r.kind===k).length : found.filter(p=>p.cat===k).length;
     const b = el("button", "chip"+(jFilter===k?" on":""), label+" "+n); b.onclick = ()=>{ jFilter = k; renderJournal(); }; f.append(b);
   }
   s.append(f);
+  if(jFilter === "ach"){
+    const g = el("div","badges");
+    for(const [id,em,name,desc,val,goal] of ACH){
+      const on = !!(prefs.ach||{})[id], b = el("div","badge2"+(on?" on":""));
+      let v = 0; try{ v = Math.min(goal, val()); }catch(e){}
+      b.append(el("div","em",em), el("b",null,name), el("small",null, on ? desc+" · "+new Date(prefs.ach[id]).toLocaleDateString("fr-FR",{day:"numeric",month:"short"}) : desc));
+      if(!on && goal > 1){ const bar = el("div","bar"), i = el("i"); i.style.width = (v/goal*100)+"%"; bar.append(i); b.append(bar); }
+      g.append(b);
+    }
+    s.append(g);
+    openSheet("sJournal"); document.getElementById("bJournal").classList.add("on"); return;
+  }
   if(jFilter === "hike" || jFilter === "run"){
     const list = rs.filter(r=>r.kind===jFilter).sort((a,b)=>(me?dist(me,a.start)-dist(me,b.start):0));
     for(const r of list){

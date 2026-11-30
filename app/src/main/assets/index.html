@@ -972,7 +972,7 @@ async function photoNear(pt, radius, r){
     const thumb = best && (best.ii.thumburl || best.ii.url), page = best && best.ii.descriptionurl;
     return best && okUrl(thumb,["upload.wikimedia.org"]) && okUrl(page,["commons.wikimedia.org"]) ? { thumb, page,
       author: strip(best.ii.extmetadata?.Artist?.value).slice(0,80) || "auteur inconnu", license: strip(best.ii.extmetadata?.LicenseShortName?.value).slice(0,40) } : null;
-  }catch(e){ return undefined; }
+  }catch(e){ console.log("BRUME_PHOTO erreur "+(e && e.message)); return undefined; }
 }
 function fmtHours(h){ const m = Math.max(5, Math.round(h*60/5)*5); return m < 60 ? m+" min" : Math.floor(m/60)+" h "+String(m%60).padStart(2,"0"); }
 function share(title, url){

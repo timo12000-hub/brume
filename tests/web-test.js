@@ -12,8 +12,7 @@ const check = (name, cond, info) => { R.checks.push({ name, ok: !!cond, info });
   const p = await ctx.newPage();
   const hosts = new Set();
   p.on("request", rq => { try { hosts.add(new URL(rq.url()).hostname); } catch (e) {} });
-  let bytes = 0, counting = false;
-  p.on("response", async rs => { if (!counting) return; try { const u = rs.url(); if (u.startsWith("http://localhost")) return; const b = await rs.body(); bytes += b.length; } catch (e) {} });
+  p.on("console", m => { if (/BRUME_PHOTO/.test(m.text())) R.errors.push("photo: " + m.text()); });
   p.on("pageerror", e => R.errors.push("pageerror: " + e.message));
   p.on("console", m => { if (m.type() === "error") R.errors.push("console: " + m.text()); });
   const shot = n => p.screenshot({ path: `${out}/${n}.png` });
@@ -57,7 +56,6 @@ const check = (name, cond, info) => { R.checks.push({ name, ok: !!cond, info });
   await p.evaluate(() => { setFollow(true); map.easeTo({ center: [me[1], me[0]], duration: 0 }); });
   check("position du joueur", await p.evaluate(() => !!me), await p.evaluate(() => me));
 
-  counting = true; const tWalk = Date.now();
   // marche simulee ~300 m vers l'est
   for (let i = 1; i <= 15; i++) {
     await ctx.setGeolocation({ latitude: 48.8584 + i * 0.00005, longitude: 2.2945 + i * 0.00025, accuracy: 8 });
@@ -67,9 +65,7 @@ const check = (name, cond, info) => { R.checks.push({ name, ok: !!cond, info });
   const st = await p.evaluate(() => ({ cells: cells.size, dist: Math.round(Object.values(days).reduce((a, d) => a + d.dist, 0)), est: Math.round(Object.values(days).reduce((a, d) => a + d.estSteps, 0)) }));
   check("la marche devoile le brouillard", st.cells > 40, st);
   check("distance comptee", st.dist > 200, st.dist);
-  await p.waitForTimeout(8000); counting = false;
-  R.data = { octets: bytes, metres: st.dist, Mo_par_km: Math.round(bytes / 1e6 / (st.dist / 1000) * 100) / 100 };
-  console.log("DATA " + JSON.stringify(R.data));
+
   // surface : une bande de 80 m de large le long du trajet + un disque de 40 m au depart
   const area = await p.evaluate(() => ({ m2: Math.round(cells.size * CELL_M2), cellM: CELL_M, hud: document.getElementById("hArea").textContent }));
   const expected = st.dist * 2 * 40 + Math.PI * 40 * 40;

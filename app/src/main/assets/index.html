@@ -1292,15 +1292,20 @@ const GEOTREK = [
 ];
 const GT_HOSTS = GEOTREK.map(g=>new URL(g.api).hostname), GT_SITES = GEOTREK.map(g=>new URL(g.site).hostname);
 const gtRef = {};
+async function getJSONRetry(u, ms){ try{ return await getJSON(u, null, ms); }catch(e){ await new Promise(r=>setTimeout(r, 1200)); return getJSON(u, null, ms); } }
 async function gtRefs(g){             // pratiques (à pied, trail…) et niveaux de difficulté propres à chaque instance
   if(gtRef[g.api]) return gtRef[g.api];
-  const [p, d, rt] = await Promise.all(["trek_practice","trek_difficulty","trek_route"].map(x=>getJSON(`${g.api}/api/v2/${x}/?format=json&language=fr`, null, 15000)));
+  const res = await Promise.allSettled(["trek_practice","trek_difficulty","trek_route"].map(x=>getJSONRetry(`${g.api}/api/v2/${x}/?format=json&language=fr`, 15000)));
+  const ok = res.every(r=>r.status === "fulfilled");
+  const [p, d, rt] = res.map(r=>r.status === "fulfilled" ? r.value : {results:[]});
   const loops = new Set((rt.results||[]).filter(x=>/boucle/i.test(x.route||"")).map(x=>x.id));
   const stages = new Set((rt.results||[]).filter(x=>/[ée]tape|itin[ée]rant|s[ée]jour|approche/i.test(x.route||"")).map(x=>x.id));
   const walk = new Set((p.results||[]).filter(x=>/pied|p[ée]destre|trail/i.test(x.name||"") && !/raquette|snow|vtt|v[ée]lo|cyclo|cheval|[ée]questre/i.test(x.name||"")).map(x=>x.id));
   const diff = {}, ids = (d.results||[]).map(x=>x.id).sort((a,b)=>a-b);
   for(const x of d.results||[]) diff[x.id] = {label:String(x.label||"").slice(0,30), i: ids.indexOf(x.id)};
-  return (gtRef[g.api] = {walk, diff, n: ids.length, loops, stages});
+  const ref = {walk, diff, n: ids.length, loops, stages};
+  if(ok) gtRef[g.api] = ref;            // en cas d'échec on n'enregistre pas : on réessaiera la prochaine fois
+  return ref;
 }
 const clean = h=>String(h||"").replace(/<[^>]*>/g," ").replace(/&nbsp;/g," ").replace(/&amp;/g,"&").replace(/&#39;|&rsquo;/g,"’").replace(/&quot;/g,'"').replace(/\s+/g," ").trim();
 function twoSentences(t, max){ const s = (t.match(/[^.!?]+[.!?]+/g) || [t]).slice(0,2).join(" ").trim(); return s.length > max ? s.slice(0, max-1).replace(/\s+\S*$/,"")+"…" : s; }
@@ -1310,8 +1315,8 @@ async function fetchGeotrek(lat,lng,radius){
   let n = 0;
   await Promise.all(mine.map(async g=>{
     const ref = await gtRefs(g);
-    const j = await getJSON(`${g.api}/api/v2/trek/?format=json&language=fr&published=true&page_size=60&in_bbox=${box.map(v=>v.toFixed(4)).join(",")}`+
-      `&fields=id,name,description_teaser,ambiance,length_2d,ascent,descent,duration,difficulty,practice,route,departure,arrival,attachments,geometry,max_elevation`, null, 20000);
+    const j = await getJSONRetry(`${g.api}/api/v2/trek/?format=json&language=fr&published=true&page_size=60&in_bbox=${box.map(v=>v.toFixed(4)).join(",")}`+
+      `&fields=id,name,description_teaser,ambiance,length_2d,ascent,descent,duration,difficulty,practice,route,departure,arrival,attachments,geometry,max_elevation`, 20000);
     const host = new URL(g.api).hostname;
     for(const t of j.results||[]){
       if(!Number.isInteger(t.id) || (ref.walk.size && !ref.walk.has(t.practice)) || ref.stages.has(t.route)) continue;

@@ -1611,7 +1611,8 @@ async function fetchMorePhotos(r){
   if(r.view) spots.push({pt:[r.view[0],r.view[1]], label:"Point culminant", ele:r.view[2], near:500});
   const g = r.geom, L = g.length;
   for(const [f,label] of [[0,"Au départ"],[.33,"En chemin"],[.66,"En chemin"],[1,"À l'arrivée"]]) spots.push({pt:g[Math.min(L-1, Math.round(f*(L-1)))], label, near:350});
-  const res = await Promise.all(spots.slice(0,7).map(sp=>photosNear(sp.pt, sp.near, 3)));
+  const res = [];                                            // trois requêtes à la fois au plus : Wikimedia limite les rafales
+  for(let i=0;i<Math.min(7, spots.length);i+=3) res.push(...await Promise.all(spots.slice(i, Math.min(7, i+3)).map(sp=>photosNear(sp.pt, sp.near, 3))));
   if(res.every(x=>x === undefined)) return r.photo ? [r.photo] : [];
   const out = [], seen = new Set();
   if(r.photo && r.photo.page){ out.push(r.photo); seen.add(r.photo.page); }

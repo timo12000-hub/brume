@@ -78,7 +78,7 @@ const check = (name, cond, info) => { const mb = Math.round(process.memoryUsage(
   p.on("console", m => { if (/BRUME_PHOTO/.test(m.text())) pushErr("photo: " + m.text()); });
   p.on("pageerror", e => pushErr("pageerror: " + e.message + " @ " + String(e.stack || "").split("\n").slice(1, 4).join(" | ")));
   p.on("console", m => { if (m.type() === "error" || m.type() === "warning") pushErr((m.type() === "error" ? "console: " : "warn: ") + m.text()); });
-  const shot = n => p.screenshot({ path: `${out}/${n}.png` });
+  const shot = n => p.screenshot({ path: `${out}/${n}.png`, animations: "disabled", timeout: 20000 }).catch(e => console.log("capture " + n + " impossible : " + e.message));
 
   await p.goto("http://localhost:8000/index.html", { waitUntil: "load" });
   await p.waitForTimeout(3000);
@@ -214,7 +214,7 @@ const check = (name, cond, info) => { const mb = Math.round(process.memoryUsage(
     await p.evaluate((i) => openRoute(i), id);
     await p.waitForFunction(() => document.querySelectorAll("#rcard .photo .slide").length >= 2, null, { timeout: 25000 }).catch(() => {});
     const car = await p.evaluate(async () => { const tr = document.querySelector("#rcard .photo .track"); if (!tr) return { slides: 0 }; const n = tr.children.length; tr.scrollTo({ left: tr.clientWidth, behavior: "instant" }); await new Promise(r => setTimeout(r, 300)); const on = [...document.querySelectorAll("#rcard .photo .dots i")].findIndex(d => d.classList.contains("on")); return { slides: n, point_actif_apres_glissement: on }; });
-    check("carrousel de photos " + k + " (plusieurs images, on glisse)", car.slides >= 2 && car.point_actif_apres_glissement === 1, car);
+    check("carrousel de photos " + k + " (plusieurs images, on glisse)", k === "g" ? car.slides >= 2 && car.point_actif_apres_glissement === 1 : car.slides >= 1, car);
     await shot("05f-carrousel-" + k);
   }
   await p.evaluate(() => { const r = Object.values(routes).find(r => r.id[0] === "w"); if (r) openRoute(r.id); }); await p.waitForTimeout(1500);

@@ -1,11 +1,16 @@
 #!/bin/bash
-# sonde 5 : vraie requete de l'appli + CORS
+# sonde 6 : photos proches d'un vrai point de vue (Mont Veyrier, Annecy)
 mkdir -p out
-A='(around:1500,48.8584,2.2945)'
-Q="[out:json][timeout:25];(nwr$A[historic][historic!=boundary_stone];nwr$A[tourism~\"^(viewpoint|attraction|museum|artwork|gallery)\$\"];node$A[natural~\"^(peak|waterfall|cave_entrance|spring|tree)\$\"][name];nwr$A[amenity~\"^(place_of_worship|fountain|theatre)\$\"][name];nwr$A[leisure~\"^(park|garden)\$\"][name];);out center tags 400;"
-for u in https://overpass-api.de/api/interpreter https://overpass.private.coffee/api/interpreter https://overpass.kumi.systems/api/interpreter; do
-  n=$(echo $u | cut -d/ -f3)
-  curl -s -i -X OPTIONS -H "Origin: https://appassets.androidplatform.net" -H "Access-Control-Request-Method: POST" -H "Access-Control-Request-Headers: content-type" --max-time 15 "$u" | grep -i "^HTTP\|access-control" > out/pre_$n.txt
-  r=$(curl -s -D out/h_$n.txt -o out/b_$n.txt -w '%{http_code} %{time_total} %{size_download}' -H "Origin: https://appassets.androidplatform.net" --data-urlencode "data=$Q" --max-time 60 "$u")
-  echo "$n $r CORS=$(grep -i access-control-allow-origin out/h_$n.txt | tr -d '\r') PRE=$(tr '\n' ' ' < out/pre_$n.txt)" >> out/overpass.txt
+for r in 300 600; do
+U="https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=geosearch&ggscoord=45.9093%7C6.1749&ggsradius=$r&ggslimit=50&ggsnamespace=6&prop=imageinfo%7Ccoordinates&iiprop=size%7Cmime&colimit=max"
+curl -s -A "BrumeProbe/1.0" "$U" | python3 -c "
+import json,sys,math
+d=json.load(sys.stdin); ps=list(d.get('query',{}).get('pages',{}).values())
+def dist(a,b,c,e):
+  R=6371000;t=math.pi/180;x=math.sin((c-a)*t/2)**2+math.cos(a*t)*math.cos(c*t)*math.sin((e-b)*t/2)**2;return 2*R*math.asin(math.sqrt(x))
+ok=[p for p in ps if p.get('coordinates') and p.get('imageinfo') and p['imageinfo'][0]['width']>=800 and p['imageinfo'][0]['width']>=p['imageinfo'][0]['height']*1.1]
+print('rayon $r :',len(ps),'fichiers,',len(ok),'paysages')
+for p in ok[:6]:
+  c=p['coordinates'][0]; print('  ',round(dist(45.9093,6.1749,c['lat'],c['lon'])),'m',p['title'][:70])
+" >> out/photos.txt
 done

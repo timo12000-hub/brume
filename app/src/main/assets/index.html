@@ -1259,7 +1259,7 @@ async function photoNear(pt, radius){
 }
 function fmtHours(h){ const m = Math.max(5, Math.round(h*60/5)*5); return m < 60 ? m+" min" : Math.floor(m/60)+" h "+String(m%60).padStart(2,"0"); }
 function share(title, url){
-  if(!okUrl(url,["hiking.waymarkedtrails.org","www.openstreetmap.org","www.alltrails.com","schweizmobil.ch",...GT_SITES])) return;
+  if(!okUrl(url,["hiking.waymarkedtrails.org","www.openstreetmap.org","schweizmobil.ch",...GT_SITES])) return;
   if(NATIVE && NATIVE.share){ try{ NATIVE.share(title, url); return; }catch(e){} }
   if(navigator.share){ navigator.share({title, url}).catch(()=>{}); return; }
   (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(()=>toast("↗","Lien copié", title), ()=>toast("↗","Partage", url));
@@ -1357,13 +1357,6 @@ function routePopup(r){
   const fiche = el("a","btn","Fiche ↗"); fiche.href = r.url; fiche.target = "_blank"; fiche.style.textDecoration = "none";
   const sh = el("button","btn"); sh.innerHTML = ICON_SHARE; sh.append(" Partager"); sh.onclick = ()=>share(r.name, r.url);
   row.append(fiche, sh); box.append(row);
-  if(r.kind === "hike"){
-    // AllTrails n'a pas d'API publique : on ouvre leur carte cadrée sur le départ (photos et avis y sont)
-    const la = r.start[0], ln = r.start[1], d = 0.02;
-    const at = el("a","btn","AllTrails ↗"); at.style.padding = "7px 11px"; at.style.textDecoration = "none";
-    at.href = "https://www.alltrails.com/explore?b_tl_lat="+(la+d).toFixed(4)+"&b_tl_lng="+(ln-d*1.4).toFixed(4)+"&b_br_lat="+(la-d).toFixed(4)+"&b_br_lng="+(ln+d*1.4).toFixed(4);
-    at.target = "_blank"; row.append(at);
-  }
   box.append(el("div","src","Source : "+r.source));
   return box;
 }

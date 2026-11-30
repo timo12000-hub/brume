@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0b1d15">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://upload.wikimedia.org https://hiking.waymarkedtrails.org https://tiles.openfreemap.org; connect-src 'self' https://tiles.openfreemap.org https://overpass-api.de https://overpass.kumi.systems https://overpass.private.coffee https://maps.mail.ru https://hiking.waymarkedtrails.org https://api.open-meteo.com https://commons.wikimedia.org; worker-src 'self' blob:; child-src blob:; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://upload.wikimedia.org https://hiking.waymarkedtrails.org https://tiles.openfreemap.org; connect-src 'self' https://tiles.openfreemap.org https://overpass-api.de https://overpass.kumi.systems https://overpass.private.coffee https://maps.mail.ru https://hiking.waymarkedtrails.org https://api.open-meteo.com https://commons.wikimedia.org https://*.wikipedia.org; worker-src 'self' blob:; child-src blob:; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <title>Brume</title>
 <link rel="stylesheet" href="lib/maplibre-gl.css">
@@ -62,8 +62,10 @@ html,body{margin:0;height:100%;background:var(--night);color:var(--ink);font:14p
 .nav button.on{color:var(--night);background:var(--leaf)}
 button:focus-visible{outline:2px solid var(--lime);outline-offset:2px}
 #status{position:absolute;z-index:5;left:50%;transform:translateX(-50%);bottom:calc(86px + var(--bot));font-size:12px;padding:5px 12px;border-radius:99px;white-space:nowrap;max-width:92%;overflow:hidden;text-overflow:ellipsis}
-#status::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--leaf);margin-right:7px;vertical-align:1px;box-shadow:0 0 8px var(--leaf)}
-#status.warn::before{background:var(--hist);box-shadow:0 0 8px var(--hist)}
+#status::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--leaf);margin-right:7px;vertical-align:1px}
+#status.warn::before{background:var(--hist)}
+#status{transition:opacity .5s, transform .5s}
+#status.hide{opacity:0;transform:translate(-50%,8px);pointer-events:none}
 
 /* ---- tiroirs ---- */
 .sheet{position:absolute;z-index:8;left:0;right:0;bottom:0;max-height:82%;overflow:auto;background:linear-gradient(180deg,#132f23,#0d2219);border-top:1px solid var(--line);
@@ -168,9 +170,11 @@ select{background:var(--panel-solid);color:var(--ink);border:1px solid var(--lin
 @keyframes pop{from{transform:translate(-50%,-14px) scale(.9);opacity:0}}
 
 /* ---- épingles et fiches ---- */
-.pin{width:34px;height:34px;border-radius:50% 50% 50% 4px;transform:rotate(-45deg);display:grid;place-items:center;border:2px solid #fff;box-shadow:0 4px 10px rgba(0,0,0,.4);cursor:pointer}
-.pin i{transform:rotate(45deg);font:800 14px var(--display);font-style:normal;color:#0b1d15}
-.pin.unknown{background:#173a2b;border-color:var(--leaf)} .pin.unknown i{color:var(--lime)}
+.pin{position:relative;width:30px;height:38px;cursor:pointer;display:flex;justify-content:center}
+.pin i{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font:800 14px/1 var(--display);font-style:normal;color:#0b1d15;border:2px solid #fff;box-shadow:0 3px 8px rgba(0,0,0,.35);background:inherit}
+.pin::after{content:"";position:absolute;bottom:2px;left:50%;width:2px;height:8px;margin-left:-1px;background:rgba(255,255,255,.85);border-radius:1px}
+.pin.unknown i{background:rgba(23,58,43,.92);border-color:var(--leaf);color:var(--lime);font-size:15px}
+.pin.unknown::after{background:var(--leaf)}
 .rpin{height:30px;padding:0 9px 0 6px;border-radius:99px;background:#2a1d10;border:2px solid var(--hike);color:var(--hike);display:flex;align-items:center;gap:4px;font:700 11px var(--body);box-shadow:0 4px 10px rgba(0,0,0,.4);cursor:pointer;white-space:nowrap}
 .rpin.run{background:#2a1020;border-color:var(--run);color:var(--run)}
 .rpin svg{width:17px;height:17px}
@@ -181,7 +185,7 @@ select{background:var(--panel-solid);color:var(--ink);border:1px solid var(--lin
 .pop h4 img{width:22px;height:22px;flex:none;background:#fff;border-radius:4px}
 .pop .meta{color:var(--muted);font-size:12px;margin-bottom:8px}
 .pop ul{margin:6px 0 0;padding:0;list-style:none;display:grid;gap:6px}
-.pop li{display:flex;gap:7px}.pop li::before{content:"✦";color:var(--lime);flex:none}
+.pop li{display:flex;gap:8px}.pop li::before{content:"";flex:none;width:5px;height:5px;margin-top:7px;border-radius:1px;background:var(--lime);transform:rotate(45deg)}
 .pop .kv{display:grid;grid-template-columns:repeat(2,1fr);gap:6px 10px;margin:8px 0}
 .pop .kv div{font-size:11px;color:var(--muted)}.pop .kv b{display:block;font:700 15px var(--display);color:var(--ink)}
 .pop .src{font-size:11px;color:var(--muted);margin-top:8px}.pop .src a{color:var(--muted)}
@@ -192,6 +196,8 @@ select{background:var(--panel-solid);color:var(--ink);border:1px solid var(--lin
 .photo figcaption{position:absolute;left:0;right:0;bottom:0;padding:16px 10px 5px;font-size:10px;color:#e6efe8;background:linear-gradient(180deg,rgba(0,0,0,0),rgba(0,0,0,.65));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .photo figcaption a{color:#e6efe8}
 .photo.loading::after{content:"Recherche d'un point de vue…";position:absolute;inset:0;display:grid;place-items:center;font-size:12px;color:var(--muted)}
+.pop .extract{margin:2px 0 8px;color:#cfe3d5;font-size:12.5px;line-height:1.5}
+.pop .extract:empty{display:none}
 .badge{display:inline-block;padding:2px 9px;border-radius:99px;font:700 11px var(--body);color:#0b1d15}
 .warm{display:flex;justify-content:space-between;align-items:center;margin:6px 0 4px;font-size:12px}
 .maplibregl-ctrl-attrib{background:rgba(12,34,25,.6)!important;color:var(--muted)}
@@ -216,7 +222,7 @@ select{background:var(--panel-solid);color:var(--ink);border:1px solid var(--lin
 .c5{width:130vw;height:46vh;left:-45vw;bottom:-10vh}
 .c6{width:120vw;height:44vh;right:-40vw;bottom:-6vh}
 .c7{width:140vw;height:60vh;left:-20vw;top:20vh}
-#splash h1{position:absolute;left:0;right:0;top:44%;transform:translateY(-50%);margin:0;text-align:center;font:800 64px/1 var(--display);letter-spacing:-.02em;background:linear-gradient(180deg,#ecf7ee,#7fe3a5);-webkit-background-clip:text;background-clip:text;color:transparent;transition:opacity 1s ease,letter-spacing 2.4s ease,transform 2.4s ease}
+#splash h1{position:absolute;left:0;right:0;top:44%;transform:translateY(-50%);margin:0;text-align:center;font:800 64px/1 var(--display);letter-spacing:-.02em;color:#e3f2e6;transition:opacity 1s ease,letter-spacing 2.4s ease,transform 2.4s ease}
 #splash.go .cl.l{transform:translate(-115vw,-4vh) scale(1.25);opacity:0}
 #splash.go .cl.r{transform:translate(115vw,4vh) scale(1.25);opacity:0}
 #splash.go .c7{transform:scale(2.2);opacity:0}
@@ -244,12 +250,12 @@ select{background:var(--panel-solid);color:var(--ink);border:1px solid var(--lin
 </div>
 
 <div class="tools">
-  <button class="round glass on" id="b3d" title="Vue 3D">3D</button>
+  <button class="round glass on" id="b3d" title="Vue 3D" aria-label="Basculer la vue 3D">3D</button>
   <div class="tilt glass"><input type="range" id="tilt" min="0" max="75" value="60" aria-label="Inclinaison de la carte"></div>
   <span class="tilt-label">Incliner</span>
-  <button class="round glass" id="bNorth" title="Remettre le nord en haut"><svg viewBox="0 0 24 24" id="compass"><path d="M12 2l4 10h-8z" fill="#c8f169"/><path d="M12 22l-4-10h8z" fill="#9dbfaa"/></svg></button>
-  <button class="round glass" id="bLayers" title="Choisir ce qui s'affiche"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg></button>
-  <button class="round glass" id="bTrails" title="Randos et courses autour de moi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20l5-9 4 5 3-4 6 8z"/><circle cx="16" cy="5" r="2"/></svg></button>
+  <button class="round glass" id="bNorth" title="Remettre le nord en haut" aria-label="Remettre le nord en haut"><svg viewBox="0 0 24 24" id="compass"><path d="M12 2l4 10h-8z" fill="#c8f169"/><path d="M12 22l-4-10h8z" fill="#9dbfaa"/></svg></button>
+  <button class="round glass" id="bLayers" title="Choisir ce qui s'affiche" aria-label="Calques"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg></button>
+  <button class="round glass" id="bTrails" title="Randos et courses autour de moi" aria-label="Randos et courses autour de moi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20l5-9 4 5 3-4 6 8z"/><circle cx="16" cy="5" r="2"/></svg></button>
 </div>
 
 <div id="status" class="glass">Recherche du GPS…</div>
@@ -539,6 +545,7 @@ function drawFog(){
   }
 }
 map.on("render", drawFog);
+map.on("moveend", ()=>{ drawPois(); drawRoutes(); });
 map.on("resize", resizeFog);
 map.on("rotate", ()=>{ document.getElementById("compass").style.transform = `rotate(${-map.getBearing()}deg)`; });
 map.on("pitch", ()=>{ const p = Math.round(map.getPitch()); document.getElementById("tilt").value = p; document.getElementById("b3d").classList.toggle("on", p > 5); });
@@ -727,15 +734,27 @@ async function fetchPois(lat,lng){
 function pinEl(p){
   const d = document.createElement("div"), i = document.createElement("i");
   d.className = p.found ? "pin" : "pin unknown";
-  if(p.found) d.style.background = CAT[p.cat].color;
+  if(p.found) i.style.background = CAT[p.cat].color;
   i.textContent = p.found ? CAT[p.cat].letter : "?"; d.append(i); return d;
 }
 function el(tag, cls, text){ const e = document.createElement(tag); if(cls) e.className = cls; if(text!=null) e.textContent = text; return e; }
 function popupContent(p){
   const c = CAT[p.cat], box = el("div","pop");
   if(p.found){
+    let fig = null;
+    if(p.wiki && p.sum !== null){ fig = document.createElement("figure"); fig.className = "photo loading"; box.append(fig); }
     box.append(el("h4",null,p.name), el("div","meta", c.label+" · découvert le "+new Date(p.found).toLocaleDateString("fr-FR")));
-    if(p.wiki){ const a = el("a",null,"Lire sur Wikipédia ↗"); a.href = p.wiki; a.target = "_blank"; box.append(a); }
+    const ext = el("p","extract"); box.append(ext);
+    if(p.wiki){
+      const a = el("a",null,"Lire sur Wikipédia ↗"); a.href = p.wiki; a.target = "_blank"; box.append(a);
+      wikiSummary(p).then(w=>{
+        if(w && w.extract) ext.textContent = w.extract;
+        if(!fig) return;
+        if(!w || !w.img){ fig.remove(); return; }
+        const img = document.createElement("img"); img.src = w.img; img.alt = p.name; img.onerror = ()=>fig.remove();
+        fig.classList.remove("loading"); fig.replaceChildren(img);
+      });
+    }
     return box;
   }
   box.append(el("h4",null,"Lieu mystère"));
@@ -755,13 +774,20 @@ function popupContent(p){
 let openPopup = null;
 function showPopup(lngLat, content){
   if(openPopup) openPopup.remove();
+  const pt = map.project(lngLat), H = map.getContainer().clientHeight;
+  if(pt.y < H*0.62 || pt.y > H - 110){ setFollow(false); map.easeTo({center:lngLat, offset:[0, Math.round(H*0.24)], duration:450}); }
   openPopup = new maplibregl.Popup({offset:24, closeButton:true, maxWidth:"290px"}).setLngLat(lngLat).setDOMContent(content).addTo(map);
   return openPopup;
 }
 function poiVisible(p){ const L = prefs.layers; return !!L[p.cat] && (p.found ? L.found : L.mystery); }
+function inBounds(lat,lng){
+  const b = map.getBounds(), pa = (b.getNorth()-b.getSouth())*.25, po = (b.getEast()-b.getWest())*.25;
+  return lat > b.getSouth()-pa && lat < b.getNorth()+pa && lng > b.getWest()-po && lng < b.getEast()+po;
+}
+const inView = (lat,lng)=>map.getZoom() >= 12.5 && inBounds(lat,lng);      // épingles de lieux : vue rapprochée seulement
 function drawPois(){
   for(const p of Object.values(pois)){
-    if(!poiVisible(p)){ if(markers[p.id]){ markers[p.id].m.remove(); delete markers[p.id]; } continue; }
+    if(!poiVisible(p) || !inView(p.lat,p.lng)){ if(markers[p.id]){ markers[p.id].m.remove(); delete markers[p.id]; } continue; }
     const key = p.found ? "f" : "u";
     if(markers[p.id]?.key === key) continue;
     markers[p.id]?.m.remove();
@@ -896,6 +922,19 @@ async function routeStats(id){
   }
   return r;
 }
+/* résumé Wikipédia (API officielle, extrait limité à 2 phrases) */
+async function wikiSummary(p){
+  if(p.sum !== undefined) return p.sum;
+  try{
+    const u = new URL(p.wiki); if(!/^[a-z-]+\.wikipedia\.org$/.test(u.hostname)) return (p.sum = null);
+    const title = u.pathname.replace(/^\/wiki\//,"");
+    const j = await getJSON("https://"+u.hostname+"/api/rest_v1/page/summary/"+title);
+    const sentences = String(j.extract||"").match(/[^.!?]+[.!?]+/g) || [];
+    const img = j.thumbnail?.source;
+    p.sum = { extract: sentences.slice(0,2).join(" ").trim().slice(0,320), img: okUrl(img,["upload.wikimedia.org"]) ? img : null };
+  }catch(e){ return null; }
+  saveAll(); return p.sum;
+}
 const strip = h=>String(h||"").replace(/<[^>]*>/g,"").replace(/\s+/g," ").trim();
 async function fetchPhoto(r){
   if(r.photo !== undefined) return r.photo;
@@ -980,8 +1019,9 @@ const ICON_HIKE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" st
 const ICON_RUN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="14" cy="4" r="2"/><path d="M8 21l3-6 3 2v4M6 12l3-4 4 1 3 4 3 1"/></svg>';
 function drawRoutes(){
   for(const id in routeMarkers){ if(!routes[id] || !prefs.layers[routes[id].kind]){ routeMarkers[id].remove(); delete routeMarkers[id]; } }
+  for(const id in routeMarkers){ const r = routes[id]; if(r && !inBounds(r.start[0],r.start[1])){ routeMarkers[id].remove(); delete routeMarkers[id]; } }
   for(const r of Object.values(routes)){
-    if(routeMarkers[r.id] || !prefs.layers[r.kind]) continue;
+    if(routeMarkers[r.id] || !prefs.layers[r.kind] || !inBounds(r.start[0],r.start[1])) continue;
     const d = el("div","rpin"+(r.kind==="run"?" run":""));
     d.innerHTML = r.kind==="run" ? ICON_RUN : ICON_HIKE;
     d.append(el("span",null,(r.len/1000).toFixed(r.len < 3000 ? 1 : 0).replace(".",",")+" km"));
@@ -1085,7 +1125,11 @@ function updateHud(){
   document.getElementById("lvlFill").style.width = ((s-lo)/(hi-lo)*100)+"%";
   if(L > (prefs.lvl||1)){ if(prefs.lvl && mode !== "vehicle" && mode !== "train") setTimeout(()=>toast("★","Niveau "+L+" atteint","Continue comme ça"), 1200); prefs.lvl = L; }
 }
-function setStatus(s, warn){ const e = document.getElementById("status"); e.textContent = s; e.classList.toggle("warn", !!warn); }
+let statusT;
+function setStatus(s, warn){
+  const e = document.getElementById("status"); e.textContent = s; e.classList.toggle("warn", !!warn); e.classList.remove("hide");
+  clearTimeout(statusT); if(!warn) statusT = setTimeout(()=>e.classList.add("hide"), 4000);
+}
 let toastT;
 function toast(letter, title, sub, color){
   document.querySelectorAll(".toast").forEach(e=>e.remove());
@@ -1238,10 +1282,15 @@ document.getElementById("bExport").onclick = async ()=>{
   catch(e){ toast("!","Copie impossible","Ce téléphone refuse le presse-papiers", "#f0c96a"); }
 };
 
+/* conseil discret, une seule fois */
+function coach(){
+  if(prefs.coached) return;
+  setTimeout(()=>{ toast("↕","Astuce","Glisse deux doigts vers le haut pour incliner la carte, ou utilise le curseur à droite."); prefs.coached = true; saveAll(); }, 4200);
+}
 /* ================= démarrage ================= */
 beginGps();
 resizeFog(); addEventListener("resize", resizeFog);
-drawPois(); drawRoutes(); updateHud(); renderMode();
+drawPois(); drawRoutes(); updateHud(); renderMode(); coach();
 if(NATIVE){ try{ NATIVE.ready(); }catch(e){} }
 </script>
 </body>

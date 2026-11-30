@@ -69,7 +69,7 @@ class LocationService : Service(), LocationListener {
         val nm = getSystemService(NotificationManager::class.java)
         if (Build.VERSION.SDK_INT >= 26) {
             nm.createNotificationChannel(NotificationChannel(CHANNEL, "Exploration", NotificationManager.IMPORTANCE_LOW).apply {
-                description = "Brume dissipe le brouillard pendant que tu marches"
+                description = "Dissipe la brume pendant que tu marches"
                 setShowBadge(false)
             })
         }
@@ -103,7 +103,7 @@ class LocationService : Service(), LocationListener {
             .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_IMMUTABLE)
         val stop = PendingIntent.getService(this, 1, Intent(this, LocationService::class.java).setAction(ACTION_STOP), PendingIntent.FLAG_IMMUTABLE)
         val b = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(this, CHANNEL) else @Suppress("DEPRECATION") Notification.Builder(this)
-        val txt = if (meters < 1f) "Le brouillard se dissipe à chacun de tes pas" else "${"%.1f".format(meters / 1000f)} km explorés en arrière-plan"
+        val txt = if (meters < 1f) "La brume se dissipe à chacun de tes pas" else "${"%.1f".format(meters / 1000f)} km explorés en arrière-plan"
         return b.setSmallIcon(android.R.drawable.ic_menu_mylocation)
             .setContentTitle("Brume explore avec toi")
             .setContentText(txt)

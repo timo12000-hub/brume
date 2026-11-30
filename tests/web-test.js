@@ -78,7 +78,7 @@ const check = (name, cond, info) => { R.checks.push({ name, ok: !!cond, info });
 
   // indices sur un lieu mystere
   const hint = n === 0 ? { n: 0, text: "aucun lieu (serveur Overpass indisponible)" } : await p.evaluate(() => { const l = Object.values(pois).filter(x => !x.found).sort((a, b) => dist(me, [a.lat, a.lng]) - dist(me, [b.lat, b.lng]))[0]; const box = popupContent(l); showPopup([l.lng, l.lat], box); return { n: l.hints.length, text: box.textContent }; });
-  check("indices sur les lieux mysteres", hint.n >= 1 && /C'est /.test(hint.text) && /(nord|sud|est|ouest)/.test(hint.text), hint.text.slice(0, 160));
+  check("indices sur les lieux mysteres", hint.n >= 1 && /(brûles|chauffes|Tiède|Froid)/.test(hint.text) && /(nord|sud|est|ouest)/.test(hint.text), hint.text.slice(0, 160));
   await p.waitForTimeout(600);
   await shot("03b-indices");
   await p.evaluate(() => openPopup && openPopup.remove());

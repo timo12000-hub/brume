@@ -1049,30 +1049,58 @@ async function wikiSummary(p){
   saveAll(); return p.sum;
 }
 const strip = h=>String(h||"").replace(/<[^>]*>/g,"").replace(/\s+/g," ").trim();
-async function fetchPhoto(r){
-  if(r.photo !== undefined) return r.photo;
-  const pt = r.view || r.geom[Math.floor(r.geom.length/2)];
-  for(const radius of [2000, 5000, 10000]){
-    const ph = await photoNear(pt, radius, r);
-    if(ph === undefined) return null;            // erreur réseau : on réessaiera plus tard
-    if(ph){ r.photo = ph; r.photoRadius = radius; saveAll(); return ph; }
+/* Photo de point de vue : d'abord les vrais points de vue et sommets du parcours (OpenStreetMap, à moins de 150 m du tracé),
+   puis le point culminant. Photo prise à moins de 300 à 800 m de ce point, sinon pas de photo plutôt qu'une photo fausse. */
+const PHOTO_V = 2;
+async function viewpointsOf(r){
+  if(r.vps) return r.vps;
+  const lats = r.geom.map(p=>p[0]), lngs = r.geom.map(p=>p[1]), m = 0.002;
+  const bb = [Math.min(...lats)-m, Math.min(...lngs)-m, Math.max(...lats)+m, Math.max(...lngs)+m].map(v=>v.toFixed(5)).join(",");
+  const j = await overpass(`[out:json][timeout:15];(node[tourism=viewpoint](${bb});node[natural=peak](${bb}););out tags 80;`);
+  const vps = [];
+  for(const e of j.elements||[]){
+    if(!isFinite(e.lat) || !isFinite(e.lon)) continue;
+    let d = Infinity; for(const p of r.geom){ const x = dist(p,[e.lat,e.lon]); if(x < d) d = x; }
+    if(d > 150) continue;                                         // sur le parcours, pas à côté
+    const t = e.tags||{};
+    vps.push({lat:e.lat, lng:e.lon, name: t.name ? String(t.name).slice(0,80) : null, ele: isFinite(+t.ele) ? Math.round(+t.ele) : null, kind: t.tourism==="viewpoint" ? "vp" : "peak"});
   }
-  r.photo = null; saveAll(); return null;
+  vps.sort((a,b)=>(b.kind==="vp")-(a.kind==="vp") || (b.ele||0)-(a.ele||0));      // points de vue d'abord, puis les plus hauts
+  r.vps = vps.slice(0,4); saveAll();
+  return r.vps;
 }
-async function photoNear(pt, radius, r){
+async function fetchPhoto(r){
+  if(r.photo !== undefined && r.photoV === PHOTO_V) return r.photo;
+  let vps = [];
+  try{ vps = await viewpointsOf(r); }catch(e){}
+  const spots = vps.map(v=>({pt:[v.lat,v.lng], label: v.kind==="vp" ? "Point de vue"+(v.name ? " « "+v.name+" »" : "") : "Sommet"+(v.name ? " « "+v.name+" »" : ""), ele:v.ele}));
+  if(r.view) spots.push({pt:[r.view[0],r.view[1]], label:"Point culminant du parcours", ele:r.view[2]});
+  for(const sp of spots){
+    for(const radius of (sp.label.startsWith("Point culminant") ? [400, 800] : [300, 600])){
+      const ph = await photoNear(sp.pt, radius);
+      if(ph === undefined) return null;                            // erreur réseau : on réessaiera plus tard
+      if(ph){ r.photo = Object.assign(ph, {spot: sp.label, ele: sp.ele}); r.photoV = PHOTO_V; saveAll(); return r.photo; }
+    }
+  }
+  r.photo = null; r.photoV = PHOTO_V; saveAll(); return null;
+}
+async function photoNear(pt, radius){
   const u = "https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=geosearch&ggscoord="+pt[0].toFixed(5)+"%7C"+pt[1].toFixed(5)+
-            "&ggsradius="+radius+"&ggslimit=50&ggsnamespace=6&prop=imageinfo&iiprop=url%7Csize%7Cmime%7Cextmetadata&iiurlwidth=640";
+            "&ggsradius="+radius+"&ggslimit=50&ggsnamespace=6&prop=imageinfo%7Ccoordinates&iiprop=url%7Csize%7Cmime%7Cextmetadata&iiurlwidth=640&colimit=max";
   try{
     const j = await getJSON(u);
     const good = /vue|view|panorama|sommet|summit|lac|lake|mont|col |pic |alpes|alps|crête|ridge|vallée|valley|paysage|landscape/i;
-    const bad = /carte|map|plan|logo|panneau|sign|blason|coat of arms|diagram|schéma|\.svg/i;
-    const list = Object.values(j.query?.pages||{}).map(p=>({t:p.title||"", ii:p.imageinfo?.[0]}))
-      .filter(x=>x.ii && /jpeg|png/.test(x.ii.mime||"") && x.ii.width >= 800 && x.ii.width >= x.ii.height*1.1 && !bad.test(x.t))
-      .map(x=>({...x, sc:(good.test(x.t)?3:0) + (x.ii.width >= 2000 ? 1 : 0)}))
+    const bad = /carte|map|plan|logo|panneau|sign|blason|coat of arms|diagram|schéma|voiture|parking|\bcars?\b|bus|\.svg/i;
+    const great = /belvédère|point de vue|panorama|vue sur|view|viewpoint|aussicht/i;
+    const list = Object.values(j.query?.pages||{}).map(p=>({t:p.title||"", ii:p.imageinfo?.[0], c:p.coordinates?.[0]}))
+      .filter(x=>x.ii && x.c && /jpeg|png/.test(x.ii.mime||"") && x.ii.width >= 800 && x.ii.width >= x.ii.height*1.1 && !bad.test(x.t))
+      .map(x=>({...x, d: dist(pt,[x.c.lat,x.c.lon])}))
+      .filter(x=>x.d <= radius)
+      .map(x=>({...x, sc:(great.test(x.t)?5:0) + (good.test(x.t)?2:0) + (x.ii.width >= 2000 ? 1 : 0) - x.d/200}))      // vue d'abord, puis la plus proche
       .sort((a,b)=>b.sc-a.sc);
     const best = list[0];
     const thumb = best && (best.ii.thumburl || best.ii.url), page = best && best.ii.descriptionurl;
-    return best && okUrl(thumb,["upload.wikimedia.org","thumb.wikimedia.org"]) && okUrl(page,["commons.wikimedia.org"]) ? { thumb, page,
+    return best && okUrl(thumb,["upload.wikimedia.org","thumb.wikimedia.org"]) && okUrl(page,["commons.wikimedia.org"]) ? { thumb, page, d: Math.round(best.d),
       author: strip(best.ii.extmetadata?.Artist?.value).slice(0,80) || "auteur inconnu", license: strip(best.ii.extmetadata?.LicenseShortName?.value).slice(0,40) } : null;
   }catch(e){ console.log("BRUME_PHOTO erreur "+(e && e.message)); return undefined; }
 }
@@ -1088,7 +1116,7 @@ const ICON_LINE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" st
 function routePopup(r){
   const box = el("div","pop"), h = el("h4");
   let fig = null;
-  if(r.kind === "hike" && r.photo !== null){ fig = document.createElement("figure"); fig.className = "photo loading"; box.append(fig); }
+  if(r.kind === "hike" && !(r.photo === null && r.photoV === PHOTO_V)){ fig = document.createElement("figure"); fig.className = "photo loading"; box.append(fig); }
   if(r.symbol){ const img = document.createElement("img"); img.src = r.symbol; img.alt = ""; img.onerror = ()=>img.remove(); h.append(img); }
   h.append(el("span",null,r.name)); box.append(h);
   const what = r.kind==="hike" ? "Randonnée" : r.type;
@@ -1111,9 +1139,8 @@ function routePopup(r){
       if(!ph || !okUrl(ph.thumb,["upload.wikimedia.org","thumb.wikimedia.org"])){ fig.remove(); return; }
       const img = document.createElement("img"); img.src = ph.thumb; img.alt = "Point de vue près de "+r.name; img.onerror = ()=>fig.remove();
       const cap = document.createElement("figcaption");
-      const km = (r.photoRadius||2000)/1000;
-      cap.append((r.view ? "À moins de "+km+" km du point culminant ("+r.view[2].toLocaleString("fr-FR")+" m)" : "À moins de "+km+" km du parcours")+" · ");
-      const a = el("a",null,"Photo : "+ph.author+(ph.license ? " ("+ph.license+")" : "")+", Wikimedia Commons"); a.href = ph.page; a.target = "_blank";
+      cap.append(ph.spot+(ph.ele ? " ("+ph.ele.toLocaleString("fr-FR")+" m)" : "")+" · photo prise à "+fmtDist(ph.d)+" · ");
+      const a = el("a",null,ph.author+(ph.license ? " ("+ph.license+")" : "")+", Wikimedia Commons"); a.href = ph.page; a.target = "_blank";
       cap.append(a); fig.classList.remove("loading"); fig.replaceChildren(img, cap);
     });
   });

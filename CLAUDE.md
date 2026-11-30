@@ -7,7 +7,7 @@ Tout est gratuit et libre (aucune clé d'API).
 - Carte 3D inclinable (MapLibre GL + tuiles OpenFreeMap), brume verte translucide dessinée à chaque image (`drawFog`, évènement `render`).
 - Cases de brume de 0,0002° (≈ 22,3 m), rayon dévoilé 40 m, surface affichée en m².
 - Lieux mystère « ? » (OpenStreetMap via Overpass) : énigme selon le type, chaud/froid selon la distance, rareté, âge, altitude. Découverte à moins de 40 m. Catégories : Histoire, Paysages et panoramas, Culture.
-- Randonnées : une seule source, **Waymarked Trails** (`/api/v1/list/by_area` en EPSG:3857, `/details/relation/{id}`). Difficulté = échelle CAS T1–T6 lue sur les sentiers ; sinon « difficulté estimée ». D+ calculé sur le tracé avec Open-Meteo (Waymarked ne le fournit pas), durée DIN 33466. Photo de point de vue : Wikimedia Commons à moins de 2 km du point culminant.
+- Randonnées : une seule source, **Waymarked Trails** (`/api/v1/list/by_area` en EPSG:3857, `/details/relation/{id}`). Difficulté = échelle CAS T1–T6 lue sur les sentiers ; sinon « difficulté estimée ». D+ calculé sur le tracé avec Open-Meteo (Waymarked ne le fournit pas), durée DIN 33466. Photo de point de vue : vrais points de vue/sommets du tracé (OSM, < 150 m), photo Wikimedia Commons à 300–600 m (point culminant : 400–800 m), sinon aucune photo.
 - Courses : parcours de course, parcours sportifs, pistes d'athlétisme d'OpenStreetMap (aucun site de course n'a d'API ouverte), lien vers la page OSM.
 - Bouton Partager (menu Android) vers la page source. Tracé dessiné au-dessus de la brume.
 - Calques cochables : lieux mystère, découverts, histoire, panoramas, culture, randos, courses.

@@ -271,6 +271,21 @@ const check = (name, cond, info) => { const mb = Math.round(process.memoryUsage(
   await p.tap('label.layer:has(#ly-mystery)'); await p.waitForTimeout(400);
   check("recocher les fait revenir", await p.evaluate(() => document.querySelectorAll(".pin").length) === pinsBefore);
   await p.tap("#sLayers .close"); await p.waitForTimeout(300);
+  // meteo : radar de pluie + prevision ici
+  await p.evaluate(() => { document.getElementById("bLayers").click(); }); await p.waitForTimeout(300);
+  await p.evaluate(() => { const o = document.getElementById("optWx"); o.checked = true; o.onchange({ target: o }); });
+  await p.waitForFunction(() => wx.frames.length > 0 && wx.layers.size > 0, null, { timeout: 20000 }).catch(() => {});
+  await p.evaluate(() => closeSheets()); await p.waitForTimeout(3000);
+  const w1 = await p.evaluate(() => ({ source: wx.src && wx.src.json, images: wx.frames.length, prevision: wx.frames.filter(f => f.fc).length, calque: [...wx.layers].length, etiquette: document.getElementById("wxLabel").textContent, ici: document.getElementById("wxHere").textContent, barre: !document.getElementById("wxbar").hidden }));
+  check("meteo : radar de pluie charge (images passees + prevision)", w1.images >= 6 && w1.calque >= 1 && w1.barre && /maintenant|il y a|prévision/.test(w1.etiquette), w1);
+  check("meteo : pluie prevue ici (Open-Meteo)", /pluie|neige|Pas de pluie/i.test(w1.ici), w1.ici);
+  await p.evaluate(() => wxPlay(true)); await p.waitForTimeout(2300);
+  const w2 = await p.evaluate(() => { const i = wx.i; wxPlay(false); return { i, couches: wx.layers.size }; });
+  check("meteo : animation (lecture)", w2.couches >= 2, w2);
+  await p.evaluate(() => map.jumpTo({ center: [me[1], me[0]], zoom: 8, pitch: 0 })); await p.waitForTimeout(2500); await shot("08h-meteo");
+  allBad.push(...await overflowScan("meteo"));
+  await p.evaluate(() => { const o = document.getElementById("optWx"); o.checked = false; o.onchange({ target: o }); map.jumpTo({ center: [me[1], me[0]], zoom: 16.5, pitch: 55 }); setFollow(true); });
+  check("meteo : on peut la couper", await p.evaluate(() => !prefs.wx && wx.layers.size === 0 && document.getElementById("wxbar").hidden));
   // vue satellite (photos aeriennes IGN a Paris)
   await p.evaluate(() => { map.jumpTo({ center: [me[1], me[0]], zoom: 16.5, pitch: 45 }); }); await p.tap("#bSat"); await p.waitForTimeout(5000);
   const sat = await p.evaluate(() => ({ on: prefs.sat, ign: map.getLayoutProperty("sat-fr", "visibility"), aplats: map.getStyle().layers.filter(l => l.type === "fill" && map.getLayoutProperty(l.id, "visibility") !== "none").length, charge: map.isSourceLoaded("sat-fr") }));
@@ -393,7 +408,7 @@ const check = (name, cond, info) => { const mb = Math.round(process.memoryUsage(
   await shot("09-relance");
 
   // securite : l'appli ne contacte que les serveurs autorises
-  const allowed = ["localhost","s3.amazonaws.com","data.geopf.fr","wmts.geo.admin.ch","tiles.maps.eox.at","tiles.openfreemap.org","overpass-api.de","overpass.kumi.systems","overpass.private.coffee","hiking.waymarkedtrails.org","api.open-meteo.com","commons.wikimedia.org","upload.wikimedia.org","thumb.wikimedia.org","fr.wikipedia.org","en.wikipedia.org","api3.geo.admin.ch","geotrek-admin.ecrins-parcnational.fr","admin.rando-alpes-haute-provence.fr","geotrek-admin.parc-livradois-forez.org","geotrek-admin.cevennes-parcnational.net","adminrando.vanoise.com","admin-pnrgca.openig.org","admin-geotrek.forets-parcnational.fr"];
+  const allowed = ["localhost","api.librewxr.net","api.rainviewer.com","tilecache.rainviewer.com","s3.amazonaws.com","data.geopf.fr","wmts.geo.admin.ch","tiles.maps.eox.at","tiles.openfreemap.org","overpass-api.de","overpass.kumi.systems","overpass.private.coffee","hiking.waymarkedtrails.org","api.open-meteo.com","commons.wikimedia.org","upload.wikimedia.org","thumb.wikimedia.org","fr.wikipedia.org","en.wikipedia.org","api3.geo.admin.ch","geotrek-admin.ecrins-parcnational.fr","admin.rando-alpes-haute-provence.fr","geotrek-admin.parc-livradois-forez.org","geotrek-admin.cevennes-parcnational.net","adminrando.vanoise.com","admin-pnrgca.openig.org","admin-geotrek.forets-parcnational.fr"];
   const extra = [...hosts].filter(h => h && !allowed.includes(h));
   check("aucun serveur non autorise contacte (ni Google, ni CDN)", extra.length === 0, { contactes: [...hosts], hors_liste: extra });
   check("politique de securite (CSP) active", await p.evaluate(() => !!document.querySelector('meta[http-equiv="Content-Security-Policy"]')));

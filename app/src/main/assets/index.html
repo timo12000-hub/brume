@@ -298,7 +298,13 @@ select{background:var(--panel-solid);color:var(--ink);border:1px solid var(--lin
   <div class="opt"><div>Mode test<small>Touche la carte pour te déplacer, sans GPS</small></div><input type="checkbox" class="switch" id="demo"></div>
   <div class="row">
     <button class="btn" id="bExport">Copier ma sauvegarde</button>
+    <button class="btn" id="bImport">Restaurer une sauvegarde</button>
     <button class="btn danger" id="bReset">Tout effacer</button>
+  </div>
+  <div id="importBox" class="card" hidden>
+    Colle ici la sauvegarde copiée depuis l'ancienne version :
+    <textarea id="importText" rows="4" style="width:100%;margin-top:8px;background:var(--panel-solid);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px;font:12px var(--body)"></textarea>
+    <div class="row"><button class="btn main" id="bImportGo">Restaurer</button><button class="btn" id="bImportNo">Annuler</button></div>
   </div>
   <div id="resetConfirm" class="card" hidden>
     Effacer toute ta progression ? C'est définitif.
@@ -1339,8 +1345,34 @@ document.getElementById("avName").textContent = (AVATARS.find(a=>a.id===prefs.av
 document.getElementById("bReset").onclick = ()=>{ document.getElementById("resetConfirm").hidden = false; };
 document.getElementById("bResetNo").onclick = ()=>{ document.getElementById("resetConfirm").hidden = true; };
 document.getElementById("bResetYes").onclick = ()=>{ try{ Object.keys(localStorage).filter(k=>k.startsWith("brume_")).forEach(k=>localStorage.removeItem(k)); }catch(e){} location.reload(); };
+document.getElementById("bImport").onclick = ()=>{ document.getElementById("importBox").hidden = false; };
+document.getElementById("bImportNo").onclick = ()=>{ document.getElementById("importBox").hidden = true; };
+/* Restauration : ajoute la progression sauvegardée à l'actuelle (rien n'est effacé), après vérification du contenu */
+document.getElementById("bImportGo").onclick = ()=>{
+  let d; try{ d = JSON.parse(document.getElementById("importText").value); }catch(e){ toast("!","Sauvegarde illisible","Colle le texte complet copié avec « Copier ma sauvegarde »", "#f0c96a"); return; }
+  const key = /^-?\d{1,7}:-?\d{1,7}$/;
+  let nc = 0, np = 0, nd = 0;
+  for(const k of Array.isArray(d.cells) ? d.cells.slice(0, 2000000) : []) if(typeof k === "string" && key.test(k) && !cells.has(k)){ cells.add(k); nc++; }
+  for(const k of Array.isArray(d.halfCells) ? d.halfCells : []) if(typeof k === "string" && key.test(k)) halfCells.add(k);
+  for(const k of Array.isArray(d.lightCells) ? d.lightCells : []) if(typeof k === "string" && key.test(k)) lightCells.add(k);
+  for(const [id,p] of Object.entries(d.pois && typeof d.pois === "object" ? d.pois : {})){
+    if(!/^(n|w|r|wp)\d+$/.test(id) || !p || !isFinite(p.lat) || !isFinite(p.lng) || !CAT[p.cat]) continue;
+    const cur = pois[id];
+    if(!cur){ pois[id] = {id, lat:+p.lat, lng:+p.lng, name:String(p.name||"Lieu").slice(0,120), cat:p.cat, wiki: okUrl(p.wiki, [String(p.wiki||"").replace(/^https:\/\/([^/]+).*$/,"$1")]) && /\.wikipedia\.org$/.test(new URL(p.wiki).hostname) ? p.wiki : null,
+      hints: Array.isArray(p.hints) ? p.hints.filter(h=>typeof h === "string").map(h=>h.slice(0,160)).slice(0,4) : [], rare: Math.min(3, Math.max(1, +p.rare||1)), found: isFinite(p.found) ? +p.found : null, half: !!p.half }; np++; }
+    else if(!cur.found && isFinite(p.found) && p.found){ cur.found = +p.found; cur.half = !!p.half; np++; }
+  }
+  for(const [k,v] of Object.entries(d.days && typeof d.days === "object" ? d.days : {})){
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(k) || !v || days[k]) continue;
+    const num = x=>isFinite(x) && x >= 0 ? +x : 0;
+    days[k] = {steps:num(v.steps), dist:num(v.dist), cells:num(v.cells), estSteps:num(v.estSteps), distBike:num(v.distBike), distVeh:num(v.distVeh), pois: Array.isArray(v.pois) ? v.pois.filter(x=>typeof x === "string").slice(0,500) : []}; nd++;
+  }
+  saveAll(); drawPois(); updateHud(); map.triggerRepaint();
+  document.getElementById("importBox").hidden = true; document.getElementById("importText").value = "";
+  toast("✓","Progression restaurée", fmtArea(nc*CELL_M2)+" · "+np+(np>1?" lieux":" lieu")+" · "+nd+(nd>1?" journées":" journée"));
+};
 document.getElementById("bExport").onclick = async ()=>{
-  try{ await navigator.clipboard.writeText(JSON.stringify({cells:[...cells], pois, days})); toast("✓","Sauvegarde copiée","Colle-la dans une note pour la garder"); }
+  try{ await navigator.clipboard.writeText(JSON.stringify({v:1, cells:[...cells], halfCells:[...halfCells], lightCells:[...lightCells], pois, days})); toast("✓","Sauvegarde copiée","Colle-la dans une note pour la garder"); }
   catch(e){ toast("!","Copie impossible","Ce téléphone refuse le presse-papiers", "#f0c96a"); }
 };
 

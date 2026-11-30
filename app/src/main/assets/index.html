@@ -474,7 +474,24 @@ map.on("load", ()=>{
 });
 function apply3d(){
   for(const l of map.getStyle().layers) if(l.type==="fill-extrusion") map.setLayoutProperty(l.id,"visibility", prefs.b3d ? "visible" : "none");
-  if(map.getSource("relief")) map.setTerrain(prefs.b3d ? {source:"relief", exaggeration:1.35} : null);       // vrai relief : montagnes et vallées en volume
+  const on = prefs.b3d && !prefs.slowRelief;
+  if(map.getSource("relief")){ map.setTerrain(on ? {source:"relief", exaggeration:1.35} : null); if(on) watchRelief(); }       // vrai relief : montagnes et vallées en volume
+}
+/* garde-fou : si le relief fait ramer la carte (moins de ~10 images/s), on le coupe et on le dit */
+let reliefWatch = 0;
+function watchRelief(){
+  const id = ++reliefWatch, gaps = []; let last = 0;
+  const onRender = ()=>{ const t = performance.now(); if(last && t-last < 3000) gaps.push(t-last); last = t; };
+  map.on("render", onRender);
+  setTimeout(()=>{
+    map.off("render", onRender);
+    if(id !== reliefWatch || !map.getTerrain() || gaps.length < 4) return;
+    const med = gaps.slice().sort((a,b)=>a-b)[gaps.length>>1];
+    if(med > 100){
+      map.setTerrain(null); prefs.slowRelief = true; saveAll();
+      toast("⛰","Relief coupé", "Le téléphone ramait. Tu peux le réactiver dans Réglages.");
+    }
+  }, 6000);
 }
 let me = null, follow = true, meMarker = null;
 map.on("dragstart", ()=>setFollow(false));
@@ -1685,7 +1702,7 @@ const travelSel = document.getElementById("travel"); travelSel.value = prefs.tra
 travelSel.onchange = ()=>{ prefs.travel = travelSel.value; if(prefs.travel !== "auto") setMode(prefs.travel); else { pendingMode = null; renderMode(); } saveAll(); };
 goalSel.onchange = ()=>{ prefs.goal = +goalSel.value; updateHud(); saveAll(); };
 const opt3d = document.getElementById("opt3d"); opt3d.checked = prefs.b3d;
-opt3d.onchange = ()=>{ prefs.b3d = opt3d.checked; if(map.isStyleLoaded()) apply3d(); saveAll(); };
+opt3d.onchange = ()=>{ prefs.b3d = opt3d.checked; prefs.slowRelief = false; if(map.isStyleLoaded()) apply3d(); saveAll(); };
 const LAYERS = [
   ["mystery","Lieux mystère","Les épingles « ? » encore à découvrir","?","#173a2b"],
   ["found","Lieux découverts","Ceux que tu as déjà révélés","✓","#5fd08f"],

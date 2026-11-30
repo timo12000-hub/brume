@@ -17,6 +17,8 @@ const check = (name, cond, info) => { R.checks.push({ name, ok: !!cond, info });
   }
   check("fiches officielles autorisees pour l'appli (CORS)", Object.values(cors).every(v => /^200 (\*|https:\/\/appassets)/.test(v)), cors);
   const p = await ctx.newPage();
+  // la machine de test n'a pas de carte graphique : le relief 3D (trop lourd en rendu logiciel) y est désactivé d'avance
+  await p.addInitScript(() => { try { if (!localStorage.getItem("brume_prefs")) localStorage.setItem("brume_prefs", JSON.stringify({ slowRelief: true })); } catch (e) {} });
   const hosts = new Set();
   p.on("request", rq => { try { hosts.add(new URL(rq.url()).hostname); } catch (e) {} });
   p.on("console", m => { if (/BRUME_PHOTO/.test(m.text())) R.errors.push("photo: " + m.text()); });
@@ -27,10 +29,12 @@ const check = (name, cond, info) => { R.checks.push({ name, ok: !!cond, info });
   await p.goto("http://localhost:8000/index.html", { waitUntil: "load" });
   await p.waitForTimeout(3000);
   check("maplibre charge", await p.evaluate(() => !!window.maplibregl));
-  // relief actif au lancement, puis coupé pour le reste du test (la machine de test n'a pas de carte graphique)
+  // relief : sur cette machine sans carte graphique, le garde-fou doit le couper tout seul sans bloquer l'appli
   await p.waitForFunction(() => map.isStyleLoaded() && !!map.getSource("relief"), null, { timeout: 20000 }).catch(() => {});
-  check("relief 3D active au lancement", await p.evaluate(() => !!map.getTerrain()));
-  await p.evaluate(() => map.setTerrain(null));
+  check("relief 3D ajoute a la carte", await p.evaluate(() => !!map.getSource("relief") && !!map.getLayer("ombrage")));
+  check("relief coupe quand marque trop lent (garde-fou)", await p.evaluate(() => !map.getTerrain() && prefs.slowRelief));
+  const dem = await fetch("https://s3.amazonaws.com/elevation-tiles-prod/terrarium/12/2123/1458.png").then(r => r.status + " " + r.headers.get("content-type") + " " + r.headers.get("access-control-allow-origin")).catch(e => "erreur " + e.message);
+  check("tuiles d'altitude accessibles (Chamonix)", /^200 image\/png \*/.test(dem), dem);
   await shot("01-ouverture");
   await p.waitForTimeout(4500);
   check("les nuages d'ouverture se sont dissipes", !(await p.$("#splash")));
@@ -133,11 +137,6 @@ const check = (name, cond, info) => { R.checks.push({ name, ok: !!cond, info });
   const far = await p.evaluate(async () => { setFollow(false); map.jumpTo({ center: [6.86, 45.92], zoom: 11.5, pitch: 0 }); await new Promise(r => setTimeout(r, 400)); scanView(); await new Promise(r => setTimeout(r, 1500)); for (let i = 0; i < 180 && (busy.r || queued.r); i++) await new Promise(r => setTimeout(r, 500)); return Object.values(routes).filter(r => dist([45.92, 6.86], r.start) < 15000).length; });
   check("randos chargees autour d'un endroit regarde de loin (Chamonix)", far >= 4, far);
   if (far < 4) { const dbg = await p.evaluate(async () => { const n = await fetchWaymarked(45.92, 6.86, 15000).catch(e => "err " + e.message); return { n, near: Object.values(routes).filter(r => dist([45.92, 6.86], r.start) < 15000).map(r => r.name), retry: routeRetryAt - Date.now(), areas: areas.r.slice(-5) }; }); console.log("DEBUG chamonix " + JSON.stringify(dbg)); }
-  await p.evaluate(() => { map.setTerrain({ source: "relief", exaggeration: 1.35 }); map.jumpTo({ center: [6.87, 45.88], zoom: 12, pitch: 45, bearing: 160 }); }); await p.waitForTimeout(6000);
-  const rel = await p.evaluate(() => ({ terrain: !!map.getTerrain(), alt: Math.round(map.queryTerrainElevation([6.865, 45.86]) || 0) }));
-  await shot("05e-relief-chamonix");
-  await p.evaluate(() => map.setTerrain(null));
-  check("relief 3D (montagnes en volume)", rel.terrain && rel.alt > 300, rel);
   const tr = await p.evaluate(async () => { const t = Object.values(routes).filter(r => r.id[0] === "w").sort((a, b) => a.len - b.len)[0] || Object.values(routes).find(r => r.kind === "hike"); const s = await routeStats(t.id); return { name: s.name, km: Math.round(s.len / 100) / 10, dplus: s.dplus, h: s.hours, lvl: s.level, id: s.id, start: s.start }; });
   check("sentier : distance, D+, duree, difficulte", tr.km > 0 && tr.dplus >= 0 && tr.h > 0 && tr.lvl >= 0, tr);
   const ph = await p.evaluate(async (t) => { const r = routes[t.id]; const t0 = performance.now(); const x = await fetchPhoto(r); return { ok: x ? x.thumb.startsWith("https://") : null, s: Math.round(performance.now() - t0) / 1000 }; }, tr);

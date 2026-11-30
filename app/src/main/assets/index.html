@@ -354,6 +354,7 @@ const CELL_M2 = CELL_M*CELL_M;     // ≈ 496 m² par case
 const REVEAL_M = 40;               // rayon dévoilé autour de toi
 const DISCOVER_M = 40;             // distance pour découvrir un lieu
 const POI_RADIUS = 1000;
+const POI_MAX = 100;               // au plus 100 nouveaux lieux par zone chargée, les plus proches du centre d'abord
 const ROUTE_RADIUS = 5000;         // rayon de recherche des randos et courses
 const STEP_LEN = 0.75;
 const NATIVE = window.BrumeNative || null;
@@ -386,7 +387,7 @@ let pois = load("pois", {});
 let routes = load("routes", {});
 let days = load("days", {});
 let stepState = load("stepState", {last:null});
-let lastFetch = load("lastFetch", null), lastRouteFetch = load("lastRouteFetch", null);
+try{ localStorage.removeItem("brume_lastFetch"); localStorage.removeItem("brume_lastRouteFetch"); }catch(e){}
 let prefs = Object.assign({goal:10000, b3d:true, avatar:"dot", bg:true, travel:"auto"}, load("prefs", {}));
 prefs.layers = Object.assign({mystery:true, found:true, hist:true, land:true, cult:true, hike:true, run:true}, prefs.layers||{});
 const routesOn = ()=>prefs.layers.hike || prefs.layers.run;
@@ -394,7 +395,7 @@ try{ localStorage.removeItem("brume_trails"); localStorage.removeItem("brume_las
 let saveTimer = null;
 function saveAll(){ clearTimeout(saveTimer); saveTimer = setTimeout(()=>{
   save("cells",[...cells]); save("halfCells",[...halfCells]); save("lightCells",[...lightCells]); save("pois",pois); save("routes",routes); save("days",days); save("stepState",stepState);
-  save("lastFetch",lastFetch); save("lastRouteFetch",lastRouteFetch); save("prefs",prefs);
+  save("prefs",prefs);
 }, 800); }
 function todayKey(d=new Date()){ return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
 function dayOf(t){ const k = todayKey(t ? new Date(t) : new Date()); if(!days[k]) days[k] = {steps:0, dist:0, cells:0, pois:[], estSteps:0, distBike:0, distVeh:0}; return days[k]; }
@@ -561,7 +562,7 @@ function drawFog(){
   }
 }
 map.on("render", drawFog);
-map.on("moveend", ()=>{ drawPois(); drawRoutes(); });
+map.on("moveend", ()=>{ drawPois(); drawRoutes(); clearTimeout(viewT); viewT = setTimeout(scanView, 900); });
 map.on("zoomend", ()=>{ routeGroupsKey = ""; });
 /* sans réseau : message clair, puis reprise automatique au retour de la connexion */
 let netWarned = false;
@@ -571,7 +572,8 @@ addEventListener("online", ()=>{
   netWarned = false; setStatus("Connexion retrouvée");
   try{ map.setStyle(map.getStyle()); }catch(e){}
   poiRetryAt = 0; routeRetryAt = 0;
-  if(me){ if(!lastFetch) fetchPois(me[0],me[1]); if(routesOn() && !lastRouteFetch) fetchRoutes(me[0],me[1]); }
+  if(me){ ensurePois(me[0], me[1], POI_RADIUS); ensureRoutes(me[0], me[1], ROUTE_RADIUS); }
+  scanView();
 });
 map.on("resize", resizeFog);
 map.on("rotate", ()=>{ document.getElementById("compass").style.transform = `rotate(${-map.getBearing()}deg)`; });
@@ -738,21 +740,24 @@ async function overpass(q){
 }
 let poiRetryAt = 0, routeRetryAt = 0;
 let pending = [];
-async function fetchPois(lat,lng){
-  lastFetch = [lat,lng]; saveAll();
-  const A = `(around:${POI_RADIUS},${lat},${lng})`;
+async function fetchPois(lat,lng,radius){
+  radius = Math.round(radius || POI_RADIUS);
+  const A = `(around:${radius},${lat},${lng})`;
   const q = `[out:json][timeout:20];(
     node${A}[historic][historic!=boundary_stone];way${A}[historic~"^(castle|ruins|monument|memorial|church|chapel|fort|city_gate|tower|manor|archaeological_site)$"];
     node${A}[tourism~"^(viewpoint|attraction|museum|artwork|gallery)$"];way${A}[tourism~"^(museum|attraction)$"][name];
     node${A}[natural~"^(peak|waterfall|cave_entrance|spring|tree)$"][name];
     node${A}[amenity~"^(fountain|theatre)$"][name];nwr${A}[amenity=place_of_worship][name];
     way${A}[leisure~"^(park|garden)$"][name];
-  );out center tags 250;`;
+  );out center tags 600;`;
   setStatus("Recherche des lieux cachés…");
   let n = 0, ok = false;
   try{
     const j = await overpass(q); ok = true;
-    for(const e of j.elements){
+    // du centre vers l'extérieur, 100 nouveaux lieux au plus par zone
+    const els = (j.elements||[]).map(e=>({e, d: dist([lat,lng],[e.lat ?? e.center?.lat ?? 0, e.lon ?? e.center?.lon ?? 0])})).sort((a,b)=>a.d-b.d).map(x=>x.e);
+    for(const e of els){
+      if(n >= POI_MAX) break;
       const la = e.lat ?? e.center?.lat, ln = e.lon ?? e.center?.lon; if(la==null) continue;
       if(!Number.isInteger(e.id) || !/^(node|way|relation)$/.test(e.type) || !isFinite(la) || !isFinite(ln)) continue;
       const id = e.type[0]+e.id; if(pois[id]) continue;
@@ -762,13 +767,14 @@ async function fetchPois(lat,lng){
       pois[id] = {id, lat:la, lng:ln, name:poiName(t).slice(0,120), cat, wiki, hints:hintsFor(t), rare:rarity(t), found:null}; n++;
     }
   }catch(err){
-    try{ n = await fetchPoisWiki(lat,lng); ok = true; }catch(e){}
+    try{ n = await fetchPoisWiki(lat,lng,radius,POI_MAX); ok = true; }catch(e){}
   }
-  if(ok && n < 15){ try{ n += await fetchPoisWiki(lat,lng); }catch(e){} }   // peu de lieux : on complète avec Wikipédia
-  if(!ok){ setStatus("Lieux indisponibles pour l'instant, nouvel essai dans 1 min", true); lastFetch = null; poiRetryAt = Date.now()+60000; return; }
+  if(ok && n < 15){ try{ n += await fetchPoisWiki(lat,lng,radius,POI_MAX-n); }catch(e){} }   // peu de lieux : on complète avec Wikipédia
+  if(!ok){ setStatus("Lieux indisponibles pour l'instant, nouvel essai dans 1 min", true); poiRetryAt = Date.now()+60000; return false; }
   for(const [la,ln,t] of pending) checkPois(la,ln,t);
   pending = [];
-  saveAll(); drawPois(); setStatus(n ? n+" lieux cachés dans la brume" : "Continue d'explorer !");
+  saveAll(); drawPois(); setStatus(n ? n+" lieux cachés dans cette zone" : "Rien de caché ici, explore ailleurs");
+  return true;
 }
 /* Repli : lieux notables de Wikipédia autour de toi (API officielle, rapide et fiable) */
 const WIKI_KIND = [
@@ -780,12 +786,16 @@ const WIKI_KIND = [
   [/^(parc|jardin|square|bois)/i,"land","park"], [/^(cascade|chute)/i,"land","waterfall"], [/^(lac|étang)/i,"land","lake"],
   [/^(mont|pic|sommet|col|aiguille|dent|pointe)/i,"land","peak"], [/^(belvédère|point de vue)/i,"land","viewpoint"]
 ];
-async function fetchPoisWiki(lat,lng){
+async function fetchPoisWiki(lat,lng,radius,max){
+  radius = Math.min(10000, Math.round(radius || POI_RADIUS)); max = max == null ? POI_MAX : max;
   const u = "https://fr.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=geosearch&ggscoord="+lat.toFixed(5)+"%7C"+lng.toFixed(5)+
-            "&ggsradius="+Math.min(10000,POI_RADIUS)+"&ggslimit=100&prop=coordinates%7Cdescription&colimit=max";
+            "&ggsradius="+radius+"&ggslimit=100&prop=coordinates%7Cdescription&colimit=max";
   const j = await getJSON(u, null, 15000); let n = 0;
-  for(const pg of Object.values(j.query?.pages||{})){
-    const c = pg.coordinates?.[0]; if(!c) continue;
+  const pages = Object.values(j.query?.pages||{}).filter(pg=>pg.coordinates?.[0])
+    .sort((a,b)=>dist([lat,lng],[a.coordinates[0].lat,a.coordinates[0].lon]) - dist([lat,lng],[b.coordinates[0].lat,b.coordinates[0].lon]));
+  for(const pg of pages){
+    if(n >= max) break;
+    const c = pg.coordinates[0];
     const g = {pageid: pg.pageid, title: pg.title, lat: c.lat, lon: c.lon, desc: String(pg.description||"").slice(0,160)};
     if(!Number.isInteger(g.pageid) || !isFinite(g.lat) || !isFinite(g.lon)) continue;
     const title = String(g.title||"").slice(0,120); if(!title || /^(Liste|Gare|Station|Rue|Avenue|Boulevard|Place|Quartier|Arrondissement|Lycée|Collège|École|Hôtel)\b/i.test(title)) continue;
@@ -902,8 +912,9 @@ function simplify(l, max){ const o = l.length <= max ? l : Array.from({length:ma
 const SAC = {hiking:0, mountain_hiking:1, demanding_mountain_hiking:2, alpine_hiking:3, demanding_alpine_hiking:4, difficult_alpine_hiking:5};
 const SAC_FR = [["Facile · T1","#7fe3a5"],["Montagne · T2","#c8f169"],["Montagne exigeante · T3","#f0c96a"],["Alpine · T4","#ffb36b"],["Alpine exigeante · T5","#ff8a6b"],["Alpine difficile · T6","#ff6b6b"]];
 const EST_FR = [["Facile","#7fe3a5"],["Moyenne","#c8f169"],["Difficile","#f0c96a"],["Très difficile","#ff8a6b"]];
-async function fetchHikes(lat,lng){
-  const a = toMerc(lat-0.045, lng-0.065), b = toMerc(lat+0.045, lng+0.065);
+async function fetchHikes(lat,lng,radius){
+  const dLa = (radius||ROUTE_RADIUS)/111320, dLo = dLa/Math.cos(lat*Math.PI/180);
+  const a = toMerc(lat-dLa, lng-dLo), b = toMerc(lat+dLa, lng+dLo);
   const j = await getJSON(`${WMT}/list/by_area?bbox=${Math.round(a[0])},${Math.round(a[1])},${Math.round(b[0])},${Math.round(b[1])}&limit=30`);
   const list = (j.results||[]).filter(x=>Number.isInteger(x.id) && x.group!=="INT" && x.group!=="NAT" && !routes["w"+x.id]).slice(0,20);
   let n = 0;
@@ -933,8 +944,8 @@ async function fetchHikes(lat,lng){
   return n;
 }
 const SURF = {asphalt:"bitume", paved:"bitume", concrete:"béton", tartan:"tartan", ground:"terre", dirt:"terre", earth:"terre", gravel:"gravier", fine_gravel:"stabilisé", compacted:"stabilisé", grass:"herbe", sand:"sable", unpaved:"chemin", wood:"bois"};
-async function fetchRuns(lat,lng){
-  const A = `(around:${ROUTE_RADIUS},${lat},${lng})`;
+async function fetchRuns(lat,lng,radius){
+  const A = `(around:${Math.round(radius||ROUTE_RADIUS)},${lat},${lng})`;
   const q = `[out:json][timeout:30];(rel${A}[route~"^(running|fitness_trail)$"];way${A}[route~"^(running|fitness_trail)$"];way${A}[leisure=track][sport~"running|athletics"];);out geom 40;`;
   const j = await overpass(q); let n = 0;
   for(const e of j.elements){
@@ -957,12 +968,44 @@ async function fetchRuns(lat,lng){
   }
   return n;
 }
-async function fetchRoutes(lat,lng){
-  lastRouteFetch = [lat,lng]; saveAll();
-  const res = await Promise.allSettled([fetchHikes(lat,lng), fetchRuns(lat,lng)]);
-  if(res.every(r=>r.status==="rejected")){ lastRouteFetch = null; routeRetryAt = Date.now()+60000; }
-  saveAll(); drawRoutes();
-  return res.map(r=>r.status==="fulfilled" ? r.value : 0);
+async function fetchRoutes(lat,lng,radius){
+  const res = await Promise.allSettled([fetchHikes(lat,lng,radius), fetchRuns(lat,lng,radius)]);
+  const failed = res.every(r=>r.status==="rejected");
+  if(failed) routeRetryAt = Date.now()+60000;
+  saveAll(); routeGroupsKey = ""; drawRoutes();
+  const out = res.map(r=>r.status==="fulfilled" ? r.value : 0); out.ok = !failed;
+  return out;
+}
+
+/* ===== zones déjà chargées : on charge ce que l'écran montre, une seule fois par zone ===== */
+const areas = Object.assign({p:[], r:[]}, load("areas", {}));
+const covered = (list,lat,lng,r)=>list.some(a=>dist([a[0],a[1]],[lat,lng]) + r <= a[2]*1.05);
+function remember(list,lat,lng,r){ list.push([+lat.toFixed(5), +lng.toFixed(5), Math.round(r)]); if(list.length > 400) list.shift(); save("areas", areas); }
+const busy = {p:false, r:false}, queued = {p:null, r:null};
+async function ensurePois(lat,lng,r){
+  if(covered(areas.p,lat,lng,r) || Date.now() < poiRetryAt) return;
+  if(busy.p){ queued.p = [lat,lng,r]; return; }
+  busy.p = true;
+  try{ if(await fetchPois(lat,lng,r)) remember(areas.p,lat,lng,r); }
+  finally{ busy.p = false; if(queued.p){ const q = queued.p; queued.p = null; ensurePois(...q); } }
+}
+async function ensureRoutes(lat,lng,r){
+  if(!routesOn() || covered(areas.r,lat,lng,r) || Date.now() < routeRetryAt) return;
+  if(busy.r){ queued.r = [lat,lng,r]; return; }
+  busy.r = true;
+  try{ const res = await fetchRoutes(lat,lng,r); if(res.ok) remember(areas.r,lat,lng,r); }
+  finally{ busy.r = false; if(queued.r){ const q = queued.r; queued.r = null; ensureRoutes(...q); } }
+}
+/* ce que l'écran montre : rayon = demi-largeur de la vue (de 300 m à 3 km) */
+let viewT = 0, zoomHinted = false;
+function scanView(){
+  if(map.getZoom() < 12.5){ if(!zoomHinted){ zoomHinted = true; setStatus("Rapproche-toi pour révéler les secrets de cette zone"); } return; }
+  zoomHinted = false;
+  const c = map.getCenter(), W = map.getContainer().clientWidth, H = map.getContainer().clientHeight;
+  const side = map.unproject([0, H/2]), far = map.unproject([W/2, H*0.3]);     // bord de l'écran, et loin devant quand la carte est inclinée
+  const r = Math.min(3000, Math.max(300, Math.max(dist([c.lat,c.lng],[side.lat,side.lng]), dist([c.lat,c.lng],[far.lat,far.lng])) * 1.2));
+  ensurePois(c.lat, c.lng, r);
+  ensureRoutes(c.lat, c.lng, Math.min(8000, Math.max(2500, r*2.5)));
 }
 async function routeStats(id){
   const r = routes[id]; if(!r) return null;
@@ -1175,8 +1218,8 @@ function moveTo(lat,lng,gpsSpeed){
   if(coneMarker) coneMarker.setLngLat([lng,lat]);
   if(!hasCompass && prev && dist(prev,[lat,lng]) > 4) window.brumeHeading(bearing(prev,[lat,lng]));
   if(follow) map.easeTo({center:[lng,lat], duration:900});
-  if(Date.now() > poiRetryAt && (!lastFetch || dist(lastFetch, me) > POI_RADIUS*0.6)) fetchPois(lat,lng);
-  if(routesOn() && Date.now() > routeRetryAt && (!lastRouteFetch || dist(lastRouteFetch, me) > ROUTE_RADIUS*0.5)) fetchRoutes(lat,lng);
+  ensurePois(lat, lng, POI_RADIUS);
+  ensureRoutes(lat, lng, ROUTE_RADIUS);
   updateHud(); saveAll();
 }
 window.brumeBackground = function(pts){
@@ -1192,7 +1235,7 @@ window.brumeBackground = function(pts){
   console.log("BRUME_BG points="+pts.length+" cases="+dc+" dist="+Math.round(dd));
   if(me){ placeAvatar(); if(follow) map.jumpTo({center:[me[1],me[0]]}); }
   if(dc > 0 || dd > 20) toast("↺","Pendant ton absence", fmtDist(dd)+" marchés · "+fmtArea(dc*CELL_M2)+" dévoilés"+(df ? " · "+df+" lieu"+(df>1?"x":"") : ""));
-  if(me && Date.now() > poiRetryAt && (!lastFetch || dist(lastFetch, me) > POI_RADIUS*0.6)) fetchPois(me[0],me[1]);
+  if(me && !covered(areas.p, me[0], me[1], POI_RADIUS)) ensurePois(me[0], me[1], POI_RADIUS);
   else if(pending.length){ for(const [la,ln,t] of pending) checkPois(la,ln,t); pending = []; }
   map.triggerRepaint(); updateHud(); drawPois(); saveAll();
 };
@@ -1375,7 +1418,7 @@ function renderLayers(){
       prefs.layers[k] = cb.checked;
       if(selRoute && !prefs.layers[selRoute.kind]){ selRoute = null; if(openPopup) openPopup.remove(); }
       drawPois(); drawRoutes(); map.triggerRepaint();
-      if((k==="hike"||k==="run") && cb.checked && me && Date.now() > routeRetryAt) fetchRoutes(me[0],me[1]);
+      if((k==="hike"||k==="run") && cb.checked){ areas.r = []; scanView(); }
       saveAll();
     };
     row.append(sw, tx, cb); box.append(row);

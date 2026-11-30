@@ -33,7 +33,7 @@ const check = (name, cond, info) => { R.checks.push({ name, ok: !!cond, info });
   await p.waitForFunction(() => map.isStyleLoaded() && !!map.getSource("relief"), null, { timeout: 20000 }).catch(() => {});
   check("relief 3D ajoute a la carte", await p.evaluate(() => !!map.getSource("relief") && !!map.getLayer("ombrage")));
   check("relief coupe quand marque trop lent (garde-fou)", await p.evaluate(() => !map.getTerrain() && prefs.slowRelief));
-  const dem = await fetch("https://s3.amazonaws.com/elevation-tiles-prod/terrarium/12/2123/1458.png").then(r => r.status + " " + r.headers.get("content-type") + " " + r.headers.get("access-control-allow-origin")).catch(e => "erreur " + e.message);
+  const dem = await fetch("https://s3.amazonaws.com/elevation-tiles-prod/terrarium/12/2123/1458.png", { headers: { Origin: "https://appassets.androidplatform.net" } }).then(r => r.status + " " + r.headers.get("content-type") + " " + r.headers.get("access-control-allow-origin")).catch(e => "erreur " + e.message);
   check("tuiles d'altitude accessibles (Chamonix)", /^200 image\/png \*/.test(dem), dem);
   await shot("01-ouverture");
   await p.waitForTimeout(4500);

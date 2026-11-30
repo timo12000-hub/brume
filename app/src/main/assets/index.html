@@ -217,6 +217,10 @@ select{background:var(--panel-solid);color:var(--ink);border:1px solid var(--lin
 .pin::after{content:"";position:absolute;bottom:2px;left:50%;width:2px;height:8px;margin-left:-1px;background:rgba(255,255,255,.85);border-radius:1px}
 .pin.unknown i{background:rgba(23,58,43,.92);border-color:var(--leaf);color:var(--lime);font-size:15px}
 .pin.unknown::after{background:var(--leaf)}
+.pclu{min-width:38px;height:38px;padding:0 8px;border-radius:19px;display:flex;align-items:center;justify-content:center;gap:4px;cursor:pointer;
+  background:rgba(23,58,43,.94);border:2px solid var(--leaf);color:var(--lime);font:800 14px/1 var(--display);box-shadow:0 4px 12px rgba(0,0,0,.4)}
+.pclu small{font:700 11px var(--body);color:var(--ink);opacity:.8}
+.pclu.done{border-color:#fff;color:#0b1d15;background:var(--leaf)}
 .rpin{height:30px;padding:0 9px 0 6px;border-radius:99px;background:#2a1d10;border:2px solid var(--hike);color:var(--hike);display:flex;align-items:center;gap:4px;font:700 11px var(--body);box-shadow:0 4px 10px rgba(0,0,0,.4);cursor:pointer;white-space:nowrap}
 .rpin.run{background:#2a1020;border-color:var(--run);color:var(--run)}
 .rpin svg{width:17px;height:17px}
@@ -650,7 +654,7 @@ async function wxHere(){
     if(first == null) txt = "☀︎ Pas de pluie prévue ici d'ici 2 h";
     else { const m = Math.max(0, Math.round((new Date(t[first]).getTime() - now)/60000)), snow = sn[first] > 0;
       txt = (snow ? "❄ Neige " : "☂ Pluie ")+kind(maxR)+(m <= 10 ? " en ce moment" : " dans "+(m < 60 ? m+" min" : Math.floor(m/60)+" h "+String(m%60).padStart(2,"0")))+" ("+maxR.toFixed(1).replace(".",",")+" mm/h au plus)"; }
-    const bars = el("div","bars"); for(const i of idx){ const b = el("i"); b.style.height = Math.min(100, pr[i]*4/8*100)+"%"; b.title = t[i]; bars.append(b); }
+    const bars = el("div","bars"); if(first == null) bars.hidden = true; for(const i of idx){ const b = el("i"); b.style.height = Math.min(100, pr[i]*4/8*100)+"%"; b.title = t[i]; bars.append(b); }
     box.replaceChildren(document.createTextNode(txt), bars);
   }catch(e){ box.textContent = "Prévision indisponible pour l'instant"; console.log("BRUME_WX "+(e && e.message)); }
 }
@@ -1356,10 +1360,35 @@ function inBounds(lat,lng){
   return lat > b.getSouth()-pa && lat < b.getNorth()+pa && lng > b.getWest()-po && lng < b.getEast()+po;
 }
 const inView = (lat,lng)=>map.getZoom() >= 12.5 && inBounds(lat,lng);      // épingles de lieux : vue rapprochée seulement
+/* vue éloignée : les épingles proches se regroupent en bulles (« 12 ? »), touche pour zoomer dessus */
+const clusterMarkers = {}; let clusterKey = "";
 function drawPois(){
   if(typeof pickGuide === "function") pickGuide();
+  const z = map.getZoom(), grouped = new Set();
+  if(z < 15.3){
+    const cell = 46, cells = new Map();
+    for(const p of Object.values(pois)){
+      if(!poiVisible(p) || !inView(p.lat,p.lng)) continue;
+      const q = map.project([p.lng,p.lat]), k = Math.floor(q.x/cell)+":"+Math.floor(q.y/cell);
+      let c = cells.get(k); if(!c){ c = {items:[], x:0, y:0}; cells.set(k, c); } c.items.push(p); c.x += q.x; c.y += q.y;
+    }
+    const big = [...cells.values()].filter(c=>c.items.length >= 3);
+    for(const c of big) for(const p of c.items) grouped.add(p.id);
+    const key = big.map(c=>c.items.map(p=>p.id+(p.found?"f":"")).join(",")).join("|");
+    if(key !== clusterKey){
+      clusterKey = key;
+      for(const id in clusterMarkers){ clusterMarkers[id].remove(); delete clusterMarkers[id]; }
+      big.forEach((c,i)=>{
+        const open = c.items.filter(p=>!p.found).length, d = el("div","pclu"+(open ? "" : " done"));
+        d.append(document.createTextNode(open ? open+" ?" : "✓ "+c.items.length)); if(open && open < c.items.length) d.append(el("small",null,"+"+(c.items.length-open)+" ✓"));
+        const ll = map.unproject([c.x/c.items.length, c.y/c.items.length]);
+        d.addEventListener("click", ev=>{ ev.stopPropagation(); setFollow(false); map.easeTo({center:ll, zoom:Math.min(17, map.getZoom()+2), duration:700}); });
+        clusterMarkers["c"+i] = new maplibregl.Marker({element:d}).setLngLat(ll).addTo(map);
+      });
+    }
+  } else if(clusterKey){ clusterKey = ""; for(const id in clusterMarkers){ clusterMarkers[id].remove(); delete clusterMarkers[id]; } }
   for(const p of Object.values(pois)){
-    if(!poiVisible(p) || !inView(p.lat,p.lng)){ if(markers[p.id]){ markers[p.id].m.remove(); delete markers[p.id]; } continue; }
+    if(grouped.has(p.id) || !poiVisible(p) || !inView(p.lat,p.lng)){ if(markers[p.id]){ markers[p.id].m.remove(); delete markers[p.id]; } continue; }
     const key = p.found ? "f" : "u";
     if(markers[p.id]?.key === key) continue;
     markers[p.id]?.m.remove();

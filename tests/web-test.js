@@ -408,6 +408,13 @@ const shot = async n => { try { await p.evaluate(() => new Promise(r => { if (!w
     for (let i = 1; i <= 20; i++) { const before = cells.size; moveTo(la + i * 0.0014, ln); if (cells.size > before) ok++; }
     const r = { mode, sauts_qui_devoilent: ok, cases: cells.size - c0 }; d.checked = false; prefs.demoR = 40; return r; });
   check("mode test : chaque toucher devoile la brume (cercle 100 m)", dm.mode === "walk" && dm.sauts_qui_devoilent >= 19, dm);
+  // vue eloignee : les « ? » se regroupent en bulles
+  await p.evaluate(() => { setFollow(false); map.jumpTo({ center: [me[1], me[0]], zoom: 13.2, pitch: 0 }); drawPois(); });
+  const cl = await p.evaluate(() => ({ bulles: document.querySelectorAll(".pclu").length, epingles: document.querySelectorAll(".pin").length, texte: document.querySelector(".pclu")?.textContent }));
+  check("vue eloignee : lieux regroupes en bulles lisibles", cl.bulles >= 1 && cl.epingles < 40, cl);
+  await shot("08i-bulles");
+  await p.evaluate(() => { map.jumpTo({ center: [me[1], me[0]], zoom: 16.5, pitch: 55 }); drawPois(); setFollow(true); });
+  check("vue rapprochee : plus de bulles", await p.evaluate(() => document.querySelectorAll(".pclu").length === 0));
   // tous les textes rentrent dans leurs cases (telephone 412 px, puis petit telephone 360 px)
   await scanScreens("412px");
   await p.setViewportSize({ width: 360, height: 740 }); await p.waitForTimeout(800);

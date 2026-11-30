@@ -767,7 +767,7 @@ const WIKI_KIND = [
 ];
 async function fetchPoisWiki(lat,lng){
   const u = "https://fr.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=geosearch&ggscoord="+lat.toFixed(5)+"%7C"+lng.toFixed(5)+
-            "&ggsradius="+Math.min(10000,POI_RADIUS)+"&ggslimit=100&prop=coordinates%7Cdescription";
+            "&ggsradius="+Math.min(10000,POI_RADIUS)+"&ggslimit=100&prop=coordinates%7Cdescription&colimit=max";
   const j = await getJSON(u, null, 15000); let n = 0;
   for(const pg of Object.values(j.query?.pages||{})){
     const c = pg.coordinates?.[0]; if(!c) continue;

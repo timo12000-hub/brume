@@ -284,8 +284,22 @@ const shot = async n => { try { await p.evaluate(() => new Promise(r => { if (!w
   await p.evaluate(() => wxPlay(true)); await p.waitForTimeout(2300);
   const w2 = await p.evaluate(() => { const i = wx.i; wxPlay(false); return { i, couches: wx.layers.size }; });
   check("meteo : animation (lecture)", w2.couches >= 2, w2);
-  // diagnostic memoire : la page grossit-elle apres le zoom arriere avec la meteo ?
-  await p.evaluate(() => map.jumpTo({ center: [me[1], me[0]], zoom: 13, pitch: 0 }));
+  // diagnostic : si la page se fige, on la met en pause et on note la fonction qui tourne
+  const cdp = await ctx.newCDPSession(p); await cdp.send("Debugger.enable");
+  const stackOnHang = async (label, fn) => {
+    let done = false; const pr = p.evaluate(fn).then(v => { done = true; return v; });
+    const r = await Promise.race([pr, new Promise(res => setTimeout(() => res("__HANG__"), 20000))]);
+    if (r !== "__HANG__") return r;
+    const paused = new Promise(res => cdp.once("Debugger.paused", res));
+    await cdp.send("Debugger.pause"); const ev = await Promise.race([paused, new Promise(res => setTimeout(() => res(null), 10000))]);
+    const frames = ev ? ev.callFrames.slice(0, 12).map(f => (f.functionName || "(anonyme)") + " @" + (f.location.lineNumber + 1)) : ["pas de pause possible"];
+    console.log("FIGE pendant « " + label + " » : " + frames.join(" <- "));
+    fs.writeFileSync(`${out}/fige.txt`, label + "\n" + frames.join("\n"));
+    await cdp.send("Debugger.resume").catch(() => {});
+    throw new Error("page figee : " + label);
+  };
+  await stackOnHang("zoom 13 apres la meteo", () => map.jumpTo({ center: [me[1], me[0]], zoom: 13, pitch: 0 }));
+  await stackOnHang("rendu apres zoom", () => new Promise(r => setTimeout(r, 3000)));
   for (let s = 0; s < 12; s++) {
     await p.waitForTimeout(1000);
     const m = await p.evaluate(() => ({ mo: Math.round((performance.memory?.usedJSHeapSize || 0) / 1e6), tuiles: Object.values(map.style.sourceCaches || map.style.tileManagers || {}).reduce((a, c) => a + Object.keys(c._tiles || {}).length, 0), rendus: (window.__r = (window.__r || 0)) })).catch(e => ({ err: e.message }));

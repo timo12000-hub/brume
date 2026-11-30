@@ -347,7 +347,7 @@ select{background:var(--panel-solid);color:var(--ink);border:1px solid var(--lin
   <h2>Calques</h2>
   <div class="sub">Coche ce que tu veux voir sur la carte.</div>
   <div class="seg" id="baseSeg"><button data-b="plan">Plan</button><button data-b="sat">Satellite</button></div>
-  <div class="opt wxopt"><div>Pluie en direct<small>Radar des précipitations et leur intensité, 2 h passées et 1 h de prévision</small></div><input type="checkbox" class="switch" id="optWx"></div>
+  <div class="opt wxopt"><div>Pluie en direct<small>Radar des précipitations et leur intensité : la dernière heure et l'heure qui vient</small></div><input type="checkbox" class="switch" id="optWx"></div>
   <div id="layerList"></div>
 </div>
 <div class="sheet" id="sAvatar" hidden>
@@ -602,7 +602,8 @@ async function wxLoad(){
       if(!okUrl(j.host + "/", S.hosts)) continue;
       const past = (j.radar?.past||[]).filter(f=>isFinite(f.time) && /^\/v2\/radar\/[\w-]+$/.test(f.path||"")), now = (j.radar?.nowcast||[]).filter(f=>isFinite(f.time) && /^\/v2\/radar\/[\w-]+$/.test(f.path||""));
       if(!past.length) continue;
-      wx.frames = past.map(f=>({...f, fc:false})).concat(now.map(f=>({...f, fc:true}))).slice(-24);
+      // 1 h passée + 1 h de prévision : assez pour voir où va la pluie, sans charger le téléphone
+      wx.frames = past.slice(-7).map(f=>({...f, fc:false})).concat(now.slice(0,6).map(f=>({...f, fc:true})));
       wx.src = S; wx.host = j.host; wx.loadedAt = Date.now();
       return true;
     }catch(e){}

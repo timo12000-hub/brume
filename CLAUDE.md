@@ -16,7 +16,7 @@ Tout est gratuit et libre (aucune clé d'API).
 - Fluidité : brume à résolution 1×, index spatial par paquets de 8×8 cases (fogIndex), carte pixelRatio ≤ 2 ; relief 3D (Terrain Tiles) coupé automatiquement si < 10 images/s.
 - Vue satellite (bouton satellite + Calques → Plan/Satellite) : IGN ortho (France), swisstopo SWISSIMAGE (Suisse), EOX Sentinel-2 cloudless 2016 ailleurs ; aplats masqués, routes estompées.
 - Jeu : 18 succès (Carnet → Succès, toast au déblocage), série de jours (≥ 1 000 pas ou 700 m), flèche au bord de l'écran vers le lieu mystère le plus proche (< 3 km), gerbe de lumière à chaque découverte.
-- Météo (Calques → Pluie en direct, optionnel) : radar EUMETNET OPERA via LibreWXR (CC BY 4.0, 2 h passées + 1 h de prévision), RainViewer en secours (zoom 7), animation + curseur, légende d'intensité (Universal Blue), « pluie ici » au quart d'heure sur 2 h (Open-Meteo minutely_15) ; brume atténuée quand la météo est affichée.
+- Météo (Calques → Pluie en direct, optionnel) : radar EUMETNET OPERA via LibreWXR (CC BY 4.0, 1 h passée + 1 h de prévision), RainViewer en secours (zoom 7), animation + curseur, légende d'intensité (Universal Blue), « pluie ici » au quart d'heure sur 2 h (Open-Meteo minutely_15) ; brume atténuée quand la météo est affichée.
 - Calques cochables : lieux mystère, découverts, histoire, panoramas, culture, randos, courses.
 - 10 explorateurs animés (Réglages → Mon explorateur), cône de direction du regard (boussole du téléphone, sinon sens de la marche).
 - Podomètre (capteur TYPE_STEP_COUNTER), journées avec graphique 7 jours.

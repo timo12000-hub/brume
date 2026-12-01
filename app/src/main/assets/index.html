@@ -682,9 +682,9 @@ async function wxHere(){
     const first = idx.find(i=>pr[i] >= 0.1), maxR = Math.max(0, ...idx.map(i=>pr[i]*4));     // mm par quart d'heure → mm/h
     const kind = v=>v < 1 ? "faible" : v < 4 ? "modérée" : v < 10 ? "forte" : "très forte";
     let txt;
-    if(first == null) txt = "☀︎ Pas de pluie prévue ici d'ici 2 h";
+    if(first == null) txt = "Pas de pluie prévue ici d'ici 2 h";
     else { const m = Math.max(0, Math.round((new Date(t[first]).getTime() - now)/60000)), snow = sn[first] > 0;
-      txt = (snow ? "❄ Neige " : "☂ Pluie ")+kind(maxR)+(m <= 10 ? " en ce moment" : " dans "+(m < 60 ? m+" min" : Math.floor(m/60)+" h "+String(m%60).padStart(2,"0")))+" ("+maxR.toFixed(1).replace(".",",")+" mm/h au plus)"; }
+      txt = (snow ? "Neige " : "Pluie ")+kind(maxR)+(m <= 10 ? " en ce moment" : " dans "+(m < 60 ? m+" min" : Math.floor(m/60)+" h "+String(m%60).padStart(2,"0")))+" ("+maxR.toFixed(1).replace(".",",")+" mm/h au plus)"; }
     const bars = el("div","bars"); if(first == null) bars.hidden = true; for(const i of idx){ const b = el("i"); b.style.height = Math.min(100, pr[i]*4/8*100)+"%"; b.title = t[i]; bars.append(b); }
     box.replaceChildren(document.createTextNode(txt), bars);
   }catch(e){ box.textContent = "Prévision indisponible pour l'instant"; console.log("BRUME_WX "+(e && e.message)); }
@@ -719,7 +719,7 @@ function watchRelief(){
     const med = gaps.slice().sort((a,b)=>a-b)[gaps.length>>1];
     if(med > 100){
       map.setTerrain(null); prefs.slowRelief = true; saveAll();
-      toast("⛰","Relief coupé", "Le téléphone ramait. Tu peux le réactiver dans Réglages.");
+      toast("!","Relief coupé", "Le téléphone ramait. Tu peux le réactiver dans Réglages.");
     }
   }, 6000);
 }

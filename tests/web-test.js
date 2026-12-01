@@ -4,7 +4,8 @@ const fs = require("fs");
 const out = process.argv[2] || "out"; fs.mkdirSync(out, { recursive: true });
 const R = { ok: true, checks: [], errors: [] };
 const errCount = {};
-const pushErr = (m) => { const k = m.slice(0, 160); errCount[k] = (errCount[k] || 0) + 1; if (errCount[k] === 1 && R.errors.length < 300) R.errors.push(m.slice(0, 600)); if (errCount[k] === 1000) console.log("ERREUR EN BOUCLE : " + k); };
+const pushErr = (m) => { if (/at predicate \(eval at evaluate/.test(m)) return;      // fonction d'attente de Playwright, pas l'appli
+  const k = m.slice(0, 160); errCount[k] = (errCount[k] || 0) + 1; if (errCount[k] === 1 && R.errors.length < 300) R.errors.push(m.slice(0, 600)); if (errCount[k] === 1000) console.log("ERREUR EN BOUCLE : " + k); };
 let lastMem = 0;
 const check = (name, cond, info) => { const mb = Math.round(process.memoryUsage().heapUsed / 1e6); if (mb - lastMem > 150) { console.log("memoire du test : " + mb + " Mo"); lastMem = mb; } R.checks.push({ name, ok: !!cond, info }); if (!cond) R.ok = false; console.log((cond ? "OK  " : "FAIL") + " " + name + (info !== undefined ? " -> " + JSON.stringify(info) : "")); };
 
@@ -218,7 +219,7 @@ const shot = async n => { try { await p.evaluate(() => new Promise(r => { if (!w
     await p.waitForFunction(() => document.querySelectorAll("#rcard .photo .slide").length >= 2, null, { timeout: 25000 }).catch(() => {});
     const car = await p.evaluate(async () => { const tr = document.querySelector("#rcard .photo .track"); if (!tr) return { slides: 0 }; const n = tr.children.length; tr.scrollTo({ left: tr.clientWidth, behavior: "instant" }); await new Promise(r => setTimeout(r, 300)); const on = [...document.querySelectorAll("#rcard .photo .dots i")].findIndex(d => d.classList.contains("on")); return { slides: n, point_actif_apres_glissement: on }; });
     if (k === "g") check("carrousel de photos (plusieurs images, on glisse)", car.slides >= 2 && car.point_actif_apres_glissement === 1, car);
-    else console.log("INFO photos d'une boucle OSM (Wikimedia Commons, selon le reseau) : " + JSON.stringify(car));
+    else check("photos d'une boucle OSM (Wikimedia Commons)", car.slides >= 1, car);
     await shot("05f-carrousel-" + k);
   }
   await p.evaluate(() => { const r = Object.values(routes).find(r => r.id[0] === "w"); if (r) openRoute(r.id); }); await p.waitForTimeout(1500);
@@ -279,9 +280,10 @@ const shot = async n => { try { await p.evaluate(() => new Promise(r => { if (!w
   await p.evaluate(() => { const o = document.getElementById("optWx"); o.checked = true; o.onchange({ target: o }); });
   await p.waitForFunction(() => wx.frames.length > 0 && wx.layers.size > 0, null, { timeout: 20000 }).catch(() => {});
   await p.evaluate(() => closeSheets()); await p.waitForTimeout(3000);
+  await p.waitForFunction(() => document.getElementById("wxHere").textContent !== "…", null, { timeout: 20000 }).catch(() => {});
   const w1 = await p.evaluate(() => ({ source: wx.src && wx.src.json, images: wx.frames.length, prevision: wx.frames.filter(f => f.fc).length, calque: [...wx.layers].length, etiquette: document.getElementById("wxLabel").textContent, ici: document.getElementById("wxHere").textContent, barre: !document.getElementById("wxbar").hidden }));
   check("meteo : radar de pluie charge (images passees + prevision)", w1.images >= 6 && w1.calque >= 1 && w1.barre && /maintenant|il y a|prévision/.test(w1.etiquette), w1);
-  if (/indisponible/.test(w1.ici)) console.log("INFO prevision ici : Open-Meteo refuse la machine de test (trop de requetes) -> " + w1.ici);
+  if (/indisponible|^…$/.test(w1.ici)) console.log("INFO prevision ici : Open-Meteo refuse la machine de test (trop de requetes) -> " + w1.ici);
   else check("meteo : pluie prevue ici (Open-Meteo)", /pluie|neige|Pas de pluie/i.test(w1.ici), w1.ici);
   await p.evaluate(() => wxPlay(true)); await p.waitForTimeout(2300);
   const w2 = await p.evaluate(() => { const i = wx.i; wxPlay(false); return { i, couches: wx.layers.size }; });

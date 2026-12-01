@@ -1884,14 +1884,16 @@ function routePopup(r){
   if(r.diff || r.sac != null) showDiff(lv, r); else lv.append(el("small",null,"difficulté…"));
   if(r.kind==="run" && (r.surface || r.lit)) box.append(el("div","meta", [r.surface ? "Sol : "+r.surface : null, r.lit ? "éclairé la nuit" : null].filter(Boolean).join(" · ")));
   const vpsP = r.kind==="hike" && r.id[0]!=="g" && !r.desc && !r.osmDesc ? Promise.race([viewpointsOf(r), new Promise(ok=>setTimeout(()=>ok(null), 9000))]).catch(()=>null) : null;
-  routeStats(r.id).then(async ()=>{
+  // même si les altitudes ne répondent pas, la fiche se complète (photos, difficulté estimée…)
+  routeStats(r.id).catch(()=>{}).then(async ()=>{
     dP.firstChild.textContent = r.dplus != null ? r.dplus+" m" : "–";
     du.firstChild.textContent = r.hours ? fmtHours(r.hours) : "–";
     showDiff(lv, r);
     if(vpsP){ await vpsP; desc.textContent = hikeText(r); }
     if(fig && !(r.photo && r.photo.own)){
       setTimeout(()=>{ if(fig && !track){ fig.remove(); fig = null; } }, 15000);       // rien trouvé à temps : on n'encombre pas la fiche
-      fetchPhoto(r).then(ph=>{ showPhoto(ph); return fetchMorePhotos(r); }).then(list=>fig && showPhotos(list)).catch(()=>{});
+      // la 1re photo s'affiche dès qu'elle est trouvée ; s'il n'y en a pas, on attend les suivantes avant de retirer l'emplacement
+      fetchPhoto(r).then(ph=>{ if(ph) showPhoto(ph); return fetchMorePhotos(r); }).then(list=>fig && showPhotos(list)).catch(()=>{ if(fig && !track){ fig.remove(); fig = null; } });
     }
   });
   const row = el("div","row");

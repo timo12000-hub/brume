@@ -1687,13 +1687,33 @@ function scanView(){
   ensurePois(c.lat, c.lng, Math.min(3000, Math.max(300, half)));
   ensureLove(c.lat, c.lng, Math.min(2500, Math.max(300, half)));
 }
+/* altitudes lues directement dans les tuiles « Terrain Tiles » (format terrarium, zoom 12 ≈ 38 m) */
+const demTiles = new Map();
+function demTile(z, x, y){
+  const k = z+"/"+x+"/"+y; if(demTiles.has(k)) return demTiles.get(k);
+  const pr = fetch("https://s3.amazonaws.com/elevation-tiles-prod/terrarium/"+k+".png", {credentials:"omit"}).then(r=>{ if(!r.ok) throw new Error("HTTP "+r.status); return r.blob(); })
+    .then(b=>createImageBitmap(b)).then(img=>{ const c = document.createElement("canvas"); c.width = c.height = 256; const g = c.getContext("2d", {willReadFrequently:true}); g.drawImage(img,0,0); return g.getImageData(0,0,256,256).data; });
+  demTiles.set(k, pr); pr.catch(()=>demTiles.delete(k)); return pr;
+}
+async function demElevations(pts){
+  const z = 12, n = 2**z, out = [];
+  for(const [lat,lng] of pts){
+    const x = (lng+180)/360*n, s = Math.sin(lat*Math.PI/180), y = (0.5 - Math.log((1+s)/(1-s))/(4*Math.PI))*n;
+    const tx = Math.floor(x), ty = Math.floor(y), px = Math.min(255, Math.floor((x-tx)*256)), py = Math.min(255, Math.floor((y-ty)*256));
+    const d = await demTile(z, tx, ty), i = (py*256+px)*4;
+    out.push(d[i]*256 + d[i+1] + d[i+2]/256 - 32768);
+  }
+  return out;
+}
 async function routeStats(id){
   const r = routes[id]; if(!r) return null;
   if(r.dplus == null && r.len > 600){
     const pts = simplify(r.geom, 100);
     try{
       const u = "https://api.open-meteo.com/v1/elevation?latitude="+pts.map(p=>p[0].toFixed(5)).join(",")+"&longitude="+pts.map(p=>p[1].toFixed(5)).join(",");
-      const e = ((await getJSONRetry(u, 20000)).elevation || []).filter(v=>typeof v === "number" && isFinite(v));
+      let e;
+      try{ e = ((await getJSONRetry(u, 20000)).elevation || []).filter(v=>typeof v === "number" && isFinite(v)); }
+      catch(err){ e = await demElevations(pts); }          // Open-Meteo indisponible : on lit les altitudes dans les tuiles du relief
       let up = 0, down = 0, ref = e[0];
       for(let i=1;i<e.length;i++){ const d = e[i]-ref; if(Math.abs(d) >= 4){ if(d>0) up += d; else down -= d; ref = e[i]; } }
       if(e.length){

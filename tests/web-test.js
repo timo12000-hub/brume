@@ -278,6 +278,9 @@ const shot = async n => { try { await p.evaluate(() => new Promise(r => { if (!w
   await p.tap('label.layer:has(#ly-mystery)'); await p.waitForTimeout(400);
   check("recocher les fait revenir", await p.evaluate(() => document.querySelectorAll(".pin").length) === pinsBefore);
   await p.tap("#sLayers .close"); await p.waitForTimeout(300);
+  // altitudes de secours (tuiles du relief) : Chamonix ~1035 m, aiguille du Midi ~3800 m
+  const demAlt = await p.evaluate(async () => { try { return (await demElevations([[45.9237, 6.8694], [45.8786, 6.8874]])).map(Math.round); } catch (e) { return "erreur " + e.message; } });
+  check("altitudes de secours lues dans le relief", Array.isArray(demAlt) && Math.abs(demAlt[0] - 1035) < 120 && demAlt[1] > 3300, demAlt);
   // filtre de longueur des randos
   const lf = await p.evaluate(() => { const all = Object.values(routes).filter(r => r.kind === "hike"); prefs.hikeLen = "s"; const s = all.filter(hikeLenOk).every(r => r.len < 8000); const n = all.filter(hikeLenOk).length; prefs.hikeLen = "all"; return { courtes_seulement: s, n, total: all.length }; });
   check("filtre de longueur des randos", lf.courtes_seulement && lf.n <= lf.total, lf);

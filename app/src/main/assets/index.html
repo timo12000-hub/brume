@@ -204,7 +204,8 @@ select{background:var(--panel-solid);color:var(--ink);border:1px solid var(--lin
 @keyframes ring{from{transform:scale(.2);opacity:1}to{transform:scale(2.6);opacity:0}}
 .badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin-top:6px}
 .badge2{padding:10px 8px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.04);text-align:center;min-width:0}
-.badge2 .em{font-size:26px;line-height:1.1;filter:grayscale(1) opacity(.35)}.badge2.on .em{filter:none}
+.badge2 .em{width:30px;height:30px;margin:0 auto;color:var(--muted);opacity:.45}.badge2 .em svg{width:100%;height:100%}.badge2.on .em{color:var(--lime);opacity:1}
+.toast .ic svg{width:22px;height:22px;color:#0b1d15}
 .badge2 b{display:block;font:700 12.5px var(--display);margin-top:4px;color:var(--ink)}.badge2 small{display:block;font-size:10.5px;color:var(--muted);line-height:1.3;margin-top:2px}
 .badge2 .bar{height:4px;border-radius:9px;background:var(--line);margin-top:6px;overflow:hidden}.badge2 .bar i{display:block;height:100%;background:var(--leaf)}
 .badge2.on{border-color:rgba(200,241,105,.5);background:rgba(200,241,105,.08)}
@@ -2151,6 +2152,8 @@ function streak(){
   return n;
 }
 /* succès */
+const ACH_ICON = {"🔍": "<circle cx=\"10.5\" cy=\"10.5\" r=\"6\"/><path d=\"M15 15l5 5\"/>", "🧭": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M15.5 8.5l-2 5-5 2 2-5z\"/>", "🗺️": "<path d=\"M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z\"/><path d=\"M9 4v14M15 6v14\"/>", "🏆": "<path d=\"M8 4h8v5a4 4 0 0 1-8 0z\"/><path d=\"M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8\"/>", "🏰": "<path d=\"M4 20V9h3V6h2v3h2V6h2v3h2V6h2v3h3v11z\"/><path d=\"M10 20v-4a2 2 0 0 1 4 0v4\"/>", "🏞️": "<path d=\"M3 19l6-9 4 5 3-4 5 8z\"/><circle cx=\"17\" cy=\"6\" r=\"2\"/>", "🎭": "<path d=\"M5 5h9v6a4.5 4.5 0 0 1-9 0z\"/><path d=\"M8 9h.01M11 9h.01M8 12.5q1.5 1 3 0\"/><path d=\"M14 9h5v5a4.5 4.5 0 0 1-6.5 4\"/>", "💞": "<path d=\"M9 18c-4-3-6-5-6-8a3 3 0 0 1 6-1 3 3 0 0 1 6 1c0 3-2 5-6 8z\"/><path d=\"M15 6.5a2.5 2.5 0 0 1 5 .8c0 2-1.4 3.4-4 5.4\"/>", "💎": "<path d=\"M6 4h12l3 5-9 11L3 9z\"/><path d=\"M3 9h18M9 4l3 16 3-16\"/>", "🌫️": "<path d=\"M4 9h12M7 13h13M4 17h11\"/><path d=\"M16 9a3 3 0 1 0-3-4\"/>", "☀️": "<circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4\"/>", "🌍": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18\"/>", "👟": "<path d=\"M3 16v-5l4-1 3 3 5 1 5 2v2H3z\"/><path d=\"M3 18h17\"/>", "🥾": "<path d=\"M7 3h6v9l6 3v4H5V3z\"/><path d=\"M5 19h14M9 7h4M9 10h4\"/>", "🔥": "<path d=\"M12 21a6 6 0 0 0 6-6c0-4-3-6-4-10-2 2-3 4-3 6-1-1-2-2-2-3-2 2-3 4-3 7a6 6 0 0 0 6 6z\"/>", "⚡": "<path d=\"M13 3L5 14h6l-1 7 8-11h-6z\"/>", "🌅": "<path d=\"M3 18h18M6 14a6 6 0 0 1 12 0\"/><path d=\"M12 4v3M5 8l2 2M19 8l-2 2\"/>", "🌙": "<path d=\"M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z\"/>"};
+const achSvg = em=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+(ACH_ICON[em]||"")+'</svg>';
 const ACH = [
   ["first","🔍","Premier pas","Découvrir un lieu",()=>nFound(),1],
   ["ten","🧭","Curieux","10 lieux découverts",()=>nFound(),10],
@@ -2175,7 +2178,7 @@ function nFound(cat){ let n = 0; for(const p of Object.values(pois)) if(p.found 
 function checkAchievements(quiet){
   prefs.ach = prefs.ach || {}; let fresh = null;
   for(const [id,em,name,,val,goal] of ACH){ if(prefs.ach[id]) continue; let v = 0; try{ v = val(); }catch(e){} if(v >= goal){ prefs.ach[id] = Date.now(); fresh = [em,name]; } }
-  if(fresh && !quiet) setTimeout(()=>toast(fresh[0], "Succès : "+fresh[1], "Retrouve tous tes succès dans le Carnet", "#c8f169"), 1800);
+  if(fresh && !quiet) setTimeout(()=>{ toast("", "Succès : "+fresh[1], "Retrouve tous tes succès dans le Carnet", "#c8f169"); const ic = document.querySelector(".toast .ic"); if(ic) ic.innerHTML = achSvg(fresh[0]); }, 1800);
   if(fresh) saveAll();
 }
 
@@ -2269,7 +2272,8 @@ function renderJournal(){
     for(const [id,em,name,desc,val,goal] of ACH){
       const on = !!(prefs.ach||{})[id], b = el("div","badge2"+(on?" on":""));
       let v = 0; try{ v = Math.min(goal, val()); }catch(e){}
-      b.append(el("div","em",em), el("b",null,name), el("small",null, on ? desc+" · "+new Date(prefs.ach[id]).toLocaleDateString("fr-FR",{day:"numeric",month:"short"}) : desc));
+      const ic = el("div","em"); ic.innerHTML = achSvg(em);
+      b.append(ic, el("b",null,name), el("small",null, on ? desc+" · "+new Date(prefs.ach[id]).toLocaleDateString("fr-FR",{day:"numeric",month:"short"}) : desc));
       if(!on && goal > 1){ const bar = el("div","bar"), i = el("i"); i.style.width = (v/goal*100)+"%"; bar.append(i); b.append(bar); }
       g.append(b);
     }

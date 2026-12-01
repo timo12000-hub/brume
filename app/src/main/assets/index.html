@@ -685,6 +685,8 @@ async function wxHere(){
     if(first == null) txt = "Pas de pluie prévue ici d'ici 2 h";
     else { const m = Math.max(0, Math.round((new Date(t[first]).getTime() - now)/60000)), snow = sn[first] > 0;
       txt = (snow ? "Neige " : "Pluie ")+kind(maxR)+(m <= 10 ? " en ce moment" : " dans "+(m < 60 ? m+" min" : Math.floor(m/60)+" h "+String(m%60).padStart(2,"0")))+" ("+maxR.toFixed(1).replace(".",",")+" mm/h au plus)"; }
+    // alerte une fois par heure au plus : la pluie arrive bientôt
+    if(first != null){ const m = (new Date(t[first]).getTime() - now)/60000; if(m > 5 && m <= 45 && Date.now() - (wx.alerted||0) > 3600e3){ wx.alerted = Date.now(); toast("!", (sn[first] > 0 ? "Neige " : "Pluie ")+kind(maxR)+" dans "+Math.round(m)+" min", "D'après la prévision au quart d'heure", "#7cc8f0"); } }
     const bars = el("div","bars"); if(first == null) bars.hidden = true; for(const i of idx){ const b = el("i"); b.style.height = Math.min(100, pr[i]*4/8*100)+"%"; b.title = t[i]; bars.append(b); }
     box.replaceChildren(document.createTextNode(txt), bars);
   }catch(e){ box.textContent = "Prévision indisponible pour l'instant"; console.log("BRUME_WX "+(e && e.message)); }

@@ -417,6 +417,22 @@ const shot = async n => { try { await p.evaluate(() => new Promise(r => { if (!w
     check("fermeture " + sheet, !(await p.isVisible(sheet)));
   }
 
+  // statistiques par pays / region / commune (Nominatim simule : les machines de GitHub ne doivent pas charger le service public)
+  await p.route(/nominatim/, route => { const u = new URL(route.request().url()), lon = +u.searchParams.get("lon");
+    const a = lon > 5.5 ? { country: "Suisse", country_code: "ch", state: "Genève", city: "Genève" } : { country: "France", country_code: "fr", state: "Île-de-France", county: "Paris", city: "Paris" };
+    route.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify({ address: a }) }); });
+  const gs = await p.evaluate(async () => { const add = []; for (let i = 0; i < 40; i++) { const k = cellKey(46.2 + i * 0.0002, 6.14); if (!cells.has(k)) { cells.add(k); add.push(k); } }
+    jFilter = "geo"; renderJournal(); for (let i = 0; i < 70 && Object.keys(geo).length < geoBuckets().size; i++) await new Promise(r => setTimeout(r, 500));
+    renderJournal(); const rows = [...document.querySelectorAll("#sJournal .georow.d0")].map(r => r.querySelector(".gn span").textContent);
+    document.querySelector("#sJournal .georow.d0 .gh").click(); await new Promise(r => setTimeout(r, 200));
+    const sub = document.querySelectorAll("#sJournal .georow.d1").length, tiles = [...document.querySelectorAll(".geostats b")].map(b => b.textContent);
+    window.__geoAdd = add; return { pays: rows, sous_niveaux: sub, tuiles: tiles, zones: Object.keys(geo).length }; });
+  check("stats par pays, regions et communes", gs.pays.includes("France") && gs.pays.includes("Suisse") && gs.sous_niveaux >= 1 && gs.tuiles[0] === "2", gs);
+  await shot("07b-regions");
+  allBad.push(...await overflowScan("regions"));
+  await p.evaluate(() => { for (const k of window.__geoAdd) cells.delete(k); jFilter = "all"; closeSheets(); });
+  await p.unroute(/nominatim/);
+
   // mode test : toucher la carte
   await p.tap("#bMenu"); await p.waitForTimeout(400);
   await p.evaluate(() => { const d = document.getElementById("demo"); d.checked = true; });
@@ -480,7 +496,7 @@ const shot = async n => { try { await p.evaluate(() => new Promise(r => { if (!w
   await shot("09-relance");
 
   // securite : l'appli ne contacte que les serveurs autorises
-  const allowed = ["localhost","gibs.earthdata.nasa.gov","api.librewxr.net","api.rainviewer.com","tilecache.rainviewer.com","s3.amazonaws.com","data.geopf.fr","wmts.geo.admin.ch","tiles.maps.eox.at","tiles.openfreemap.org","overpass-api.de","overpass.kumi.systems","overpass.private.coffee","hiking.waymarkedtrails.org","api.open-meteo.com","commons.wikimedia.org","upload.wikimedia.org","thumb.wikimedia.org","fr.wikipedia.org","en.wikipedia.org","api3.geo.admin.ch","geotrek-admin.ecrins-parcnational.fr","admin.rando-alpes-haute-provence.fr","geotrek-admin.parc-livradois-forez.org","geotrek-admin.cevennes-parcnational.net","adminrando.vanoise.com","admin-pnrgca.openig.org","admin-geotrek.forets-parcnational.fr"];
+  const allowed = ["localhost","nominatim.openstreetmap.org","gibs.earthdata.nasa.gov","api.librewxr.net","api.rainviewer.com","tilecache.rainviewer.com","s3.amazonaws.com","data.geopf.fr","wmts.geo.admin.ch","tiles.maps.eox.at","tiles.openfreemap.org","overpass-api.de","overpass.kumi.systems","overpass.private.coffee","hiking.waymarkedtrails.org","api.open-meteo.com","commons.wikimedia.org","upload.wikimedia.org","thumb.wikimedia.org","fr.wikipedia.org","en.wikipedia.org","api3.geo.admin.ch","geotrek-admin.ecrins-parcnational.fr","admin.rando-alpes-haute-provence.fr","geotrek-admin.parc-livradois-forez.org","geotrek-admin.cevennes-parcnational.net","adminrando.vanoise.com","admin-pnrgca.openig.org","admin-geotrek.forets-parcnational.fr"];
   const extra = [...hosts].filter(h => h && !allowed.includes(h));
   check("aucun serveur non autorise contacte (ni Google, ni CDN)", extra.length === 0, { contactes: [...hosts], hors_liste: extra });
   check("politique de securite (CSP) active", await p.evaluate(() => !!document.querySelector('meta[http-equiv="Content-Security-Policy"]')));

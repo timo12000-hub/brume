@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0b1d15">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://s3.amazonaws.com https://gibs.earthdata.nasa.gov https://api.librewxr.net https://api.rainviewer.com https://tilecache.rainviewer.com https://data.geopf.fr https://wmts.geo.admin.ch https://tiles.maps.eox.at https://upload.wikimedia.org https://thumb.wikimedia.org https://hiking.waymarkedtrails.org https://tiles.openfreemap.org https://geotrek-admin.ecrins-parcnational.fr https://admin.rando-alpes-haute-provence.fr https://geotrek-admin.parc-livradois-forez.org https://geotrek-admin.cevennes-parcnational.net https://adminrando.vanoise.com https://admin-pnrgca.openig.org https://admin-geotrek.forets-parcnational.fr; connect-src 'self' https://s3.amazonaws.com https://gibs.earthdata.nasa.gov https://api.librewxr.net https://api.rainviewer.com https://tilecache.rainviewer.com https://data.geopf.fr https://wmts.geo.admin.ch https://tiles.maps.eox.at https://tiles.openfreemap.org https://overpass-api.de https://overpass.kumi.systems https://overpass.private.coffee https://hiking.waymarkedtrails.org https://api.open-meteo.com https://commons.wikimedia.org https://*.wikipedia.org https://api3.geo.admin.ch https://geotrek-admin.ecrins-parcnational.fr https://admin.rando-alpes-haute-provence.fr https://geotrek-admin.parc-livradois-forez.org https://geotrek-admin.cevennes-parcnational.net https://adminrando.vanoise.com https://admin-pnrgca.openig.org https://admin-geotrek.forets-parcnational.fr; worker-src 'self' blob:; child-src blob:; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://s3.amazonaws.com https://gibs.earthdata.nasa.gov https://api.librewxr.net https://api.rainviewer.com https://tilecache.rainviewer.com https://data.geopf.fr https://wmts.geo.admin.ch https://tiles.maps.eox.at https://upload.wikimedia.org https://thumb.wikimedia.org https://hiking.waymarkedtrails.org https://tiles.openfreemap.org https://geotrek-admin.ecrins-parcnational.fr https://admin.rando-alpes-haute-provence.fr https://geotrek-admin.parc-livradois-forez.org https://geotrek-admin.cevennes-parcnational.net https://adminrando.vanoise.com https://admin-pnrgca.openig.org https://admin-geotrek.forets-parcnational.fr; connect-src 'self' https://nominatim.openstreetmap.org https://s3.amazonaws.com https://gibs.earthdata.nasa.gov https://api.librewxr.net https://api.rainviewer.com https://tilecache.rainviewer.com https://data.geopf.fr https://wmts.geo.admin.ch https://tiles.maps.eox.at https://tiles.openfreemap.org https://overpass-api.de https://overpass.kumi.systems https://overpass.private.coffee https://hiking.waymarkedtrails.org https://api.open-meteo.com https://commons.wikimedia.org https://*.wikipedia.org https://api3.geo.admin.ch https://geotrek-admin.ecrins-parcnational.fr https://admin.rando-alpes-haute-provence.fr https://geotrek-admin.parc-livradois-forez.org https://geotrek-admin.cevennes-parcnational.net https://adminrando.vanoise.com https://admin-pnrgca.openig.org https://admin-geotrek.forets-parcnational.fr; worker-src 'self' blob:; child-src blob:; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <title>Brume</title>
 <link rel="stylesheet" href="lib/maplibre-gl.css">
@@ -121,6 +121,16 @@ button:focus-visible{outline:2px solid var(--lime);outline-offset:2px}
 a{color:var(--lime)}
 .filters{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
 .chip{border:1px solid var(--line);background:none;color:var(--muted);border-radius:99px;padding:6px 12px;font:600 12px var(--body);cursor:pointer}
+.geostats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0 10px}
+.geostats .gs{background:var(--line);border-radius:12px;padding:8px 4px;text-align:center;min-width:0}
+.geostats b{display:block;font:700 15px var(--display);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.geostats small{color:var(--muted);font-size:10.5px}
+.georow{padding:9px 0 8px;border-bottom:1px solid var(--line)}.georow .gh{display:flex;align-items:center;gap:10px;cursor:pointer}
+.georow .cc{flex:0 0 34px;height:24px;border-radius:7px;background:var(--leaf);color:var(--night);font:700 11px/24px var(--display);text-align:center}
+.georow .gn{flex:1;min-width:0}.georow .gn span{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.georow .gn small{color:var(--muted);font-size:11px}
+.georow .chev{flex:0 0 26px;height:26px;border-radius:50%;border:1px solid var(--line);text-align:center;line-height:24px;color:var(--muted)}
+.georow .gbar{height:4px;border-radius:4px;background:var(--line);margin-top:6px;overflow:hidden}.georow .gbar i{display:block;height:100%;background:var(--leaf);border-radius:4px}
+.geosub{padding-left:14px;border-left:2px solid var(--line);margin-left:16px}.georow.d1 .gn span,.georow.d2 .gn span,.georow.d3 .gn span{font-weight:500;font-size:13px}
+.geosrc{font-size:10.5px;margin-top:10px}
 .chip.on{background:var(--leaf);color:var(--night);border-color:transparent}
 .opt{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--line)}
 .opt small{display:block;color:var(--muted)}
@@ -2448,6 +2458,79 @@ function renderDays(){
   for(const k of Object.keys(days).sort().reverse()) if(k!==todayKey()) s.append(dayCard(k, days[k], false));
   openSheet("sDay"); document.getElementById("bDay").classList.add("on");
 }
+/* ===== Statistiques par pays, région, département, commune =====
+   Les cases dévoilées sont regroupées en zones de 0,02° (≈ 2 km) ; chaque zone est localisée une seule fois
+   (Nominatim / OpenStreetMap, 1 requête par seconde au plus, résultat gardé sur le téléphone). */
+const GEO_STEP = 0.02, geo = load("geo", {});
+function cellLatLng(k){ const [i,j] = k.split(":").map(Number), lat = i*CELL; return [lat, j*CELL/Math.cos(lat*Math.PI/180)]; }
+const geoKey = (lat,lng)=>Math.floor(lat/GEO_STEP)+":"+Math.floor(lng/GEO_STEP);
+function geoBuckets(){
+  const b = new Map(), add = (k, f)=>{ let o = b.get(k); if(!o){ o = {cells:0, half:0, pois:{}, npois:0}; b.set(k,o); } f(o); };
+  for(const c of cells){ const [la,lo] = cellLatLng(c); add(geoKey(la,lo), o=>{ o.cells++; if(halfCells.has(c)) o.half++; }); }
+  for(const p of Object.values(pois)) if(p.found) add(geoKey(p.lat,p.lng), o=>{ o.npois++; o.pois[p.cat] = (o.pois[p.cat]||0)+1; });
+  return b;
+}
+let geoBusy = false, geoFail = 0;
+async function geoLocate(max){
+  if(geoBusy || !navigator.onLine) return; geoBusy = true;
+  try{
+    const todo = [...geoBuckets().entries()].filter(([k])=>!geo[k]).sort((a,b)=>b[1].cells+b[1].npois*40 - a[1].cells-a[1].npois*40).slice(0, max||40);
+    for(const [k] of todo){
+      const [a,b] = k.split(":").map(Number), lat = (a+0.5)*GEO_STEP, lng = (b+0.5)*GEO_STEP;
+      try{
+        const r = await fetch("https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=10&addressdetails=1&accept-language=fr&lat="+lat.toFixed(4)+"&lon="+lng.toFixed(4), {credentials:"omit", signal: AbortSignal.timeout(12000)});
+        if(r.status === 429 || r.status === 403){ geoFail++; break; }
+        const j = await r.json(), ad = j.address || {};
+        geo[k] = ad.country ? [String(ad.country_code||"").toUpperCase().slice(0,3), ad.country, ad.state || ad.region || ad.province || "", ad.county || ad.state_district || "", ad.city || ad.town || ad.village || ad.municipality || ad.hamlet || ""].map(x=>String(x).slice(0,80))
+                             : ["", "En mer", "", "", ""];
+        save("geo", geo); geoFail = 0;
+        if(jFilter === "geo" && !document.getElementById("sJournal").hidden) renderJournal();
+      }catch(e){ if(++geoFail > 3) break; }
+      await new Promise(r=>setTimeout(r, 1100));
+    }
+  } finally { geoBusy = false; }
+}
+setInterval(()=>{ if(!document.hidden) geoLocate(15); }, 5*60000);
+function geoTree(){
+  const T = {name:"", m2:0, pois:0, kids:new Map()}, B = geoBuckets(); let pending = 0;
+  const node = (par, name)=>{ let n = par.kids.get(name); if(!n){ n = {name, m2:0, pois:0, kids:new Map()}; par.kids.set(name, n); } return n; };
+  for(const [k,o] of B){
+    const g = geo[k]; if(!g){ pending++; continue; }
+    const m2 = o.cells*CELL_M2, path = [[g[1] + (g[0] ? "|"+g[0] : ""),"pays"], [g[2],"région"], [g[3], g[0]==="FR" ? "département" : "district"], [g[4],"commune"]];
+    T.m2 += m2; T.pois += o.npois; let n = T;
+    for(const [name,kind] of path){ if(!name) continue; n = node(n, name); n.kind = kind; n.m2 += m2; n.pois += o.npois; }
+  }
+  return {T, pending, total:B.size};
+}
+function geoCommunes(T){ let c = 0; const w = n=>{ for(const k of n.kids.values()){ if(k.kind === "commune") c++; else w(k); } }; w(T); return c; }
+function geoCountries(){ const s = new Set(); for(const k of geoBuckets().keys()) if(geo[k] && geo[k][0]) s.add(geo[k][0]); return s.size; }
+const geoOpen = new Set();
+function renderGeo(s){
+  const {T, pending, total} = geoTree();
+  const count = (n, d)=>{ if(!d) return n.kids.size; let c = 0; for(const k of n.kids.values()) c += count(k, d-1); return c; };
+  const st = el("div","geostats");
+  for(const [v,l] of [[count(T,0),"pays"],[count(T,1),"régions"],[geoCommunes(T),"communes"],[fmtArea(T.m2),"dévoilés"]]){ const c = el("div","gs"); c.append(el("b",null,String(v)), el("small",null,l)); st.append(c); }
+  s.append(st);
+  if(pending){ const w = el("p","sub", navigator.onLine ? "Localisation des zones explorées… "+(total-pending)+" sur "+total+" (une par seconde, gardées ensuite)." : "Hors ligne : "+pending+" zones à localiser dès le retour du réseau."); s.append(w); geoLocate(60); }
+  if(!T.kids.size){ if(!pending) s.append(el("p","sub","Marche un peu : chaque zone dévoilée sera rangée par pays, région et commune.")); return; }
+  const list = (par, depth, path, box)=>{
+    const kids = [...par.kids.values()].sort((a,b)=>b.m2-a.m2), top = kids[0].m2 || 1;
+    for(const n of kids){
+      const id = path+"/"+n.name, [name, cc] = n.name.split("|"), open = geoOpen.has(id), more = depth < 3 && n.kids.size > 0;
+      const row = el("div","georow d"+depth+(open?" open":"")), hd = el("div","gh");
+      if(depth === 0) hd.append(el("span","cc", cc || "–"));
+      const nm = el("div","gn"); nm.append(el("span",null,name), el("small",null, fmtArea(n.m2)+(n.pois ? " · "+n.pois+" lieu"+(n.pois>1?"x":"") : "")+(more ? " · "+n.kids.size+" "+[...n.kids.values()][0].kind+(n.kids.size>1?"s":"") : "")));
+      hd.append(nm); if(more) hd.append(el("span","chev", open ? "–" : "+"));
+      const bar = el("div","gbar"), i = el("i"); i.style.width = Math.max(3, n.m2/top*100)+"%"; bar.append(i);
+      row.append(hd, bar);
+      if(more) hd.onclick = ()=>{ open ? geoOpen.delete(id) : geoOpen.add(id); renderJournal(); };
+      box.append(row);
+      if(open && more){ const sub = el("div","geosub"); list(n, depth+1, id, sub); box.append(sub); }
+    }
+  };
+  list(T, 0, "", s);
+  s.append(el("p","sub geosrc","Lieux : © contributeurs OpenStreetMap (Nominatim). Surfaces arrondies par zone de 2 km."));
+}
 let jFilter = "all";
 function renderJournal(){
   const s = document.getElementById("sJournal");
@@ -2455,12 +2538,13 @@ function renderJournal(){
   head(s, "Carnet", found.length+" découverts sur "+all.length+" repérés · "+score()+" points");
   const f = el("div","filters");
   const rs = Object.values(routes);
-  const chips = [["ach","Succès"],["all","Tout"],["hist","Histoire"],["land","Paysage"],["cult","Culture"]].concat(prefs.duo || found.some(p=>p.cat==="love") ? [["love","À deux"]] : [], [["hike","Randos"],["run","Courses"]]);
+  const chips = [["ach","Succès"],["geo","Régions"],["all","Tout"],["hist","Histoire"],["land","Paysage"],["cult","Culture"]].concat(prefs.duo || found.some(p=>p.cat==="love") ? [["love","À deux"]] : [], [["hike","Randos"],["run","Courses"]]);
   for(const [k,label] of chips){
-    const n = k==="ach" ? Object.keys(prefs.ach||{}).length+"/"+ACH.length : k==="all" ? found.length : (k==="hike"||k==="run") ? rs.filter(r=>r.kind===k).length : found.filter(p=>p.cat===k).length;
+    const n = k==="geo" ? geoCountries() : k==="ach" ? Object.keys(prefs.ach||{}).length+"/"+ACH.length : k==="all" ? found.length : (k==="hike"||k==="run") ? rs.filter(r=>r.kind===k).length : found.filter(p=>p.cat===k).length;
     const b = el("button", "chip"+(jFilter===k?" on":""), label+" "+n); b.onclick = ()=>{ jFilter = k; renderJournal(); }; f.append(b);
   }
   s.append(f);
+  if(jFilter === "geo"){ renderGeo(s); openSheet("sJournal"); document.getElementById("bJournal").classList.add("on"); return; }
   if(jFilter === "ach"){
     const g = el("div","badges");
     for(const [id,em,name,desc,val,goal] of ACH){

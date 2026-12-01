@@ -297,6 +297,8 @@ const shot = async n => { try { await p.evaluate(() => new Promise(r => { if (!w
   await p.waitForFunction(() => document.getElementById("wxHere").textContent !== "…", null, { timeout: 20000 }).catch(() => {});
   const w1 = await p.evaluate(() => ({ source: wx.src && wx.src.json, images: wx.frames.length, prevision: wx.frames.filter(f => f.fc).length, calque: [...wx.layers].length, etiquette: document.getElementById("wxLabel").textContent, ici: document.getElementById("wxHere").textContent, barre: !document.getElementById("wxbar").hidden }));
   check("meteo : radar de pluie charge (images passees + prevision)", w1.images >= 6 && w1.calque >= 1 && w1.barre && /maintenant|il y a|prévision/.test(w1.etiquette), w1);
+  const rad = await p.evaluate(async () => { try { const v = await wxRadarAt(me[0], me[1]); return v ? v.map(o => Math.round(o.v * 10) / 10) : null; } catch (e) { return "erreur " + e.message; } });
+  check("meteo : intensite lue dans l'image radar ici (secours)", Array.isArray(rad) && rad.length >= 2 && rad.every(x => x >= 0 && x < 300), rad);
   if (/indisponible|^…$/.test(w1.ici)) console.log("INFO prevision ici : Open-Meteo refuse la machine de test (trop de requetes) -> " + w1.ici);
   else check("meteo : pluie prevue ici (Open-Meteo)", /pluie|neige|Pas de pluie/i.test(w1.ici), w1.ici);
   await p.evaluate(() => wxPlay(true)); await p.waitForTimeout(2300);

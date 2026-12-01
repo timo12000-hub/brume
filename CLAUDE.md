@@ -8,6 +8,10 @@ Tout est gratuit et libre (aucune clé d'API).
 - Cases de brume de 0,0002° (≈ 22,3 m), rayon dévoilé 40 m, surface affichée en m².
 - Lieux mystère « ? » (OpenStreetMap via Overpass) : énigmes variées (3–4 formulations par type, choisies selon le lieu ; RIDDLES), bouton Itinéraire (Google Maps à pied, ouvert seulement au toucher), chaud/froid selon la distance, rareté, âge, altitude. Découverte à moins de 40 m. Catégories : Histoire, Paysages et panoramas, Culture.
 - Randonnées (fiche courte en bas d'écran, glisser le trait vers le bas pour fermer, tracé cadré au-dessus ; photos préchargées ; chargées dès le zoom 10,5 n'importe où, rayon jusqu'à 15 km) : fiches officielles **Geotrek** (Écrins, Alpes-de-Haute-Provence, Livradois-Forez, Cévennes, Vanoise, Loire-Atlantique, Grands Causses, Forêts ; sans étapes d'itinérance, ≤ 30 km), **SuisseMobile** « La Suisse à pied » en Suisse (geo.admin.ch, étapes et itinéraires locaux 2–35 km), ailleurs **Waymarked Trails** (boucles nommées de 3 à 25 km). Difficulté : une échelle en 4 niveaux (Facile/Moyenne/Difficile/Très difficile) + jauge. D+ Open-Meteo, durée DIN 33466 si non fournie.
+- D+ : Open-Meteo, sinon altitudes lues dans les tuiles Terrain Tiles (terrarium z12, demElevations).
+- Photos de randos : carrousel ; recherche immédiate (départ/milieu/arrivée) puis points de vue et sommet, requêtes Commons en parallèle et mémorisées (nearCached).
+- Personnages : 10 SVG dessinés (AV_SVG), animés en CSS ; succès avec icônes SVG (ACH_ICON) ; aucun emoji affiché.
+- Panneaux sans backdrop-filter (fluidité).
 - Pas et distance : micro-sauts GPS filtrés (seuil ≈ 0,8 × précision, 4–25 m ; > 16 km/h « à pied » = saut ignoré). Surface : m² puis km².
 - Découverte des lieux : rayon selon le lieu (40 m petit lieu, 55 m nature, 70 m Wikipédia, 90 m parc/château) + moitié de la précision GPS (25 m max), vérifiée aussi à l'arrêt et dès que des lieux se chargent.
 - Courses : parcours de course, parcours sportifs, pistes d'athlétisme d'OpenStreetMap (aucun site de course n'a d'API ouverte), lien vers la page OSM.
@@ -16,7 +20,7 @@ Tout est gratuit et libre (aucune clé d'API).
 - Fluidité : brume à résolution 1×, index spatial par paquets de 8×8 cases (fogIndex), carte pixelRatio ≤ 2 ; relief 3D (Terrain Tiles) coupé automatiquement si < 10 images/s.
 - Vue satellite (bouton satellite + Calques → Plan/Satellite) : IGN ortho (France), swisstopo SWISSIMAGE (Suisse), EOX Sentinel-2 cloudless 2016 ailleurs ; aplats masqués, routes estompées.
 - Jeu : 18 succès (Carnet → Succès, toast au déblocage), série de jours (≥ 1 000 pas ou 700 m), flèche au bord de l'écran vers le lieu mystère le plus proche (< 3 km), gerbe de lumière à chaque découverte.
-- Météo (Calques → Pluie en direct, optionnel) : radar EUMETNET OPERA via LibreWXR (CC BY 4.0, 1 h passée + 1 h de prévision), RainViewer en secours (zoom 7), animation + curseur, légende d'intensité (Universal Blue), « pluie ici » au quart d'heure sur 2 h (Open-Meteo minutely_15) ; brume atténuée quand la météo est affichée.
+- Météo (Calques → Pluie en direct, optionnel) : radar EUMETNET OPERA via LibreWXR (CC BY 4.0, 1 h passée + 1 h de prévision), RainViewer en secours (zoom 7), animation + curseur, légende d'intensité (Universal Blue), « pluie ici » au quart d'heure sur 2 h (Open-Meteo minutely_15, 8 s) avec secours radar (pixel de l'image radar à notre position → dBZ → mm/h, maintenant + 1 h) ; brume atténuée quand la météo est affichée.
 - Carte de nuit (Réglages : auto/jour/nuit) : voile sombre sous les noms quand le soleil est à moins de −4° (calcul astronomique local), pas en satellite.
 - Lieux regroupés en bulles « 12 ? » sous le zoom 15,3 (touche = zoom). Alertes au-dessus du bandeau quand une fenêtre est ouverte.
 - Filtre de longueur des randos (Calques : toutes, < 8 km, 8–15 km, > 15 km). Alerte pluie < 45 min (une fois par heure, calque météo actif).

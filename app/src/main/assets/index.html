@@ -376,6 +376,7 @@ select{background:var(--panel-solid);color:var(--ink);border:1px solid var(--lin
   <div class="opt"><div>Mode de déplacement<small>Automatique : vélo dès 12 km/h, véhicule dès 30 km/h (brume seulement éclaircie, sans lieux ni points)</small></div>
     <select id="travel"><option value="auto">Automatique</option><option value="walk">Toujours à pied</option><option value="bike">Vélo</option><option value="vehicle">Véhicule</option></select></div>
   <div class="opt"><div>Calques<small>Lieux, panoramas, randos, courses…</small></div><button class="btn" id="bLayers2">Choisir</button></div>
+  <div class="opt"><div>Carte de nuit<small>Plus sombre après le coucher du soleil</small></div><select id="themeSel"><option value="auto">Automatique</option><option value="day">Toujours jour</option><option value="night">Toujours nuit</option></select></div>
   <div class="opt"><div>Relief et bâtiments en 3D<small>Désactive si le téléphone rame</small></div><input type="checkbox" class="switch" id="opt3d" checked></div>
   <div class="opt"><div>Mode test<small>Touche la carte pour te déplacer, sans GPS</small></div><input type="checkbox" class="switch" id="demo"></div>
   <div class="opt" id="demoRow" hidden><div>Taille du cercle<small id="demoRv">40 m autour de toi</small></div><input type="range" id="demoR" min="20" max="300" step="10" value="40" class="rng"></div>
@@ -551,8 +552,14 @@ map.on("load", ()=>{
       map.addLayer({id, type:"raster", source:id, layout:{visibility:"none"}, paint:{"raster-fade-duration":150}}, below);
     }
   }catch(e){ console.log("satellite indisponible "+e.message); }
+  // voile de nuit : un calque sombre sous les noms de rues, allumé quand le soleil est couché
+  try{
+    map.addSource("nuit", {type:"geojson", data:{type:"Feature", geometry:{type:"Polygon", coordinates:[[[-180,-85],[180,-85],[180,85],[-180,85],[-180,-85]]]}}});
+    map.addLayer({id:"nuit", type:"fill", source:"nuit", layout:{visibility:"none"}, paint:{"fill-color":"#06140f", "fill-opacity":0.5, "fill-antialias":false}}, map.getStyle().layers.find(l=>l.type==="symbol")?.id);
+  }catch(e){}
   mapReady = true;
   try{ applySat(); }catch(e){}
+  try{ applyNight(); }catch(e){}
   try{ if(prefs.wx) applyWx(); }catch(e){}
   try{ apply3d(); }catch(e){}
   document.querySelectorAll(".maplibregl-ctrl-attrib").forEach(a=>a.classList.remove("maplibregl-compact-show"));  // crédits repliés derrière le « i »
@@ -564,6 +571,27 @@ function apply3d(){
   const on = prefs.b3d && !prefs.slowRelief;
   if(map.getSource("relief")){ map.setTerrain(on ? {source:"relief", exaggeration:1.35} : null); if(on) watchRelief(); }       // vrai relief : montagnes et vallées en volume
 }
+/* nuit : hauteur du soleil (formule astronomique simplifiée, précise à quelques minutes) */
+function sunAltitude(lat, lng, d){
+  const rad = Math.PI/180, dayMs = 864e5, J = d.getTime()/dayMs + 2440587.5 - 2451545;
+  const M = rad*(357.5291 + 0.98560028*J), C = rad*(1.9148*Math.sin(M) + 0.02*Math.sin(2*M) + 0.0003*Math.sin(3*M));
+  const L = M + C + rad*102.9372 + Math.PI, dec = Math.asin(Math.sin(rad*23.4397)*Math.sin(L));
+  const ra = Math.atan2(Math.sin(L)*Math.cos(rad*23.4397), Math.cos(L));
+  const H = rad*(280.16 + 360.9856235*J) + rad*lng - ra;
+  return Math.asin(Math.sin(rad*lat)*Math.sin(dec) + Math.cos(rad*lat)*Math.cos(dec)*Math.cos(H)) / rad;
+}
+function isNight(){
+  if(prefs.theme === "day") return false; if(prefs.theme === "night") return true;
+  const c = me || (()=>{ const m = map.getCenter(); return [m.lat, m.lng]; })();
+  return sunAltitude(c[0], c[1], new Date()) < -4;          // un peu après le coucher du soleil
+}
+function applyNight(){
+  if(!mapReady || !map.getLayer("nuit")) return;
+  const n = isNight() && !prefs.sat;
+  map.setLayoutProperty("nuit", "visibility", n ? "visible" : "none");
+  document.body.classList.toggle("night", n);
+}
+setInterval(applyNight, 5*60000);
 /* vue satellite : les photos remplacent les aplats du plan ; routes estompées, noms gardés */
 const satSaved = {};
 function applySat(){
@@ -591,7 +619,7 @@ function applySat(){
 }
 // « isStyleLoaded » reste faux tant que des images chargent : on suit nous-mêmes le moment où le style est prêt
 let mapReady = false;
-function setSat(v){ prefs.sat = v; saveAll(); if(mapReady) applySat(); }
+function setSat(v){ prefs.sat = v; saveAll(); if(mapReady){ applySat(); applyNight(); } }
 document.getElementById("bSat").onclick = ()=>setSat(!prefs.sat);
 document.querySelectorAll("#baseSeg button").forEach(b=>b.onclick = ()=>setSat(b.dataset.b === "sat"));
 /* ===== Météo : radar de pluie (EUMETNET OPERA via LibreWXR, sinon RainViewer) + prévision ici (Open-Meteo) ===== */
@@ -2282,6 +2310,7 @@ document.getElementById("b3d").onclick = ()=>map.easeTo({pitch: map.getPitch() >
 document.getElementById("bNorth").onclick = ()=>map.easeTo({bearing:0, duration:600});
 document.getElementById("bTrails").onclick = ()=>{ jFilter = "hike"; renderJournal(); };
 const goalSel = document.getElementById("goal"); goalSel.value = String(prefs.goal);
+{ const t = document.getElementById("themeSel"); t.value = prefs.theme || "auto"; t.onchange = ()=>{ prefs.theme = t.value; saveAll(); applyNight(); }; }
 { const d = document.getElementById("demo"), row = document.getElementById("demoRow"), r = document.getElementById("demoR"), lab = document.getElementById("demoRv");
   r.value = String(prefs.demoR || 40); lab.textContent = r.value+" m autour de toi";
   d.addEventListener("change", ()=>{ row.hidden = !d.checked; });

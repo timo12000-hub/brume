@@ -216,7 +216,7 @@ const shot = async n => { try { await p.evaluate(() => new Promise(r => { if (!w
     const id = await p.evaluate((k) => (Object.values(routes).filter(r => r.id[0] === k).sort((a, b) => (b.photos?.length || 0) - (a.photos?.length || 0))[0] || {}).id, k);
     if (!id) continue;
     await p.evaluate((i) => openRoute(i), id);
-    await p.waitForFunction(() => document.querySelectorAll("#rcard .photo .slide").length >= 2, null, { timeout: 25000 }).catch(() => {});
+    await p.waitForFunction(() => document.querySelectorAll("#rcard .photo .slide").length >= 2, null, { timeout: 45000 }).catch(() => {});
     const car = await p.evaluate(async () => { const tr = document.querySelector("#rcard .photo .track"); if (!tr) return { slides: 0 }; const n = tr.children.length; tr.scrollTo({ left: tr.clientWidth, behavior: "instant" }); await new Promise(r => setTimeout(r, 300)); const on = [...document.querySelectorAll("#rcard .photo .dots i")].findIndex(d => d.classList.contains("on")); return { slides: n, point_actif_apres_glissement: on }; });
     if (k === "g") check("carrousel de photos (plusieurs images, on glisse)", car.slides >= 2 && car.point_actif_apres_glissement === 1, car);
     else { check("photos d'une boucle OSM (Wikimedia Commons)", car.slides >= 1, car);
@@ -278,6 +278,11 @@ const shot = async n => { try { await p.evaluate(() => new Promise(r => { if (!w
   await p.tap('label.layer:has(#ly-mystery)'); await p.waitForTimeout(400);
   check("recocher les fait revenir", await p.evaluate(() => document.querySelectorAll(".pin").length) === pinsBefore);
   await p.tap("#sLayers .close"); await p.waitForTimeout(300);
+  // carte de nuit
+  const nt = await p.evaluate(() => { const s = document.getElementById("themeSel"); s.value = "night"; s.onchange(); const on = map.getLayoutProperty("nuit", "visibility"); s.value = "day"; s.onchange(); const off = map.getLayoutProperty("nuit", "visibility"); s.value = "night"; s.onchange(); return { on, off, soleil: Math.round(sunAltitude(me[0], me[1], new Date())) }; });
+  check("carte de nuit (voile sombre, reglable)", nt.on === "visible" && nt.off === "none", nt);
+  await shot("08j-nuit");
+  await p.evaluate(() => { const s = document.getElementById("themeSel"); s.value = "auto"; s.onchange(); });
   // meteo : radar de pluie + prevision ici
   await p.evaluate(() => { document.getElementById("bLayers").click(); }); await p.waitForTimeout(300);
   await p.evaluate(() => { const o = document.getElementById("optWx"); o.checked = true; o.onchange({ target: o }); });

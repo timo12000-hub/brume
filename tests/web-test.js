@@ -197,6 +197,8 @@ const shot = async n => { try { await p.evaluate(() => new Promise(r => { if (!w
   check("sentier : distance, D+, duree, difficulte", tr.km > 0 && tr.dplus >= 0 && tr.h > 0 && tr.lvl >= 0, tr);
   const ph = await p.evaluate(async (t) => { const r = routes[t.id]; const t0 = performance.now(); const x = await fetchPhoto(r); return { ok: x ? x.thumb.startsWith("https://") : null, s: Math.round(performance.now() - t0) / 1000 }; }, tr);
   check("photo de point de vue trouvee en moins de 12 s (ou aucune)", ph.s < 12, ph);
+  const cm = await p.evaluate(async () => { try { const r = await fetch("https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=geosearch&ggscoord=48.8620%7C2.2490&ggsradius=350&ggslimit=5&ggsnamespace=6&prop=imageinfo&iiprop=url", { credentials: "omit", referrerPolicy: "no-referrer" }); return r.status + " " + (await r.text()).slice(0, 120); } catch (e) { return "erreur " + e.message; } });
+  console.log("INFO Commons depuis la page : " + cm);
   // fiche en bas, tracé jamais caché
   for (const pick of ["w", "g", "s"]) {
     const id = await p.evaluate((k) => (Object.values(routes).find(r => r.id[0] === k) || {}).id, pick);

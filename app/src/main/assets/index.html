@@ -1436,13 +1436,13 @@ function drawPois(){
   if(typeof pickGuide === "function") pickGuide();
   const z = map.getZoom(), grouped = new Set();
   if(z < 15.3){
-    const cell = 46, cells = new Map();
+    const cell = z < 12.5 ? 76 : z < 14 ? 60 : 48, cells = new Map();          // plus on est loin, plus les bulles regroupent large (elles ne se chevauchent pas)
     for(const p of Object.values(pois)){
       if(!poiVisible(p) || !inView(p.lat,p.lng)) continue;
       const q = map.project([p.lng,p.lat]), k = Math.floor(q.x/cell)+":"+Math.floor(q.y/cell);
       let c = cells.get(k); if(!c){ c = {items:[], x:0, y:0}; cells.set(k, c); } c.items.push(p); c.x += q.x; c.y += q.y;
     }
-    const big = [...cells.values()].filter(c=>c.items.length >= 3);
+    const big = [...cells.values()].filter(c=>c.items.length >= (z < 13 ? 2 : 3));
     for(const c of big) for(const p of c.items) grouped.add(p.id);
     const key = big.map(c=>c.items.map(p=>p.id+(p.found?"f":"")).join(",")).join("|");
     if(key !== clusterKey){

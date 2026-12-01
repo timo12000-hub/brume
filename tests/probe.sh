@@ -1,10 +1,12 @@
 #!/bin/bash
 mkdir -p out; O=out/r.txt; : > $O
-for c in "48.8620|2.2490" "48.8570|2.2600" "45.9050|6.1700"; do
-u="https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=geosearch&ggscoord=$c&ggsradius=350&ggslimit=50&ggsnamespace=6&prop=imageinfo%7Ccoordinates&iiprop=url%7Csize%7Cmime&iiurlwidth=500&colimit=max"
-curl -s -m 20 -A "Mozilla/5.0 (Linux; Android 14) Brume" -D /tmp/h "$u" > /tmp/c.json; head -1 /tmp/h >> $O
-python3 -c "
-import json; d=json.load(open('/tmp/c.json')); ps=list(d.get('query',{}).get('pages',{}).values())
-ok=[p for p in ps if p.get('imageinfo') and p['imageinfo'][0].get('width',0)>=800 and p['imageinfo'][0]['width']>=p['imageinfo'][0]['height']*1.1]
-print('$c', len(ps), 'paysage>=800:', len(ok), [p['title'][:40] for p in ok[:4]])" >> $O
+OR="Origin: https://appassets.androidplatform.net"
+for d in $(date -u -d "-1 day" +%Y-%m-%d) $(date -u -d "-2 day" +%Y-%m-%d); do
+ for L in MODIS_Terra_NDSI_Snow_Cover MODIS_Aqua_NDSI_Snow_Cover VIIRS_SNPP_NDSI_Snow_Cover; do
+  for M in GoogleMapsCompatible_Level8 GoogleMapsCompatible_Level9; do
+   u="https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/$L/default/$d/$M/6/22/33.png"
+   echo "$L $d $M -> $(curl -s -o /tmp/g.png -m 20 -D - -H "$OR" "$u" | grep -iE '^HTTP|access-control-allow-origin' | tr '\r\n' '  ') taille $(stat -c %s /tmp/g.png)" >> $O
+  done
+ done
 done
+curl -s -m 20 "https://api.open-meteo.com/v1/forecast?latitude=46.02&longitude=7.75&current=snow_depth,snowfall&hourly=snowfall,snow_depth&forecast_hours=12&timezone=auto" | head -c 600 >> $O

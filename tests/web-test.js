@@ -334,6 +334,14 @@ const shot = async n => { try { await p.evaluate(() => new Promise(r => { if (!w
   check("meteo : le message d'etat ne chevauche pas la barre de pluie", !ov.chevauche, ov);
   await p.evaluate(() => { const o = document.getElementById("optWx"); o.checked = false; o.onchange({ target: o }); map.jumpTo({ center: [me[1], me[0]], zoom: 16.5, pitch: 55 }); setFollow(true); });
   check("meteo : on peut la couper", await p.evaluate(() => !prefs.wx && wx.layers.size === 0 && document.getElementById("wxbar").hidden));
+  // neige au sol (NASA) dans les Alpes
+  await p.evaluate(() => { const o = document.getElementById("optSnow"); o.checked = true; o.onchange({ target: o }); setFollow(false); map.jumpTo({ center: [7.75, 46.02], zoom: 8, pitch: 0 }); });
+  await p.waitForTimeout(4000);
+  const sn = await p.evaluate(() => ({ calques: ["neige-Aqua", "neige-Terra"].filter(id => !!map.getLayer(id)).length, charge: map.isSourceLoaded("neige-Terra") }));
+  check("neige au sol : couverture satellite affichee", sn.calques === 2 && [...hosts].includes("gibs.earthdata.nasa.gov"), sn);
+  await shot("08k-neige");
+  await p.evaluate(() => { const o = document.getElementById("optSnow"); o.checked = false; o.onchange({ target: o }); map.jumpTo({ center: [me[1], me[0]], zoom: 16.5, pitch: 55 }); setFollow(true); });
+  check("neige au sol : on peut la couper", await p.evaluate(() => !map.getLayer("neige-Terra") && !prefs.snow));
   // vue satellite (photos aeriennes IGN a Paris)
   await p.evaluate(() => { map.jumpTo({ center: [me[1], me[0]], zoom: 16.5, pitch: 45 }); }); await p.tap("#bSat"); await p.waitForTimeout(5000);
   const sat = await p.evaluate(() => ({ on: prefs.sat, ign: map.getLayoutProperty("sat-fr", "visibility"), aplats: map.getStyle().layers.filter(l => l.type === "fill" && map.getLayoutProperty(l.id, "visibility") !== "none").length, charge: map.isSourceLoaded("sat-fr") }));
@@ -464,7 +472,7 @@ const shot = async n => { try { await p.evaluate(() => new Promise(r => { if (!w
   await shot("09-relance");
 
   // securite : l'appli ne contacte que les serveurs autorises
-  const allowed = ["localhost","api.librewxr.net","api.rainviewer.com","tilecache.rainviewer.com","s3.amazonaws.com","data.geopf.fr","wmts.geo.admin.ch","tiles.maps.eox.at","tiles.openfreemap.org","overpass-api.de","overpass.kumi.systems","overpass.private.coffee","hiking.waymarkedtrails.org","api.open-meteo.com","commons.wikimedia.org","upload.wikimedia.org","thumb.wikimedia.org","fr.wikipedia.org","en.wikipedia.org","api3.geo.admin.ch","geotrek-admin.ecrins-parcnational.fr","admin.rando-alpes-haute-provence.fr","geotrek-admin.parc-livradois-forez.org","geotrek-admin.cevennes-parcnational.net","adminrando.vanoise.com","admin-pnrgca.openig.org","admin-geotrek.forets-parcnational.fr"];
+  const allowed = ["localhost","gibs.earthdata.nasa.gov","api.librewxr.net","api.rainviewer.com","tilecache.rainviewer.com","s3.amazonaws.com","data.geopf.fr","wmts.geo.admin.ch","tiles.maps.eox.at","tiles.openfreemap.org","overpass-api.de","overpass.kumi.systems","overpass.private.coffee","hiking.waymarkedtrails.org","api.open-meteo.com","commons.wikimedia.org","upload.wikimedia.org","thumb.wikimedia.org","fr.wikipedia.org","en.wikipedia.org","api3.geo.admin.ch","geotrek-admin.ecrins-parcnational.fr","admin.rando-alpes-haute-provence.fr","geotrek-admin.parc-livradois-forez.org","geotrek-admin.cevennes-parcnational.net","adminrando.vanoise.com","admin-pnrgca.openig.org","admin-geotrek.forets-parcnational.fr"];
   const extra = [...hosts].filter(h => h && !allowed.includes(h));
   check("aucun serveur non autorise contacte (ni Google, ni CDN)", extra.length === 0, { contactes: [...hosts], hors_liste: extra });
   check("politique de securite (CSP) active", await p.evaluate(() => !!document.querySelector('meta[http-equiv="Content-Security-Policy"]')));

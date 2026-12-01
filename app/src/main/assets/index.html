@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0b1d15">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://s3.amazonaws.com https://api.librewxr.net https://api.rainviewer.com https://tilecache.rainviewer.com https://data.geopf.fr https://wmts.geo.admin.ch https://tiles.maps.eox.at https://upload.wikimedia.org https://thumb.wikimedia.org https://hiking.waymarkedtrails.org https://tiles.openfreemap.org https://geotrek-admin.ecrins-parcnational.fr https://admin.rando-alpes-haute-provence.fr https://geotrek-admin.parc-livradois-forez.org https://geotrek-admin.cevennes-parcnational.net https://adminrando.vanoise.com https://admin-pnrgca.openig.org https://admin-geotrek.forets-parcnational.fr; connect-src 'self' https://s3.amazonaws.com https://api.librewxr.net https://api.rainviewer.com https://tilecache.rainviewer.com https://data.geopf.fr https://wmts.geo.admin.ch https://tiles.maps.eox.at https://tiles.openfreemap.org https://overpass-api.de https://overpass.kumi.systems https://overpass.private.coffee https://hiking.waymarkedtrails.org https://api.open-meteo.com https://commons.wikimedia.org https://*.wikipedia.org https://api3.geo.admin.ch https://geotrek-admin.ecrins-parcnational.fr https://admin.rando-alpes-haute-provence.fr https://geotrek-admin.parc-livradois-forez.org https://geotrek-admin.cevennes-parcnational.net https://adminrando.vanoise.com https://admin-pnrgca.openig.org https://admin-geotrek.forets-parcnational.fr; worker-src 'self' blob:; child-src blob:; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://s3.amazonaws.com https://gibs.earthdata.nasa.gov https://api.librewxr.net https://api.rainviewer.com https://tilecache.rainviewer.com https://data.geopf.fr https://wmts.geo.admin.ch https://tiles.maps.eox.at https://upload.wikimedia.org https://thumb.wikimedia.org https://hiking.waymarkedtrails.org https://tiles.openfreemap.org https://geotrek-admin.ecrins-parcnational.fr https://admin.rando-alpes-haute-provence.fr https://geotrek-admin.parc-livradois-forez.org https://geotrek-admin.cevennes-parcnational.net https://adminrando.vanoise.com https://admin-pnrgca.openig.org https://admin-geotrek.forets-parcnational.fr; connect-src 'self' https://s3.amazonaws.com https://gibs.earthdata.nasa.gov https://api.librewxr.net https://api.rainviewer.com https://tilecache.rainviewer.com https://data.geopf.fr https://wmts.geo.admin.ch https://tiles.maps.eox.at https://tiles.openfreemap.org https://overpass-api.de https://overpass.kumi.systems https://overpass.private.coffee https://hiking.waymarkedtrails.org https://api.open-meteo.com https://commons.wikimedia.org https://*.wikipedia.org https://api3.geo.admin.ch https://geotrek-admin.ecrins-parcnational.fr https://admin.rando-alpes-haute-provence.fr https://geotrek-admin.parc-livradois-forez.org https://geotrek-admin.cevennes-parcnational.net https://adminrando.vanoise.com https://admin-pnrgca.openig.org https://admin-geotrek.forets-parcnational.fr; worker-src 'self' blob:; child-src blob:; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <title>Brume</title>
 <link rel="stylesheet" href="lib/maplibre-gl.css">
@@ -62,6 +62,7 @@ html,body{margin:0;height:100%;background:var(--night);color:var(--ink);font:14p
 #wxbar .ramp{display:block;height:7px;border-radius:9px;background:linear-gradient(90deg,#88ddee,#00a3e0 15%,#005588 32%,#ffee00 48%,#ffaa00 62%,#ff4400 76%,#c10000 88%,#ffaaff)}
 #wxbar .lab{display:flex;justify-content:space-between;color:var(--muted);font-size:10.5px;margin-top:3px}
 #wxHere{margin-top:7px;font-weight:600}
+#wxHere .snow{margin-top:4px;color:#cfe8ff;font-weight:600}
 #wxHere .bars{display:flex;align-items:flex-end;gap:2px;height:22px;margin-top:5px}#wxHere .bars i{flex:1;background:#00a3e0;border-radius:2px 2px 0 0;min-height:1px;opacity:.85}
 body.wx #fog{opacity:.45}
 body.wx #status{bottom:calc(84px + 176px + var(--bot))}
@@ -355,7 +356,8 @@ select{background:var(--panel-solid);color:var(--ink);border:1px solid var(--lin
   <h2>Calques</h2>
   <div class="sub">Coche ce que tu veux voir sur la carte.</div>
   <div class="seg" id="baseSeg"><button data-b="plan">Plan</button><button data-b="sat">Satellite</button></div>
-  <div class="opt wxopt"><div>Pluie en direct<small>Radar des précipitations et de leur intensité : la dernière heure et l'heure qui vient</small></div><input type="checkbox" class="switch" id="optWx"></div>
+  <div class="opt wxopt"><div>Pluie et neige en direct<small>Radar des précipitations et de leur intensité : la dernière heure et l'heure qui vient</small></div><input type="checkbox" class="switch" id="optWx"></div>
+  <div class="opt wxopt"><div>Neige au sol<small>Vue par satellite (NASA, la veille) : plus c'est blanc, plus la neige couvre le sol. Les nuages cachent parfois des zones</small></div><input type="checkbox" class="switch" id="optSnow"></div>
   <div id="layerList"></div>
 </div>
 <div class="sheet" id="sAvatar" hidden>
@@ -398,8 +400,8 @@ select{background:var(--panel-solid);color:var(--ink);border:1px solid var(--lin
     Effacer toute ta progression ? C'est définitif.
     <div class="row"><button class="btn main" id="bResetYes">Oui, effacer</button><button class="btn" id="bResetNo">Annuler</button></div>
   </div>
-  <p class="sub">Confidentialité : ta progression et tes positions restent sur ton téléphone. Pour afficher la carte, les lieux et les randos, l'appli demande seulement la zone regardée à OpenFreeMap, OpenStreetMap (Overpass), Wikipédia, Waymarked Trails, aux portails Geotrek des parcs, à SuisseMobile (geo.admin.ch), Open-Meteo, Terrain Tiles, l'IGN, swisstopo, EOX, LibreWXR (ou RainViewer, si tu actives la pluie) et Wikimedia Commons. Le bouton Itinéraire ouvre Google Maps seulement quand tu le touches. Aucun compte, aucune publicité, aucun traceur.</p>
-  <p class="sub">Carte © OpenStreetMap, tuiles OpenFreeMap, moteur MapLibre. Lieux : OpenStreetMap (serveurs Overpass en Europe) et Wikipédia. Parcours de course : OpenStreetMap. Randonnées : fiches officielles des parcs (Geotrek), SuisseMobile et Waymarked Trails. Altitudes : Open-Meteo et Terrain Tiles (Mapzen). Vue satellite : IGN (France), swisstopo (Suisse), Sentinel-2 cloudless d'EOX (ailleurs). Pluie : radar EUMETNET OPERA via LibreWXR (CC BY 4.0), RainViewer en secours, prévision Open-Meteo. Photos : parcs et Wikimedia Commons.</p>
+  <p class="sub">Confidentialité : ta progression et tes positions restent sur ton téléphone. Pour afficher la carte, les lieux et les randos, l'appli demande seulement la zone regardée à OpenFreeMap, OpenStreetMap (Overpass), Wikipédia, Waymarked Trails, aux portails Geotrek des parcs, à SuisseMobile (geo.admin.ch), Open-Meteo, Terrain Tiles, l'IGN, swisstopo, EOX, LibreWXR (ou RainViewer, si tu actives la pluie), la NASA (si tu actives la neige au sol) et Wikimedia Commons. Le bouton Itinéraire ouvre Google Maps seulement quand tu le touches. Aucun compte, aucune publicité, aucun traceur.</p>
+  <p class="sub">Carte © OpenStreetMap, tuiles OpenFreeMap, moteur MapLibre. Lieux : OpenStreetMap (serveurs Overpass en Europe) et Wikipédia. Parcours de course : OpenStreetMap. Randonnées : fiches officielles des parcs (Geotrek), SuisseMobile et Waymarked Trails. Altitudes : Open-Meteo et Terrain Tiles (Mapzen). Vue satellite : IGN (France), swisstopo (Suisse), Sentinel-2 cloudless d'EOX (ailleurs). Pluie : radar EUMETNET OPERA via LibreWXR (CC BY 4.0), RainViewer en secours, prévision Open-Meteo. Neige au sol : NASA GIBS (MODIS). Photos : parcs et Wikimedia Commons.</p>
 </div>
 
 <div id="splash" aria-hidden="true">
@@ -564,6 +566,7 @@ map.on("load", ()=>{
   try{ applySat(); }catch(e){}
   try{ applyNight(); }catch(e){}
   try{ if(prefs.wx) applyWx(); }catch(e){}
+  try{ if(prefs.snow) applySnow(); }catch(e){}
   try{ apply3d(); }catch(e){}
   document.querySelectorAll(".maplibregl-ctrl-attrib").forEach(a=>a.classList.remove("maplibregl-compact-show"));  // crédits repliés derrière le « i »
   resizeFog();
@@ -625,6 +628,22 @@ let mapReady = false;
 function setSat(v){ prefs.sat = v; saveAll(); if(mapReady){ applySat(); applyNight(); } }
 document.getElementById("bSat").onclick = ()=>setSat(!prefs.sat);
 document.querySelectorAll("#baseSeg button").forEach(b=>b.onclick = ()=>setSat(b.dataset.b === "sat"));
+/* ===== Neige au sol : couverture neigeuse MODIS (Terra + Aqua, NASA GIBS) de la veille ===== */
+function applySnow(){
+  if(!mapReady) return;
+  const on = !!prefs.snow; document.getElementById("optSnow").checked = on;
+  const d = new Date(Date.now() - 864e5).toISOString().slice(0,10);
+  for(const sat of ["Aqua","Terra"]){
+    const id = "neige-"+sat;
+    if(on && !map.getSource(id)){
+      map.addSource(id, {type:"raster", tiles:["https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/MODIS_"+sat+"_NDSI_Snow_Cover/default/"+d+"/GoogleMapsCompatible_Level8/{z}/{y}/{x}.png"],
+        tileSize:256, maxzoom:8, attribution:'Neige : <a href="https://earthdata.nasa.gov/gibs" target="_blank">NASA GIBS</a> (MODIS)'});
+      map.addLayer({id, type:"raster", source:id, paint:{"raster-opacity":0.7, "raster-fade-duration":200}}, map.getStyle().layers.find(l=>l.type==="symbol")?.id);
+    }
+    if(!on && map.getLayer(id)){ map.removeLayer(id); map.removeSource(id); }
+  }
+}
+document.getElementById("optSnow").onchange = e=>{ prefs.snow = e.target.checked; saveAll(); applySnow(); if(prefs.snow) toast("*","Neige au sol","Vue par satellite hier ; les zones grises sont sous les nuages", "#cfe8ff"); };
 /* ===== Météo : radar de pluie (EUMETNET OPERA via LibreWXR, sinon RainViewer) + prévision ici (Open-Meteo) ===== */
 const WX_SRC = [
   {json:"https://api.librewxr.net/public/weather-maps.json", hosts:["api.librewxr.net"], maxzoom:8, attribution:'Radar <a href="https://www.eumetnet.eu/" target="_blank">EUMETNET OPERA</a> via <a href="https://api.librewxr.net" target="_blank">LibreWXR</a> (CC BY 4.0)'},
@@ -699,7 +718,7 @@ async function wxRadarAt(lat, lng){
 async function wxHere(){
   const box = document.getElementById("wxHere"), c = me || (()=>{ const m = map.getCenter(); return [m.lat, m.lng]; })();
   try{
-    const j = await getJSON("https://api.open-meteo.com/v1/forecast?latitude="+c[0].toFixed(3)+"&longitude="+c[1].toFixed(3)+"&minutely_15=precipitation,snowfall&forecast_minutely_15=8&timezone=auto", null, 8000);
+    const j = await getJSON("https://api.open-meteo.com/v1/forecast?latitude="+c[0].toFixed(3)+"&longitude="+c[1].toFixed(3)+"&minutely_15=precipitation,snowfall&forecast_minutely_15=8&current=snow_depth&hourly=snowfall&forecast_hours=12&timezone=auto", null, 8000);
     const t = j.minutely_15?.time || [], pr = (j.minutely_15?.precipitation || []).map(v=>+v||0), sn = (j.minutely_15?.snowfall || []).map(v=>+v||0);
     const now = Date.now(), idx = t.map((x,i)=>i).filter(i=>new Date(t[i]).getTime() >= now - 15*60000).slice(0,8);
     const first = idx.find(i=>pr[i] >= 0.1), maxR = Math.max(0, ...idx.map(i=>pr[i]*4));     // mm par quart d'heure → mm/h
@@ -711,7 +730,10 @@ async function wxHere(){
     // alerte une fois par heure au plus : la pluie arrive bientôt
     if(first != null){ const m = (new Date(t[first]).getTime() - now)/60000; if(m > 5 && m <= 45 && Date.now() - (wx.alerted||0) > 3600e3){ wx.alerted = Date.now(); toast("!", (sn[first] > 0 ? "Neige " : "Pluie ")+kind(maxR)+" dans "+Math.round(m)+" min", "D'après la prévision au quart d'heure", "#7cc8f0"); } }
     const bars = el("div","bars"); if(first == null) bars.hidden = true; for(const i of idx){ const b = el("i"); b.style.height = Math.min(100, pr[i]*4/8*100)+"%"; b.title = t[i]; bars.append(b); }
-    box.replaceChildren(document.createTextNode(txt), bars);
+    // neige : hauteur au sol et neige attendue d'ici 12 h
+    const depth = +j.current?.snow_depth || 0, fall = (j.hourly?.snowfall || []).reduce((a,v)=>a+(+v||0), 0);
+    const snowTxt = depth >= 0.01 || fall >= 0.1 ? [depth >= 0.01 ? "Neige au sol : "+Math.round(depth*100)+" cm" : null, fall >= 0.1 ? "neige prévue : "+(fall < 1 ? fall.toFixed(1).replace(".",",") : Math.round(fall))+" cm d'ici 12 h" : null].filter(Boolean).join(" · ") : "";
+    box.replaceChildren(document.createTextNode(txt), bars, ...(snowTxt ? [el("div","snow", snowTxt)] : []));
   }catch(e){
     console.log("BRUME_WX "+(e && e.message));
     // Open-Meteo ne répond pas : on regarde le radar (maintenant et l'heure qui vient)

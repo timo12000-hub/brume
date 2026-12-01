@@ -64,7 +64,7 @@ html,body{margin:0;height:100%;background:var(--night);color:var(--ink);font:14p
 #wxHere{margin-top:7px;font-weight:600}
 #wxHere .snow{margin-top:4px;color:#cfe8ff;font-weight:600}
 #wxHere .bars{display:flex;align-items:flex-end;gap:2px;height:22px;margin-top:5px}#wxHere .bars i{flex:1;background:#00a3e0;border-radius:2px 2px 0 0;min-height:1px;opacity:.85}
-body.wx #fog{opacity:.45}
+body.wx #fog,body.snow #fog{opacity:.45}
 body.wx #status{bottom:calc(84px + 176px + var(--bot))}
 .seg{display:flex;gap:4px;padding:4px;margin:6px 0 12px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid var(--line)}
 .seg button{flex:1;padding:9px;border:0;border-radius:10px;background:none;color:var(--muted);font:600 14px var(--body);cursor:pointer}
@@ -631,19 +631,19 @@ document.querySelectorAll("#baseSeg button").forEach(b=>b.onclick = ()=>setSat(b
 /* ===== Neige au sol : couverture neigeuse MODIS (Terra + Aqua, NASA GIBS) de la veille ===== */
 function applySnow(){
   if(!mapReady) return;
-  const on = !!prefs.snow; document.getElementById("optSnow").checked = on;
+  const on = !!prefs.snow; document.getElementById("optSnow").checked = on; document.body.classList.toggle("snow", on);
   const d = new Date(Date.now() - 864e5).toISOString().slice(0,10);
   for(const sat of ["Aqua","Terra"]){
     const id = "neige-"+sat;
     if(on && !map.getSource(id)){
       map.addSource(id, {type:"raster", tiles:["https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/MODIS_"+sat+"_NDSI_Snow_Cover/default/"+d+"/GoogleMapsCompatible_Level8/{z}/{y}/{x}.png"],
         tileSize:256, maxzoom:8, attribution:'Neige : <a href="https://earthdata.nasa.gov/gibs" target="_blank">NASA GIBS</a> (MODIS)'});
-      map.addLayer({id, type:"raster", source:id, paint:{"raster-opacity":0.7, "raster-fade-duration":200}}, map.getStyle().layers.find(l=>l.type==="symbol")?.id);
+      map.addLayer({id, type:"raster", source:id, paint:{"raster-opacity":0.85, "raster-fade-duration":200}}, map.getStyle().layers.find(l=>l.type==="symbol")?.id);
     }
     if(!on && map.getLayer(id)){ map.removeLayer(id); map.removeSource(id); }
   }
 }
-document.getElementById("optSnow").onchange = e=>{ prefs.snow = e.target.checked; saveAll(); applySnow(); if(prefs.snow) toast("*","Neige au sol","Vue par satellite hier ; les zones grises sont sous les nuages", "#cfe8ff"); };
+document.getElementById("optSnow").onchange = e=>{ prefs.snow = e.target.checked; saveAll(); applySnow(); if(prefs.snow) toast("*","Neige au sol","Vue par satellite hier ; les nuages cachent parfois des zones", "#cfe8ff"); };
 /* ===== Météo : radar de pluie (EUMETNET OPERA via LibreWXR, sinon RainViewer) + prévision ici (Open-Meteo) ===== */
 const WX_SRC = [
   {json:"https://api.librewxr.net/public/weather-maps.json", hosts:["api.librewxr.net"], maxzoom:8, attribution:'Radar <a href="https://www.eumetnet.eu/" target="_blank">EUMETNET OPERA</a> via <a href="https://api.librewxr.net" target="_blank">LibreWXR</a> (CC BY 4.0)'},

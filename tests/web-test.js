@@ -339,6 +339,8 @@ const shot = async n => { try { await p.evaluate(() => new Promise(r => { if (!w
   await p.waitForTimeout(4000);
   const sn = await p.evaluate(() => ({ calques: ["neige-Aqua", "neige-Terra"].filter(id => !!map.getLayer(id)).length, charge: map.isSourceLoaded("neige-Terra") }));
   check("neige au sol : couverture satellite affichee", sn.calques === 2 && [...hosts].includes("gibs.earthdata.nasa.gov"), sn);
+  const px = await p.evaluate(async () => { const d = new Date(Date.now() - 864e5).toISOString().slice(0, 10); const r = await fetch("https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/MODIS_Terra_NDSI_Snow_Cover/default/" + d + "/GoogleMapsCompatible_Level8/7/45/66.png"); const img = await createImageBitmap(await r.blob()); const c = document.createElement("canvas"); c.width = c.height = 256; const g = c.getContext("2d"); g.drawImage(img, 0, 0); const D = g.getImageData(0, 0, 256, 256).data; const cols = {}; let opaque = 0; for (let i = 0; i < D.length; i += 4 * 97) { if (D[i + 3] > 20) { opaque++; const k = D[i] + "," + D[i + 1] + "," + D[i + 2]; cols[k] = (cols[k] || 0) + 1; } } return { opaque, couleurs: Object.entries(cols).sort((a, b) => b[1] - a[1]).slice(0, 6) }; });
+  console.log("INFO tuile neige Alpes : " + JSON.stringify(px));
   await shot("08k-neige");
   await p.evaluate(() => { const o = document.getElementById("optSnow"); o.checked = false; o.onchange({ target: o }); map.jumpTo({ center: [me[1], me[0]], zoom: 16.5, pitch: 55 }); setFollow(true); });
   check("neige au sol : on peut la couper", await p.evaluate(() => !map.getLayer("neige-Terra") && !prefs.snow));

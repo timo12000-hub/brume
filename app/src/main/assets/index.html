@@ -891,7 +891,7 @@ function drawGuide(){
   if(!p || !me || p.found || document.querySelector(".sheet:not([hidden])") || !rcard.hidden){ g.hidden = true; return; }
   const q = map.project([p.lng,p.lat]), top = 150, bot = H - 175, left = 34, right = W - 110;      // à l'écart des boutons de droite
   if(q.x > left && q.x < right && q.y > top && q.y < bot){ g.hidden = true; return; }       // déjà visible à l'écran
-  const cx = W/2, cy = (top+bot)/2, dx = q.x-cx, dy = q.y-cy, k = Math.min((right-left)/2/Math.abs(dx||1e-6), (bot-top)/2/Math.abs(dy||1e-6), 1);
+  const cx = (left+right)/2, cy = (top+bot)/2, dx = q.x-cx, dy = q.y-cy, k = Math.min((right-left)/2/Math.abs(dx||1e-6), (bot-top)/2/Math.abs(dy||1e-6), 1);
   g.hidden = false;
   g.style.left = (cx+dx*k)+"px"; g.style.top = (cy+dy*k)+"px";
   g.firstChild.style.transform = "rotate("+(Math.atan2(dy,dx)*180/Math.PI+90)+"deg)";
@@ -1764,21 +1764,23 @@ async function fetchPhoto(r){
 }
 async function photoNear(pt, radius){ const l = await photosNear(pt, radius, 1); return l === undefined ? undefined : l[0] || null; }
 /* plusieurs photos le long du parcours : points de vue, sommets, point culminant, puis départ, milieu et arrivée */
+/* plusieurs photos le long du parcours, en deux temps : d'abord le tracé (départ, milieu, arrivée), puis les points de vue et le sommet */
+const photoCache = new Map();
+function nearCached(pt, r, n){ const k = pt[0].toFixed(4)+","+pt[1].toFixed(4)+","+r; if(!photoCache.has(k)) photoCache.set(k, photosNear(pt, r, n)); return photoCache.get(k); }
 async function fetchMorePhotos(r){
   if(r.photos && r.photosV === PHOTO_V) return r.photos;
   const complete = r.vps !== undefined;           // points de vue connus : le résultat est définitif et peut être gardé
   const spots = [];
-  for(const v of (r.vps||[])) spots.push({pt:[v.lat,v.lng], label: v.kind==="vp" ? "Point de vue"+(v.name ? " « "+v.name+" »" : "") : "Sommet"+(v.name ? " « "+v.name+" »" : ""), ele:v.ele, near:400});
+  for(const v of (r.vps||[]).slice(0,3)) spots.push({pt:[v.lat,v.lng], label: v.kind==="vp" ? "Point de vue"+(v.name ? " « "+v.name+" »" : "") : "Sommet"+(v.name ? " « "+v.name+" »" : ""), ele:v.ele, near:400});
   if(r.view) spots.push({pt:[r.view[0],r.view[1]], label:"Point culminant", ele:r.view[2], near:500});
   const g = r.geom, L = g.length;
-  for(const [f,label] of [[0,"Au départ"],[.33,"En chemin"],[.66,"En chemin"],[1,"À l'arrivée"]]) spots.push({pt:g[Math.min(L-1, Math.round(f*(L-1)))], label, near:350});
-  const res = [];                                            // trois requêtes à la fois au plus : Wikimedia limite les rafales
-  for(let i=0;i<Math.min(7, spots.length);i+=3) res.push(...await Promise.all(spots.slice(i, Math.min(7, i+3)).map(sp=>photosNear(sp.pt, sp.near, 3))));
-  if(res.every(x=>x === undefined)) return r.photo ? [r.photo] : [];
+  for(const [f,label] of [[0,"Au départ"],[.5,"En chemin"],[1,"À l'arrivée"]]) spots.push({pt:g[Math.min(L-1, Math.round(f*(L-1)))], label, near:350});
+  const res = await Promise.all(spots.map(sp=>nearCached(sp.pt, sp.near, 3)));     // en parallèle ; une même requête n'est jamais refaite
+  if(res.every(x=>x === undefined)){ for(const sp of spots) photoCache.delete(sp.pt[0].toFixed(4)+","+sp.pt[1].toFixed(4)+","+sp.near); return r.photo ? [r.photo] : []; }
   const out = [], seen = new Set();
   if(r.photo && r.photo.page){ out.push(r.photo); seen.add(r.photo.page); }
   // une photo par endroit d'abord, puis les suivantes
-  for(let round=0; round<3; round++) res.forEach((list,i)=>{ const ph = list && list[round]; if(ph && !seen.has(ph.page) && out.length < 8){ seen.add(ph.page); out.push(Object.assign(ph, {spot: spots[i].label, ele: spots[i].ele})); } });
+  for(let round=0; round<3; round++) res.forEach((list,i)=>{ const ph = list && list[round]; if(ph && !seen.has(ph.page) && out.length < 8){ seen.add(ph.page); out.push(Object.assign({}, ph, {spot: spots[i].label, ele: spots[i].ele})); } });
   if(complete){ r.photos = out; r.photosV = PHOTO_V; saveAll(); }
   return out;
 }
@@ -1786,7 +1788,7 @@ async function photosNear(pt, radius, n){
   const u = "https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=geosearch&ggscoord="+pt[0].toFixed(5)+"%7C"+pt[1].toFixed(5)+
             "&ggsradius="+radius+"&ggslimit=50&ggsnamespace=6&prop=imageinfo%7Ccoordinates&iiprop=url%7Csize%7Cmime%7Cextmetadata&iiurlwidth=500&colimit=max";
   try{
-    const j = await getJSON(u, null, 12000);
+    const j = await getJSON(u, null, 9000);
     const good = /vue|view|panorama|sommet|summit|lac|lake|mont|col |pic |alpes|alps|crête|ridge|vallée|valley|paysage|landscape/i;
     const bad = /carte|map|plan|logo|panneau|sign|blason|coat of arms|diagram|schéma|voiture|parking|\bcars?\b|bus|\.svg/i;
     const great = /belvédère|point de vue|panorama|vue sur|view|viewpoint|aussicht/i;

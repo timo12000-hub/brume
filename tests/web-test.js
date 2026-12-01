@@ -284,6 +284,12 @@ const shot = async n => { try { await p.evaluate(() => new Promise(r => { if (!w
   // filtre de longueur des randos
   const lf = await p.evaluate(() => { const all = Object.values(routes).filter(r => r.kind === "hike"); prefs.hikeLen = "s"; const s = all.filter(hikeLenOk).every(r => r.len < 8000); const n = all.filter(hikeLenOk).length; prefs.hikeLen = "all"; return { courtes_seulement: s, n, total: all.length }; });
   check("filtre de longueur des randos", lf.courtes_seulement && lf.n <= lf.total, lf);
+  // captures des fiches de lieux (decouvert, coin a deux)
+  for (const [kind, nm] of [["f", "04b-fiche-decouverte"], ["l", "04c-fiche-coin"]]) {
+    const ok = await p.evaluate((kind) => { const l = Object.values(pois).find(x => kind === "f" ? x.found && x.wiki : x.cat === "love" && !x.found) || Object.values(pois).find(x => kind === "f" ? x.found : x.cat === "love"); if (!l) return false; setFollow(false); map.jumpTo({ center: [l.lng, l.lat], zoom: 16.5 }); showPopup([l.lng, l.lat], popupContent(l)); return true; }, kind);
+    if (ok) { await p.waitForTimeout(2500); await shot(nm); await p.evaluate(() => { openPopup && openPopup.remove(); }); }
+  }
+  await p.evaluate(() => { setFollow(true); });
   // carte de nuit
   const nt = await p.evaluate(() => { const s = document.getElementById("themeSel"); s.value = "night"; s.onchange(); const on = map.getLayoutProperty("nuit", "visibility"); s.value = "day"; s.onchange(); const off = map.getLayoutProperty("nuit", "visibility"); s.value = "night"; s.onchange(); return { on, off, soleil: Math.round(sunAltitude(me[0], me[1], new Date())) }; });
   check("carte de nuit (voile sombre, reglable)", nt.on === "visible" && nt.off === "none", nt);

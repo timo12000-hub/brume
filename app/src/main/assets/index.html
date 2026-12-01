@@ -68,6 +68,7 @@ body.wx #status{bottom:calc(86px + 128px + var(--bot))}
 .seg{display:flex;gap:4px;padding:4px;margin:6px 0 12px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid var(--line)}
 .seg button{flex:1;padding:9px;border:0;border-radius:10px;background:none;color:var(--muted);font:600 14px var(--body);cursor:pointer}
 .seg button.on{background:var(--leaf);color:var(--night)}
+.seg.small{margin:-2px 0 10px 46px}.seg.small button{padding:6px 4px;font-size:12px}
 .tilt{width:48px;height:140px;border-radius:16px;position:relative}
 .tilt input{position:absolute;width:120px;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-90deg);margin:0;accent-color:var(--leaf)}
 .tilt-label{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
@@ -1968,7 +1969,7 @@ const ICON_RUN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" str
 /* Badges de départ : ceux qui se touchent à l'écran sont regroupés en un seul (« 3 randos »), recalculé à chaque arrêt de la carte */
 let routeGroupsKey = "";
 function drawRoutes(){
-  const vis = Object.values(routes).filter(r=>prefs.layers[r.kind] && inBounds(r.start[0],r.start[1]));
+  const vis = Object.values(routes).filter(r=>prefs.layers[r.kind] && hikeLenOk(r) && inBounds(r.start[0],r.start[1]));
   const groups = [];
   for(const r of vis){
     const pt = map.project([r.start[1],r.start[0]]);
@@ -2369,8 +2370,18 @@ function renderLayers(){
       saveAll();
     };
     row.append(sw, tx, cb); box.append(row);
+    if(k === "hike"){                          // longueur des randos affichées
+      const seg = el("div","seg small");
+      for(const [v,lab] of [["all","Toutes"],["s","< 8 km"],["m","8–15 km"],["l","> 15 km"]]){
+        const b = el("button",null,lab); b.classList.toggle("on", (prefs.hikeLen||"all") === v);
+        b.onclick = ()=>{ prefs.hikeLen = v; routeGroupsKey = ""; drawRoutes(); saveAll(); renderLayers(); };
+        seg.append(b);
+      }
+      box.append(seg);
+    }
   }
 }
+function hikeLenOk(r){ const v = prefs.hikeLen || "all"; if(r.kind !== "hike" || v === "all") return true; const km = r.len/1000; return v === "s" ? km < 8 : v === "m" ? km >= 8 && km <= 15 : km > 15; }
 function openLayers(){ renderLayers(); openSheet("sLayers"); }
 document.getElementById("bLayers").onclick = openLayers;
 document.getElementById("bLayers2").onclick = openLayers;

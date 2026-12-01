@@ -19,6 +19,7 @@ Tout est gratuit et libre (aucune clé d'API).
 - Météo (Calques → Pluie en direct, optionnel) : radar EUMETNET OPERA via LibreWXR (CC BY 4.0, 1 h passée + 1 h de prévision), RainViewer en secours (zoom 7), animation + curseur, légende d'intensité (Universal Blue), « pluie ici » au quart d'heure sur 2 h (Open-Meteo minutely_15) ; brume atténuée quand la météo est affichée.
 - Carte de nuit (Réglages : auto/jour/nuit) : voile sombre sous les noms quand le soleil est à moins de −4° (calcul astronomique local), pas en satellite.
 - Lieux regroupés en bulles « 12 ? » sous le zoom 15,3 (touche = zoom). Alertes au-dessus du bandeau quand une fenêtre est ouverte.
+- Filtre de longueur des randos (Calques : toutes, < 8 km, 8–15 km, > 15 km). Alerte pluie < 45 min (une fois par heure, calque météo actif).
 - Calques cochables : lieux mystère, découverts, histoire, panoramas, culture, randos, courses.
 - 10 explorateurs animés (Réglages → Mon explorateur), cône de direction du regard (boussole du téléphone, sinon sens de la marche).
 - Podomètre (capteur TYPE_STEP_COUNTER), journées avec graphique 7 jours.

@@ -278,6 +278,9 @@ const shot = async n => { try { await p.evaluate(() => new Promise(r => { if (!w
   await p.tap('label.layer:has(#ly-mystery)'); await p.waitForTimeout(400);
   check("recocher les fait revenir", await p.evaluate(() => document.querySelectorAll(".pin").length) === pinsBefore);
   await p.tap("#sLayers .close"); await p.waitForTimeout(300);
+  // filtre de longueur des randos
+  const lf = await p.evaluate(() => { const all = Object.values(routes).filter(r => r.kind === "hike"); prefs.hikeLen = "s"; const s = all.filter(hikeLenOk).every(r => r.len < 8000); const n = all.filter(hikeLenOk).length; prefs.hikeLen = "all"; return { courtes_seulement: s, n, total: all.length }; });
+  check("filtre de longueur des randos", lf.courtes_seulement && lf.n <= lf.total, lf);
   // carte de nuit
   const nt = await p.evaluate(() => { const s = document.getElementById("themeSel"); s.value = "night"; s.onchange(); const on = map.getLayoutProperty("nuit", "visibility"); s.value = "day"; s.onchange(); const off = map.getLayoutProperty("nuit", "visibility"); s.value = "night"; s.onchange(); return { on, off, soleil: Math.round(sunAltitude(me[0], me[1], new Date())) }; });
   check("carte de nuit (voile sombre, reglable)", nt.on === "visible" && nt.off === "none", nt);

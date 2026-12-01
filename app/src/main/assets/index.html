@@ -629,6 +629,29 @@ function setSat(v){ prefs.sat = v; saveAll(); if(mapReady){ applySat(); applyNig
 document.getElementById("bSat").onclick = ()=>setSat(!prefs.sat);
 document.querySelectorAll("#baseSeg button").forEach(b=>b.onclick = ()=>setSat(b.dataset.b === "sat"));
 /* ===== Neige au sol : couverture neigeuse MODIS (Terra + Aqua, NASA GIBS) de la veille ===== */
+/* Palette officielle NASA GIBS MODIS_NDSI_Snow_Cover (valeurs 1-100) -> neige blanche, opacite selon l'indice */
+const NDSI_LUT = (()=>{ const m = new Map(), k=(r,g,b)=>(r<<16)|(g<<8)|b;
+  [240,210,180,150].forEach((g,j)=>{ for(let i=0;i<20;i++) m.set(k(240,g,128+i), j*20+i+1); });
+  [[120,128],[121,128],[122,128],[123,128],[124,128],[125,128],[126,128],[127,128],[128,128],[128,129],[129,129],[129,130],[130,130],[130,131],[131,131],[131,132],[132,132],[132,133],[133,133]].forEach(([g,b],i)=>m.set(k(240,g,b),81+i));
+  m.set(k(255,0,0),100); return m; })();
+let neigeProto = false;
+function neigeProtocol(){
+  if(neigeProto || !maplibregl.addProtocol) return; neigeProto = true;
+  maplibregl.addProtocol("neige", async (params, ctrl)=>{
+    const r = await fetch(params.url.replace("neige://","https://"), {signal: ctrl && ctrl.signal});
+    if(!r.ok) throw new Error("neige "+r.status);
+    const bmp = await createImageBitmap(await r.blob());
+    const c = new OffscreenCanvas(bmp.width, bmp.height), x = c.getContext("2d");
+    x.drawImage(bmp,0,0); const im = x.getImageData(0,0,c.width,c.height), d = im.data;
+    for(let i=0;i<d.length;i+=4){
+      const v = d[i+3] ? NDSI_LUT.get((d[i]<<16)|(d[i+1]<<8)|d[i+2]) : 0;
+      if(!v || v < 10){ d[i+3]=0; continue; }
+      d[i]=246; d[i+1]=250; d[i+2]=255; d[i+3] = Math.round(70 + 185*Math.min(1,(v-10)/60));
+    }
+    x.putImageData(im,0,0);
+    return {data: await (await c.convertToBlob({type:"image/png"})).arrayBuffer()};
+  });
+}
 function applySnow(){
   if(!mapReady) return;
   const on = !!prefs.snow; document.getElementById("optSnow").checked = on; document.body.classList.toggle("snow", on);
@@ -636,9 +659,10 @@ function applySnow(){
   for(const sat of ["Aqua","Terra"]){
     const id = "neige-"+sat;
     if(on && !map.getSource(id)){
-      map.addSource(id, {type:"raster", tiles:["https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/MODIS_"+sat+"_NDSI_Snow_Cover/default/"+d+"/GoogleMapsCompatible_Level8/{z}/{y}/{x}.png"],
+      neigeProtocol();
+      map.addSource(id, {type:"raster", tiles:[(neigeProto?"neige":"https")+"://gibs.earthdata.nasa.gov/wmts/epsg3857/best/MODIS_"+sat+"_NDSI_Snow_Cover/default/"+d+"/GoogleMapsCompatible_Level8/{z}/{y}/{x}.png"],
         tileSize:256, maxzoom:8, attribution:'Neige : <a href="https://earthdata.nasa.gov/gibs" target="_blank">NASA GIBS</a> (MODIS)'});
-      map.addLayer({id, type:"raster", source:id, paint:{"raster-opacity":0.85, "raster-fade-duration":200}}, map.getStyle().layers.find(l=>l.type==="symbol")?.id);
+      map.addLayer({id, type:"raster", source:id, paint:{"raster-opacity":0.9, "raster-fade-duration":200}}, map.getStyle().layers.find(l=>l.type==="symbol")?.id);
     }
     if(!on && map.getLayer(id)){ map.removeLayer(id); map.removeSource(id); }
   }

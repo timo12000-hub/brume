@@ -1388,7 +1388,7 @@ function popupContent(p){
       const a = el("a",null,"Lire sur Wikipédia ↗"); a.href = p.wiki; a.target = "_blank"; box.append(a);
       box.append(el("div","row"));
       wikiSummary(p).then(w=>{
-        if(w && w.extract) ext.textContent = w.extract;
+        if(w && w.extract) ext.textContent = w.extract.replace(/\s*\[[^\]]{1,60}\]/g, "");
         if(!fig) return;
         if(!w || !w.img){ fig.remove(); return; }
         const img = document.createElement("img"); img.src = w.img; img.alt = p.name; img.onerror = ()=>fig.remove();
@@ -1776,7 +1776,9 @@ async function wikiSummary(p){
     const u = new URL(p.wiki); if(!/^[a-z-]+\.wikipedia\.org$/.test(u.hostname)) return (p.sum = null);
     const title = u.pathname.replace(/^\/wiki\//,"");
     const j = await getJSON("https://"+u.hostname+"/api/rest_v1/page/summary/"+title);
-    const sentences = String(j.extract||"").match(/[^.!?]+[.!?]+/g) || [];
+    // on retire la prononciation [tuʁ‿ɛfɛl] et les « (écouter) » de Wikipédia, illisibles ici
+    const txt = String(j.extract||"").replace(/\s*\[[^\]]{1,60}\]/g, "").replace(/\s*\((?:prononcé|prononciation|écouter|API)[^)]*\)/gi, "").replace(/\s{2,}/g, " ");
+    const sentences = txt.match(/[^.!?]+[.!?]+/g) || [];
     const img = j.thumbnail?.source;
     p.sum = { extract: sentences.slice(0,2).join(" ").trim().slice(0,320), img: okUrl(img,["upload.wikimedia.org","thumb.wikimedia.org"]) ? img : null };
   }catch(e){ return null; }

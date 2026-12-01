@@ -2238,7 +2238,8 @@ function dayCard(k, d, isToday){
 function renderDays(){
   const s = document.getElementById("sDay");
   const st = streak();
-  head(s, "Mes journées", (st >= 2 ? "🔥 "+st+" jours de suite · " : "")+(hasSensor ? "pas mesurés par le capteur du téléphone" : "pas estimés d'après la distance marchée"));
+  const src = hasSensor ? "pas mesurés par le capteur du téléphone" : "pas estimés d'après la distance marchée";
+  head(s, "Mes journées", st >= 2 ? st+" jours de suite · "+src : src[0].toUpperCase()+src.slice(1));
   const week = [];
   for(let i=6;i>=0;i--){ const d = new Date(); d.setDate(d.getDate()-i); const k = todayKey(d); week.push([d, days[k] ? stepsOf(days[k]) : 0]); }
   const max = Math.max(prefs.goal*1.15, ...week.map(x=>x[1])), best = Math.max(...week.map(x=>x[1]));

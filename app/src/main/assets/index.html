@@ -1738,6 +1738,7 @@ async function photoNear(pt, radius){ const l = await photosNear(pt, radius, 1);
 /* plusieurs photos le long du parcours : points de vue, sommets, point culminant, puis départ, milieu et arrivée */
 async function fetchMorePhotos(r){
   if(r.photos && r.photosV === PHOTO_V) return r.photos;
+  const complete = r.vps !== undefined;           // points de vue connus : le résultat est définitif et peut être gardé
   const spots = [];
   for(const v of (r.vps||[])) spots.push({pt:[v.lat,v.lng], label: v.kind==="vp" ? "Point de vue"+(v.name ? " « "+v.name+" »" : "") : "Sommet"+(v.name ? " « "+v.name+" »" : ""), ele:v.ele, near:400});
   if(r.view) spots.push({pt:[r.view[0],r.view[1]], label:"Point culminant", ele:r.view[2], near:500});
@@ -1750,7 +1751,7 @@ async function fetchMorePhotos(r){
   if(r.photo && r.photo.page){ out.push(r.photo); seen.add(r.photo.page); }
   // une photo par endroit d'abord, puis les suivantes
   for(let round=0; round<3; round++) res.forEach((list,i)=>{ const ph = list && list[round]; if(ph && !seen.has(ph.page) && out.length < 8){ seen.add(ph.page); out.push(Object.assign(ph, {spot: spots[i].label, ele: spots[i].ele})); } });
-  r.photos = out; r.photosV = PHOTO_V; saveAll();
+  if(complete){ r.photos = out; r.photosV = PHOTO_V; saveAll(); }
   return out;
 }
 async function photosNear(pt, radius, n){
@@ -1868,6 +1869,11 @@ function routePopup(r){
   };
   const showPhoto = ph=>showPhotos(ph ? [ph] : []);
   if(r.photos && r.photos.length && r.photos[0].own) showPhotos(r.photos); else if(r.photo && r.photo.own) showPhoto(r.photo);
+  else if(fig){                                  // tout de suite : photos au départ, au milieu et à l'arrivée (sans attendre les altitudes)
+    if(r.photo) showPhoto(r.photo);
+    fetchMorePhotos(r).then(list=>fig && showPhotos(list)).catch(()=>{});
+    setTimeout(()=>{ if(fig && !track){ fig.remove(); fig = null; } }, 30000);
+  }
   if(r.symbol){ const img = document.createElement("img"); img.src = r.symbol; img.alt = ""; img.onerror = ()=>img.remove(); h.append(img); }
   h.append(el("span",null,r.name)); box.append(h);
   const what = r.kind==="hike" ? "Randonnée" : r.type;
@@ -1890,11 +1896,8 @@ function routePopup(r){
     du.firstChild.textContent = r.hours ? fmtHours(r.hours) : "–";
     showDiff(lv, r);
     if(vpsP){ await vpsP; desc.textContent = hikeText(r); }
-    if(fig && !(r.photo && r.photo.own)){
-      setTimeout(()=>{ if(fig && !track){ fig.remove(); fig = null; } }, 15000);       // rien trouvé à temps : on n'encombre pas la fiche
-      // la 1re photo s'affiche dès qu'elle est trouvée ; s'il n'y en a pas, on attend les suivantes avant de retirer l'emplacement
-      fetchPhoto(r).then(ph=>{ if(ph) showPhoto(ph); return fetchMorePhotos(r); }).then(list=>fig && showPhotos(list)).catch(()=>{ if(fig && !track){ fig.remove(); fig = null; } });
-    }
+    // points de vue et point culminant connus : on complète le carrousel
+    if(fig && !(r.photo && r.photo.own)) fetchMorePhotos(r).then(list=>fig && showPhotos(list)).catch(()=>{}).then(()=>{ if(fig && !track){ fig.remove(); fig = null; } });
   });
   const row = el("div","row");
   const fiche = el("a","btn","Fiche ↗"); fiche.href = r.url; fiche.target = "_blank"; fiche.style.textDecoration = "none";

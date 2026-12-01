@@ -336,15 +336,20 @@ const shot = async n => { try { await p.evaluate(() => new Promise(r => { if (!w
   check("meteo : on peut la couper", await p.evaluate(() => !prefs.wx && wx.layers.size === 0 && document.getElementById("wxbar").hidden));
   // neige au sol (NASA) dans les Alpes
   await p.evaluate(() => { const o = document.getElementById("optSnow"); o.checked = true; o.onchange({ target: o }); setFollow(false); map.jumpTo({ center: [7.75, 46.02], zoom: 8, pitch: 0 }); });
-  await p.waitForTimeout(4000);
-  const sn = await p.evaluate(() => ({ calques: ["neige-Aqua", "neige-Terra"].filter(id => !!map.getLayer(id)).length, charge: map.isSourceLoaded("neige-Terra") }));
-  check("neige au sol : recoloree en blanc (palette NASA decodee)", await p.evaluate(() => map.getSource("neige-Terra").tiles[0].startsWith("neige://") && NDSI_LUT.get((240<<16)|(150<<8)|140) === 73 && NDSI_LUT.size === 100));
-  check("neige au sol : couverture satellite affichee", sn.calques === 2 && [...hosts].includes("gibs.earthdata.nasa.gov"), sn);
-  const px = await p.evaluate(async () => { const d = new Date(Date.now() - 864e5).toISOString().slice(0, 10); const r = await fetch("https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/MODIS_Terra_NDSI_Snow_Cover/default/" + d + "/GoogleMapsCompatible_Level8/7/45/66.png"); const img = await createImageBitmap(await r.blob()); const c = document.createElement("canvas"); c.width = c.height = 256; const g = c.getContext("2d"); g.drawImage(img, 0, 0); const D = g.getImageData(0, 0, 256, 256).data; const cols = {}; let opaque = 0; for (let i = 0; i < D.length; i += 4 * 97) { if (D[i + 3] > 20) { opaque++; const k = D[i] + "," + D[i + 1] + "," + D[i + 2]; cols[k] = (cols[k] || 0) + 1; } } return { opaque, couleurs: Object.entries(cols).sort((a, b) => b[1] - a[1]).slice(0, 6) }; });
-  console.log("INFO tuile neige Alpes : " + JSON.stringify(px));
+  await p.waitForTimeout(6000);
+  const sn = await p.evaluate(() => ({ calques: ["neige-loin", "neige-pres"].filter(id => !!map.getLayer(id)).length, url: map.getSource("neige-pres") && map.getSource("neige-pres").tiles[0], legende: !document.getElementById("snowbar").hidden }));
+  check("neige au sol : calques loin (satellite) et pres (relief) + legende", sn.calques === 2 && /^neige:/.test(sn.url || "") && sn.legende && [...hosts].includes("gibs.earthdata.nasa.gov"), sn);
+  check("neige au sol : palette NASA decodee", await p.evaluate(() => NDSI_LUT.get((240<<16)|(150<<8)|140) === 73 && NDSI_LUT.size === 100));
+  const sw = await p.evaluate(async () => { const t = (lon, lat, z) => { const n = 2 ** z, r = lat * Math.PI / 180; return [Math.floor((lon + 180) / 360 * n), Math.floor((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * n)]; };
+    const stat = async (lon, lat, z) => { const [x, y] = t(lon, lat, z); const t0 = performance.now(); const im = await snowTile(z, x, y); let n = 0; for (let i = 3; i < im.data.length; i += 4) if (im.data[i] > 60) n++; return { part: +(n / 65536).toFixed(3), ms: Math.round(performance.now() - t0) }; };
+    try { const P = await snowZ8(...t(7.75, 46.02, 8)); return { connu: +P.known.toFixed(2), limite: Math.round([...P.line].sort((a, b) => a - b)[128]), zermatt: await stat(7.75, 46.0, 11), cervin: await stat(7.66, 45.98, 12), lyon: await stat(4.85, 45.76, 11) }; } catch (e) { return { err: String(e) }; } });
+  console.log("INFO neige (part de la tuile enneigee) : " + JSON.stringify(sw));
+  check("neige au sol : dessinee sur le relief (plus en altitude qu'en plaine)", !sw.err && sw.lyon.part <= sw.cervin.part, sw);
   await shot("08k-neige");
+  await p.evaluate(() => { map.jumpTo({ center: [7.72, 46.0], zoom: 12, pitch: 0 }); }); await p.waitForTimeout(6000); await shot("08k2-neige-zermatt");
+  allBad.push(...await overflowScan("neige"));
   await p.evaluate(() => { const o = document.getElementById("optSnow"); o.checked = false; o.onchange({ target: o }); map.jumpTo({ center: [me[1], me[0]], zoom: 16.5, pitch: 55 }); setFollow(true); });
-  check("neige au sol : on peut la couper", await p.evaluate(() => !map.getLayer("neige-Terra") && !prefs.snow));
+  check("neige au sol : on peut la couper", await p.evaluate(() => !map.getLayer("neige-pres") && !map.getLayer("neige-loin") && !prefs.snow && document.getElementById("snowbar").hidden));
   // vue satellite (photos aeriennes IGN a Paris)
   await p.evaluate(() => { map.jumpTo({ center: [me[1], me[0]], zoom: 16.5, pitch: 45 }); }); await p.tap("#bSat"); await p.waitForTimeout(5000);
   const sat = await p.evaluate(() => ({ on: prefs.sat, ign: map.getLayoutProperty("sat-fr", "visibility"), aplats: map.getStyle().layers.filter(l => l.type === "fill" && map.getLayoutProperty(l.id, "visibility") !== "none").length, charge: map.isSourceLoaded("sat-fr") }));

@@ -60,6 +60,11 @@ html,body{margin:0;height:100%;background:var(--night);color:var(--ink);font:14p
 #wxbar b{flex:0 0 auto;min-width:92px;text-align:right;font:700 12.5px var(--display);white-space:nowrap}
 #wxbar .wxleg{margin-top:8px}
 #wxbar .ramp{display:block;height:7px;border-radius:9px;background:linear-gradient(90deg,#88ddee,#00a3e0 15%,#005588 32%,#ffee00 48%,#ffaa00 62%,#ff4400 76%,#c10000 88%,#ffaaff)}
+#snowbar{position:absolute;z-index:4;left:12px;right:12px;bottom:calc(84px + var(--bot));padding:9px 12px;border-radius:16px;font:12px/1.35 var(--body);color:var(--ink)}
+body.wx #snowbar{display:none}
+#snowbar .snt{font:700 12.5px var(--display);margin-bottom:6px}#snowbar small{font:400 10.5px var(--body);color:var(--muted);margin-left:6px}
+#snowbar .ramp,#wxbar .sramp{display:block;height:7px;border-radius:9px;background:linear-gradient(90deg,#beecff,#78c8ff 30%,#3c8ceb 58%,#5f5adc 80%,#af78f0)}
+#snowbar .lab{display:flex;justify-content:space-between;color:var(--muted);font-size:10.5px;margin-top:3px}
 #wxbar .lab{display:flex;justify-content:space-between;color:var(--muted);font-size:10.5px;margin-top:3px}
 #wxHere{margin-top:7px;font-weight:600}
 #wxHere .snow{margin-top:4px;color:#cfe8ff;font-weight:600}
@@ -341,6 +346,10 @@ select{background:var(--panel-solid);color:var(--ink);border:1px solid var(--lin
   <div class="wxtop"><button id="wxPlay" aria-label="Lecture">▶</button><input type="range" id="wxTime" min="0" max="0" value="0"><b id="wxLabel">…</b></div>
   <div class="wxleg"><span class="ramp"></span><div class="lab"><span>faible</span><span>modérée</span><span>forte</span><span>orage</span></div></div>
   <div id="wxHere">…</div>
+</div>
+<div id="snowbar" class="glass" hidden>
+  <div class="snt">Neige au sol <small>satellite NASA, 4 derniers jours</small></div>
+  <span class="ramp"></span><div class="lab"><span>clairsemée</span><span>partielle</span><span>couverte</span></div>
 </div>
 <nav class="nav glass">
   <button id="bCenter" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>Me suivre</button>
@@ -634,40 +643,116 @@ const NDSI_LUT = (()=>{ const m = new Map(), k=(r,g,b)=>(r<<16)|(g<<8)|b;
   [240,210,180,150].forEach((g,j)=>{ for(let i=0;i<20;i++) m.set(k(240,g,128+i), j*20+i+1); });
   [[120,128],[121,128],[122,128],[123,128],[124,128],[125,128],[126,128],[127,128],[128,128],[128,129],[129,129],[129,130],[130,130],[130,131],[131,131],[131,132],[132,132],[132,133],[133,133]].forEach(([g,b],i)=>m.set(k(240,g,b),81+i));
   m.set(k(255,0,0),100); return m; })();
+/* Neige : NASA MODIS (4 derniers jours, Terra + Aqua, nuages comblés) + relief Terrain Tiles.
+   Pour chaque bloc d'environ 7 km on calcule la limite de la neige (altitude qui sépare au mieux les pixels enneigés
+   des pixels sans neige), puis on dessine la neige au mètre près sur le relief, avec les couleurs du radar de pluie. */
+const SNOW_RAMP = [[10,[190,236,255]],[35,[120,200,255]],[60,[60,140,235]],[80,[95,90,220]],[100,[175,120,240]]];
+function snowColor(v){ for(let i=1;i<SNOW_RAMP.length;i++){ const [v1,c1]=SNOW_RAMP[i]; if(v<=v1){ const [v0,c0]=SNOW_RAMP[i-1], t=Math.max(0,(v-v0)/(v1-v0)); return [0,1,2].map(j=>Math.round(c0[j]+(c1[j]-c0[j])*t)); } } return SNOW_RAMP[SNOW_RAMP.length-1][1]; }
+async function pngIndexed(buf){
+  const b = new Uint8Array(buf), dv = new DataView(buf); let i = 8, ihdr=null, plte=null, trns=null; const idat=[];
+  while(i+8 <= b.length){ const n = dv.getUint32(i), t = String.fromCharCode(b[i+4],b[i+5],b[i+6],b[i+7]), d = b.subarray(i+8, i+8+n);
+    if(t==="IHDR") ihdr=d; else if(t==="PLTE") plte=d; else if(t==="tRNS") trns=d; else if(t==="IDAT") idat.push(d); i += 12+n; }
+  if(!ihdr || ihdr[8]!==8 || ihdr[9]!==3) throw new Error("png non indexé");
+  const w = (ihdr[0]<<24|ihdr[1]<<16|ihdr[2]<<8|ihdr[3])>>>0, h = (ihdr[4]<<24|ihdr[5]<<16|ihdr[6]<<8|ihdr[7])>>>0;
+  const raw = new Uint8Array(await new Response(new Blob(idat).stream().pipeThrough(new DecompressionStream("deflate"))).arrayBuffer());
+  const out = new Uint8Array(w*h);
+  for(let y=0;y<h;y++){ const f = raw[y*(w+1)], o = y*(w+1)+1;
+    for(let x=0;x<w;x++){ const r = raw[o+x], a = x ? out[y*w+x-1] : 0, up = y ? out[(y-1)*w+x] : 0, c = (x&&y) ? out[(y-1)*w+x-1] : 0;
+      let v = r; if(f===1) v=r+a; else if(f===2) v=r+up; else if(f===3) v=r+((a+up)>>1); else if(f===4){ const pp=a+up-c, pa=Math.abs(pp-a), pb=Math.abs(pp-up), pc=Math.abs(pp-c); v = r + (pa<=pb&&pa<=pc ? a : pb<=pc ? up : c); }
+      out[y*w+x] = v & 255; } }
+  return {w, h, idx:out, plte};
+}
+/* valeur d'un index de palette : 1-100 neige (indice NDSI), 0 sol sans neige ou mer, -1 inconnu (nuage, nuit, lac, manque) */
+function ndsiOf(plte, k){ const r=plte[3*k], g=plte[3*k+1], b=plte[3*k+2];
+  if(r===0 && g===255 && b===0) return 0; if(r===35 && g===35 && b===117) return 0;
+  return NDSI_LUT.get((r<<16)|(g<<8)|b) || -1; }
+const fetchBuf = (u, sig)=>fetch(u, {credentials:"omit", signal:sig}).then(r=>{ if(!r.ok) throw new Error("HTTP "+r.status); return r.arrayBuffer(); });
+async function demTile(z, x, y, sig){
+  const bmp = await createImageBitmap(new Blob([await fetchBuf("https://s3.amazonaws.com/elevation-tiles-prod/terrarium/"+z+"/"+x+"/"+y+".png", sig)]));
+  const c = new OffscreenCanvas(256,256), g = c.getContext("2d"); g.drawImage(bmp,0,0,256,256);
+  const d = g.getImageData(0,0,256,256).data, e = new Float32Array(65536);
+  for(let i=0;i<65536;i++) e[i] = d[4*i]*256 + d[4*i+1] + d[4*i+2]/256 - 32768; return e;
+}
+const snowBase = new Map();
+function snowZ8(x, y){
+  const key = x+"/"+y; if(snowBase.has(key)) return snowBase.get(key);
+  const pr = (async ()=>{
+    const days = [1,2,3,4].map(n=>new Date(Date.now()-n*864e5).toISOString().slice(0,10));
+    const urls = []; for(const d of days) for(const s of ["Terra","Aqua"]) urls.push("https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/MODIS_"+s+"_NDSI_Snow_Cover/default/"+d+"/GoogleMapsCompatible_Level8/8/"+y+"/"+x+".png");
+    const [elev, ...tiles] = await Promise.all([demTile(8,x,y), ...urls.map(u=>fetchBuf(u).then(pngIndexed).catch(()=>null))]);
+    const v = new Int8Array(65536).fill(-1);
+    for(const t of tiles){ if(!t || t.w!==256) continue; const m = new Int8Array(256); for(let k=0;k<256;k++) m[k] = ndsiOf(t.plte,k);
+      for(let i=0;i<65536;i++) if(v[i] < 0) v[i] = m[t.idx[i]]; }
+    const N = 16, line = new Float32Array(N*N).fill(NaN), cov = new Float32Array(N*N).fill(NaN);
+    for(let by=0;by<N;by++) for(let bx=0;bx<N;bx++){
+      const pts = []; let mx = -1e9, sn = 0, sv = 0;
+      for(let yy=0;yy<16;yy++) for(let xx=0;xx<16;xx++){ const i = (by*16+yy)*256 + bx*16+xx, e = elev[i]; if(e > mx) mx = e; if(v[i] >= 0){ pts.push([e, v[i] >= 10]); if(v[i] >= 10){ sn++; sv += v[i]; } } }
+      if(pts.length < 15) continue;
+      const j = by*N+bx; cov[j] = sn ? sv/sn : NaN;
+      if(!sn){ line[j] = mx + 200; continue; }
+      pts.sort((p,q)=>p[0]-q[0]);
+      let below = 0, above = pts.length - sn, best = above, bi = 0;   // erreurs si la limite est sous le point k
+      for(let k=0;k<pts.length;k++){ if(pts[k][1]) below++; else above--; if(below+above < best){ best = below+above; bi = k+1; } }
+      line[j] = bi === 0 ? pts[0][0] - 50 : bi >= pts.length ? mx + 200 : (pts[bi-1][0] + pts[bi][0]) / 2;
+    }
+    const fill = a=>{ for(let pass=0; pass<N; pass++){ let miss = 0; const c = a.slice();
+      for(let j=0;j<N*N;j++) if(isNaN(a[j])){ let s=0,n=0; const bx=j%N, by=(j/N)|0;
+        for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){ const X=bx+dx, Y=by+dy; if(X>=0&&Y>=0&&X<N&&Y<N&&!isNaN(a[Y*N+X])){ s+=a[Y*N+X]; n++; } }
+        if(n) c[j] = s/n; else miss++; }
+      a.set(c); if(!miss) break; } };
+    fill(line); fill(cov);
+    for(let j=0;j<N*N;j++){ if(isNaN(line[j])) line[j] = 9000; if(isNaN(cov[j])) cov[j] = 70; }
+    return {line, cov, N, known: v.reduce((n,a)=>n+(a>=0),0)/65536};
+  })();
+  pr.catch(()=>snowBase.delete(key)); snowBase.set(key, pr);
+  if(snowBase.size > 60) snowBase.delete(snowBase.keys().next().value);
+  return pr;
+}
+async function snowTile(z, x, y, sig){
+  const zz = Math.min(z, 14), sh = z - 8, x8 = x >> sh, y8 = y >> sh, P = await snowZ8(x8, y8);
+  const ez = await demTile(zz, x >> (z-zz), y >> (z-zz), sig), f = 1 << (z-zz), ox = (x % f)*256/f, oy = (y % f)*256/f;
+  const img = new ImageData(256,256), d = img.data, N = P.N, sc = 1/(1<<sh), bx0 = (x - (x8<<sh))*256*sc, by0 = (y - (y8<<sh))*256*sc;
+  for(let py=0;py<256;py++){ const v = (by0 + py*sc)/16 - 0.5, j0 = Math.max(0,Math.min(N-1,Math.floor(v))), j1 = Math.min(N-1,j0+1), tv = Math.max(0,Math.min(1,v-j0));
+    for(let px=0;px<256;px++){ const u = (bx0 + px*sc)/16 - 0.5, i0 = Math.max(0,Math.min(N-1,Math.floor(u))), i1 = Math.min(N-1,i0+1), tu = Math.max(0,Math.min(1,u-i0));
+      const bl = (A)=> (A[j0*N+i0]*(1-tu) + A[j0*N+i1]*tu)*(1-tv) + (A[j1*N+i0]*(1-tu) + A[j1*N+i1]*tu)*tv;
+      const e = ez[Math.min(255,(oy + py/f)|0)*256 + Math.min(255,(ox + px/f)|0)], a = Math.max(0, Math.min(1, (e - bl(P.line))/90 + 0.5));
+      if(a < 0.04) continue; const c = snowColor(bl(P.cov)), k = 4*(py*256+px);
+      d[k]=c[0]; d[k+1]=c[1]; d[k+2]=c[2]; d[k+3]=Math.round(a*255); } }
+  return img;
+}
+async function toPng(img){ const c = new OffscreenCanvas(img.width, img.height); c.getContext("2d").putImageData(img,0,0); return (await c.convertToBlob({type:"image/png"})).arrayBuffer(); }
 let neigeProto = false;
 function neigeProtocol(){
-  if(neigeProto || !maplibregl.addProtocol) return; neigeProto = true;
+  if(neigeProto || !maplibregl.addProtocol || typeof DecompressionStream === "undefined" || typeof OffscreenCanvas === "undefined") return; neigeProto = true;
   maplibregl.addProtocol("neige", async (params, ctrl)=>{
-    const r = await fetch(params.url.replace("neige://","https://"), {signal: ctrl && ctrl.signal});
-    if(!r.ok) throw new Error("neige "+r.status);
-    const bmp = await createImageBitmap(await r.blob());
-    const c = new OffscreenCanvas(bmp.width, bmp.height), x = c.getContext("2d");
-    x.drawImage(bmp,0,0); const im = x.getImageData(0,0,c.width,c.height), d = im.data;
-    for(let i=0;i<d.length;i+=4){
-      const v = d[i+3] ? NDSI_LUT.get((d[i]<<16)|(d[i+1]<<8)|d[i+2]) : 0;
-      if(!v || v < 10){ d[i+3]=0; continue; }
-      d[i]=246; d[i+1]=250; d[i+2]=255; d[i+3] = Math.round(70 + 185*Math.min(1,(v-10)/60));
-    }
-    x.putImageData(im,0,0);
-    return {data: await (await c.convertToBlob({type:"image/png"})).arrayBuffer()};
+    const sig = ctrl && ctrl.signal, m = params.url.match(/^neige:\/\/(dem|sat)\/(\d+)\/(\d+)\/(\d+)$/); if(!m) throw new Error("url neige");
+    const z = +m[2], x = +m[3], y = +m[4];
+    if(m[1] === "dem") return {data: await toPng(await snowTile(z, x, y, sig))};
+    /* vue lointaine (zoom < 8) : la palette NASA recolorée avec les couleurs du radar */
+    const d = new Date(Date.now()-864e5).toISOString().slice(0,10), img = new ImageData(256,256), D = img.data;
+    const ts = (await Promise.all(["Terra","Aqua"].map(s=>fetchBuf("https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/MODIS_"+s+"_NDSI_Snow_Cover/default/"+d+"/GoogleMapsCompatible_Level8/"+z+"/"+y+"/"+x+".png", sig).then(pngIndexed).catch(()=>null)))).filter(Boolean);
+    const v = new Int8Array(65536).fill(-1);
+    for(const t of ts){ const mm = new Int8Array(256); for(let k=0;k<256;k++) mm[k] = ndsiOf(t.plte,k); for(let i=0;i<65536;i++) if(v[i] < 0) v[i] = mm[t.idx[i]]; }
+    for(let i=0;i<65536;i++) if(v[i] >= 10){ const c = snowColor(v[i]); D[4*i]=c[0]; D[4*i+1]=c[1]; D[4*i+2]=c[2]; D[4*i+3]=255; }
+    return {data: await toPng(img)};
   });
 }
 function applySnow(){
   if(!mapReady) return;
   const on = !!prefs.snow; document.getElementById("optSnow").checked = on; document.body.classList.toggle("snow", on);
-  const d = new Date(Date.now() - 864e5).toISOString().slice(0,10);
-  for(const sat of ["Aqua","Terra"]){
-    const id = "neige-"+sat;
+  document.getElementById("snowbar").hidden = !on;
+  if(on) neigeProtocol();
+  const below = map.getStyle().layers.find(l=>l.type==="symbol")?.id, att = 'Neige : <a href="https://earthdata.nasa.gov/gibs" target="_blank">NASA GIBS</a> (MODIS), relief <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank">Terrain Tiles</a>';
+  const L = neigeProto ? [["neige-loin","neige://sat/{z}/{x}/{y}",0,8,7],["neige-pres","neige://dem/{z}/{x}/{y}",8,24,14]] : [["neige-loin","https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/MODIS_Terra_NDSI_Snow_Cover/default/"+new Date(Date.now()-864e5).toISOString().slice(0,10)+"/GoogleMapsCompatible_Level8/{z}/{y}/{x}.png",0,24,8]];
+  for(const [id,url,minz,maxz,srcMax] of L){
     if(on && !map.getSource(id)){
-      neigeProtocol();
-      map.addSource(id, {type:"raster", tiles:[(neigeProto?"neige":"https")+"://gibs.earthdata.nasa.gov/wmts/epsg3857/best/MODIS_"+sat+"_NDSI_Snow_Cover/default/"+d+"/GoogleMapsCompatible_Level8/{z}/{y}/{x}.png"],
-        tileSize:256, maxzoom:8, attribution:'Neige : <a href="https://earthdata.nasa.gov/gibs" target="_blank">NASA GIBS</a> (MODIS)'});
-      map.addLayer({id, type:"raster", source:id, paint:{"raster-opacity":0.9, "raster-fade-duration":200}}, map.getStyle().layers.find(l=>l.type==="symbol")?.id);
+      map.addSource(id, {type:"raster", tiles:[url], tileSize:256, minzoom: Math.min(minz, srcMax), maxzoom: srcMax, attribution: att});
+      map.addLayer({id, type:"raster", source:id, minzoom:minz, maxzoom:maxz, paint:{"raster-opacity":0.78, "raster-fade-duration":200, "raster-resampling":"linear"}}, below);
     }
     if(!on && map.getLayer(id)){ map.removeLayer(id); map.removeSource(id); }
   }
 }
-document.getElementById("optSnow").onchange = e=>{ prefs.snow = e.target.checked; saveAll(); applySnow(); if(prefs.snow) toast("*","Neige au sol","Vue par satellite hier ; les nuages cachent parfois des zones", "#cfe8ff"); };
+document.getElementById("optSnow").onchange = e=>{ prefs.snow = e.target.checked; saveAll(); applySnow(); if(prefs.snow) toast("*","Neige au sol","Satellite NASA des 4 derniers jours, dessinée sur le relief", "#cfe8ff"); };
 /* ===== Météo : radar de pluie (EUMETNET OPERA via LibreWXR, sinon RainViewer) + prévision ici (Open-Meteo) ===== */
 const WX_SRC = [
   {json:"https://api.librewxr.net/public/weather-maps.json", hosts:["api.librewxr.net"], maxzoom:8, attribution:'Radar <a href="https://www.eumetnet.eu/" target="_blank">EUMETNET OPERA</a> via <a href="https://api.librewxr.net" target="_blank">LibreWXR</a> (CC BY 4.0)'},

@@ -299,6 +299,8 @@ const shot = async n => { try { await p.evaluate(() => new Promise(r => { if (!w
   check("meteo : radar de pluie charge (images passees + prevision)", w1.images >= 6 && w1.calque >= 1 && w1.barre && /maintenant|il y a|prévision/.test(w1.etiquette), w1);
   const rad = await p.evaluate(async () => { try { const v = await wxRadarAt(me[0], me[1]); return v ? v.map(o => Math.round(o.v * 10) / 10) : null; } catch (e) { return "erreur " + e.message; } });
   check("meteo : intensite lue dans l'image radar ici (secours)", Array.isArray(rad) && rad.length >= 2 && rad.every(x => x >= 0 && x < 300), rad);
+  const ici2 = await p.evaluate(async () => { for (let i = 0; i < 40 && /^…$/.test(document.getElementById("wxHere").textContent); i++) await new Promise(r => setTimeout(r, 500)); return document.getElementById("wxHere").textContent; });
+  check("meteo : une reponse « pluie ici » (prevision ou radar)", !/^…$/.test(ici2), ici2);
   if (/indisponible|^…$/.test(w1.ici)) console.log("INFO prevision ici : Open-Meteo refuse la machine de test (trop de requetes) -> " + w1.ici);
   else check("meteo : pluie prevue ici (Open-Meteo)", /pluie|neige|Pas de pluie/i.test(w1.ici), w1.ici);
   await p.evaluate(() => wxPlay(true)); await p.waitForTimeout(2300);
@@ -320,12 +322,6 @@ const shot = async n => { try { await p.evaluate(() => new Promise(r => { if (!w
   };
   await stackOnHang("zoom 13 apres la meteo", () => { map.jumpTo({ center: [me[1], me[0]], zoom: 13, pitch: 0 }); });
   await stackOnHang("rendu apres zoom", () => new Promise(r => setTimeout(r, 3000)));
-  for (let s = 0; s < 12; s++) {
-    await p.waitForTimeout(1000);
-    const m = await p.evaluate(() => ({ mo: Math.round((performance.memory?.usedJSHeapSize || 0) / 1e6), tuiles: Object.values(map.style.sourceCaches || map.style.tileManagers || {}).reduce((a, c) => a + Object.keys(c._tiles || {}).length, 0), rendus: (window.__r = (window.__r || 0)) })).catch(e => ({ err: e.message }));
-    console.log("DIAG meteo t+" + s + "s " + JSON.stringify(m));
-    if (m.mo > 1500) { console.log("DIAG : la page depasse 1,5 Go, on arrete ce test"); break; }
-  }
   await shot("08h-meteo");
   allBad.push(...await overflowScan("meteo"));
   await p.evaluate(() => { const o = document.getElementById("optWx"); o.checked = false; o.onchange({ target: o }); map.jumpTo({ center: [me[1], me[0]], zoom: 16.5, pitch: 55 }); setFollow(true); });

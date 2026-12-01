@@ -699,7 +699,7 @@ async function wxRadarAt(lat, lng){
 async function wxHere(){
   const box = document.getElementById("wxHere"), c = me || (()=>{ const m = map.getCenter(); return [m.lat, m.lng]; })();
   try{
-    const j = await getJSONRetry("https://api.open-meteo.com/v1/forecast?latitude="+c[0].toFixed(3)+"&longitude="+c[1].toFixed(3)+"&minutely_15=precipitation,snowfall&forecast_minutely_15=8&timezone=auto", 12000);
+    const j = await getJSON("https://api.open-meteo.com/v1/forecast?latitude="+c[0].toFixed(3)+"&longitude="+c[1].toFixed(3)+"&minutely_15=precipitation,snowfall&forecast_minutely_15=8&timezone=auto", null, 8000);
     const t = j.minutely_15?.time || [], pr = (j.minutely_15?.precipitation || []).map(v=>+v||0), sn = (j.minutely_15?.snowfall || []).map(v=>+v||0);
     const now = Date.now(), idx = t.map((x,i)=>i).filter(i=>new Date(t[i]).getTime() >= now - 15*60000).slice(0,8);
     const first = idx.find(i=>pr[i] >= 0.1), maxR = Math.max(0, ...idx.map(i=>pr[i]*4));     // mm par quart d'heure → mm/h

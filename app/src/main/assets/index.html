@@ -2325,7 +2325,7 @@ function renderJournal(){
       const tx = el("div"); tx.append(el("div",null,p.name), el("small",null, CAT[p.cat].label+" · "+new Date(p.found).toLocaleDateString("fr-FR")));
       if(p.wiki){ const a = el("a",null,"Wikipédia"); a.href = p.wiki; a.target = "_blank"; a.onclick = e=>e.stopPropagation(); tx.append(a); }
       row.append(ic, tx);
-      row.onclick = ()=>{ setFollow(false); closeSheets(); map.flyTo({center:[p.lng,p.lat], zoom:18, pitch:65, duration:1800}); };
+      row.onclick = ()=>{ setFollow(false); closeSheets(); map.flyTo({center:[p.lng,p.lat], zoom:18, pitch:65, duration:1800}); map.once("moveend", ()=>showPopup([p.lng,p.lat], popupContent(p))); };
       s.append(row);
     }
     if(!list.length) s.append(el("p","sub","Les épingles « ? » cachent des lieux. Touche-les pour lire les indices, puis va les voir."));

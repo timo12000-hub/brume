@@ -892,14 +892,16 @@ function pickGuide(){
 function drawGuide(){
   const g = document.getElementById("guide"); if(!g) return;
   const p = guideTarget, W = map.getContainer().clientWidth, H = map.getContainer().clientHeight;
-  if(!p || !me || p.found || document.querySelector(".sheet:not([hidden])") || !rcard.hidden){ g.hidden = true; return; }
+  if(!p || !me || p.found || document.querySelector(".sheet:not([hidden])") || !rcard.hidden){ if(!g.hidden) g.hidden = true; return; }
   const q = map.project([p.lng,p.lat]), top = 150, bot = H - 175, left = 34, right = W - 110;      // à l'écart des boutons de droite
-  if(q.x > left && q.x < right && q.y > top && q.y < bot){ g.hidden = true; return; }       // déjà visible à l'écran
+  if(q.x > left && q.x < right && q.y > top && q.y < bot){ if(!g.hidden) g.hidden = true; return; }       // déjà visible à l'écran
   const cx = (left+right)/2, cy = (top+bot)/2, dx = q.x-cx, dy = q.y-cy, k = Math.min((right-left)/2/Math.abs(dx||1e-6), (bot-top)/2/Math.abs(dy||1e-6), 1);
-  g.hidden = false;
-  g.style.left = (cx+dx*k)+"px"; g.style.top = (cy+dy*k)+"px";
-  g.firstChild.style.transform = "rotate("+(Math.atan2(dy,dx)*180/Math.PI+90)+"deg)";
-  g.lastChild.textContent = "? à "+fmtDist(dist(me,[p.lat,p.lng]));
+  // on n'écrit dans la page que ce qui a changé (cette fonction tourne à chaque image)
+  const L = Math.round(cx+dx*k)+"px", T = Math.round(cy+dy*k)+"px", R = "rotate("+Math.round(Math.atan2(dy,dx)*180/Math.PI+90)+"deg)", X = "? à "+fmtDist(dist(me,[p.lat,p.lng]));
+  if(g.hidden) g.hidden = false;
+  if(g.style.left !== L) g.style.left = L; if(g.style.top !== T) g.style.top = T;
+  if(g.firstChild.style.transform !== R) g.firstChild.style.transform = R;
+  if(g.lastChild.textContent !== X) g.lastChild.textContent = X;
 }
 map.on("render", drawGuide);
 document.getElementById("guide").onclick = ()=>{ const p = guideTarget; if(!p) return; setFollow(false); map.flyTo({center:[p.lng,p.lat], zoom:Math.max(map.getZoom(),16), duration:1300}); setTimeout(()=>showPopup([p.lng,p.lat], popupContent(p)), 1350); };

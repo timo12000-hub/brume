@@ -63,7 +63,7 @@ html,body{margin:0;height:100%;background:var(--night);color:var(--ink);font:14p
 #snowbar{position:absolute;z-index:4;left:12px;right:12px;bottom:calc(84px + var(--bot));padding:9px 12px;border-radius:16px;font:12px/1.35 var(--body);color:var(--ink)}
 body.wx #snowbar{display:none}
 #snowbar .snt{font:700 12.5px var(--display);margin-bottom:6px}#snowbar small{font:400 10.5px var(--body);color:var(--muted);margin-left:6px}
-#snowbar .ramp,#wxbar .sramp{display:block;height:7px;border-radius:9px;background:linear-gradient(90deg,#beecff,#78c8ff 30%,#3c8ceb 58%,#5f5adc 80%,#af78f0)}
+#snowbar .ramp,#wxbar .sramp{display:block;height:7px;border-radius:9px;background:linear-gradient(90deg,#d6f3ff,#a0d8ff 33%,#63a8f5 67%,#7b86ef 89%,#a08cf2)}
 #snowbar .lab{display:flex;justify-content:space-between;color:var(--muted);font-size:10.5px;margin-top:3px}
 #wxbar .lab{display:flex;justify-content:space-between;color:var(--muted);font-size:10.5px;margin-top:3px}
 #wxHere{margin-top:7px;font-weight:600}
@@ -646,7 +646,7 @@ const NDSI_LUT = (()=>{ const m = new Map(), k=(r,g,b)=>(r<<16)|(g<<8)|b;
 /* Neige : NASA MODIS (4 derniers jours, Terra + Aqua, nuages comblés) + relief Terrain Tiles.
    Pour chaque bloc d'environ 7 km on calcule la limite de la neige (altitude qui sépare au mieux les pixels enneigés
    des pixels sans neige), puis on dessine la neige au mètre près sur le relief, avec les couleurs du radar de pluie. */
-const SNOW_RAMP = [[10,[190,236,255]],[35,[120,200,255]],[60,[60,140,235]],[80,[95,90,220]],[100,[175,120,240]]];
+const SNOW_RAMP = [[10,[214,243,255]],[40,[160,216,255]],[70,[99,168,245]],[90,[123,134,239]],[100,[160,140,242]]];
 function snowColor(v){ for(let i=1;i<SNOW_RAMP.length;i++){ const [v1,c1]=SNOW_RAMP[i]; if(v<=v1){ const [v0,c0]=SNOW_RAMP[i-1], t=Math.max(0,(v-v0)/(v1-v0)); return [0,1,2].map(j=>Math.round(c0[j]+(c1[j]-c0[j])*t)); } } return SNOW_RAMP[SNOW_RAMP.length-1][1]; }
 async function pngIndexed(buf){
   const b = new Uint8Array(buf), dv = new DataView(buf); let i = 8, ihdr=null, plte=null, trns=null; const idat=[];
@@ -711,11 +711,11 @@ function snowZ8(x, y){
 async function snowTile(z, x, y, sig){
   const zz = Math.min(z, 14), sh = z - 8, x8 = x >> sh, y8 = y >> sh, P = await snowZ8(x8, y8);
   const ez = await demTile(zz, x >> (z-zz), y >> (z-zz), sig), f = 1 << (z-zz), ox = (x % f)*256/f, oy = (y % f)*256/f;
-  const img = new ImageData(256,256), d = img.data, N = P.N, sc = 1/(1<<sh), bx0 = (x - (x8<<sh))*256*sc, by0 = (y - (y8<<sh))*256*sc;
+  const W = Math.max(90, 600/(1<<sh)), img = new ImageData(256,256), d = img.data, N = P.N, sc = 1/(1<<sh), bx0 = (x - (x8<<sh))*256*sc, by0 = (y - (y8<<sh))*256*sc;
   for(let py=0;py<256;py++){ const v = (by0 + py*sc)/16 - 0.5, j0 = Math.max(0,Math.min(N-1,Math.floor(v))), j1 = Math.min(N-1,j0+1), tv = Math.max(0,Math.min(1,v-j0));
     for(let px=0;px<256;px++){ const u = (bx0 + px*sc)/16 - 0.5, i0 = Math.max(0,Math.min(N-1,Math.floor(u))), i1 = Math.min(N-1,i0+1), tu = Math.max(0,Math.min(1,u-i0));
       const bl = (A)=> (A[j0*N+i0]*(1-tu) + A[j0*N+i1]*tu)*(1-tv) + (A[j1*N+i0]*(1-tu) + A[j1*N+i1]*tu)*tv;
-      const e = ez[Math.min(255,(oy + py/f)|0)*256 + Math.min(255,(ox + px/f)|0)], a = Math.max(0, Math.min(1, (e - bl(P.line))/90 + 0.5));
+      const e = ez[Math.min(255,(oy + py/f)|0)*256 + Math.min(255,(ox + px/f)|0)], a = Math.max(0, Math.min(1, (e - bl(P.line))/W + 0.5));
       if(a < 0.04) continue; const c = snowColor(bl(P.cov)), k = 4*(py*256+px);
       d[k]=c[0]; d[k+1]=c[1]; d[k+2]=c[2]; d[k+3]=Math.round(a*255); } }
   return img;
@@ -747,7 +747,7 @@ function applySnow(){
   for(const [id,url,minz,maxz,srcMax] of L){
     if(on && !map.getSource(id)){
       map.addSource(id, {type:"raster", tiles:[url], tileSize:256, minzoom: Math.min(minz, srcMax), maxzoom: srcMax, attribution: att});
-      map.addLayer({id, type:"raster", source:id, minzoom:minz, maxzoom:maxz, paint:{"raster-opacity":0.78, "raster-fade-duration":200, "raster-resampling":"linear"}}, below);
+      map.addLayer({id, type:"raster", source:id, minzoom:minz, maxzoom:maxz, paint:{"raster-opacity":0.62, "raster-fade-duration":200, "raster-resampling":"linear"}}, below);
     }
     if(!on && map.getLayer(id)){ map.removeLayer(id); map.removeSource(id); }
   }

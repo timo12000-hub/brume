@@ -742,6 +742,7 @@ async function applyWx(){
 document.getElementById("optWx").onchange = e=>{ prefs.wx = e.target.checked; saveAll(); applyWx(); };
 document.getElementById("wxTime").oninput = e=>{ wxPlay(false); wxShow(+e.target.value); };
 document.getElementById("wxPlay").onclick = ()=>wxPlay(!wx.timer);
+document.addEventListener("visibilitychange", ()=>{ if(document.hidden && wx.timer) wxPlay(false); });     // pas d'animation écran éteint (batterie)
 setInterval(()=>{ if(prefs.wx && !document.hidden){ const playing = !!wx.timer; wx.loadedAt = 0; applyWx().then(()=>{ if(playing) wxPlay(true); }); } }, 10*60000);
 /* garde-fou : si le relief fait ramer la carte (moins de ~10 images/s), on le coupe et on le dit */
 let reliefWatch = 0;

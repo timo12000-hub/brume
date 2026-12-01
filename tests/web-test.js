@@ -330,6 +330,8 @@ const shot = async n => { try { await p.evaluate(() => new Promise(r => { if (!w
   await stackOnHang("rendu apres zoom", () => new Promise(r => setTimeout(r, 3000)));
   await shot("08h-meteo");
   allBad.push(...await overflowScan("meteo"));
+  const ov = await p.evaluate(() => { const st = document.getElementById("status"), wb = document.getElementById("wxbar"); st.textContent = "Recherche des lieux cachés…"; st.hidden = false; st.classList.add("show"); const a = st.getBoundingClientRect(), b = wb.getBoundingClientRect(); return { chevauche: a.bottom > b.top + 1 && a.top < b.bottom && a.height > 0, statut: Math.round(a.bottom), barre: Math.round(b.top) }; });
+  check("meteo : le message d'etat ne chevauche pas la barre de pluie", !ov.chevauche, ov);
   await p.evaluate(() => { const o = document.getElementById("optWx"); o.checked = false; o.onchange({ target: o }); map.jumpTo({ center: [me[1], me[0]], zoom: 16.5, pitch: 55 }); setFollow(true); });
   check("meteo : on peut la couper", await p.evaluate(() => !prefs.wx && wx.layers.size === 0 && document.getElementById("wxbar").hidden));
   // vue satellite (photos aeriennes IGN a Paris)

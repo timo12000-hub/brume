@@ -219,7 +219,10 @@ const shot = async n => { try { await p.evaluate(() => new Promise(r => { if (!w
     await p.waitForFunction(() => document.querySelectorAll("#rcard .photo .slide").length >= 2, null, { timeout: 25000 }).catch(() => {});
     const car = await p.evaluate(async () => { const tr = document.querySelector("#rcard .photo .track"); if (!tr) return { slides: 0 }; const n = tr.children.length; tr.scrollTo({ left: tr.clientWidth, behavior: "instant" }); await new Promise(r => setTimeout(r, 300)); const on = [...document.querySelectorAll("#rcard .photo .dots i")].findIndex(d => d.classList.contains("on")); return { slides: n, point_actif_apres_glissement: on }; });
     if (k === "g") check("carrousel de photos (plusieurs images, on glisse)", car.slides >= 2 && car.point_actif_apres_glissement === 1, car);
-    else check("photos d'une boucle OSM (Wikimedia Commons)", car.slides >= 1, car);
+    else { check("photos d'une boucle OSM (Wikimedia Commons)", car.slides >= 1, car);
+      if (!car.slides) console.log("DIAG photos OSM : " + JSON.stringify(await p.evaluate(async (i) => { const r = routes[i]; const t0 = performance.now();
+        let near; try { near = await photosNear(r.geom[0], 350, 3); } catch (e) { near = "erreur " + e.message; }
+        return { photo: r.photo, photoV: r.photoV, photos: r.photos && r.photos.length, photosV: r.photosV, vps: r.vps && r.vps.length, view: r.view, depart: r.geom[0], near: Array.isArray(near) ? near.map(x => x.thumb.slice(-40)) : near, ms: Math.round(performance.now() - t0) }; }, id))); }
     await shot("05f-carrousel-" + k);
   }
   await p.evaluate(() => { const r = Object.values(routes).find(r => r.id[0] === "w"); if (r) openRoute(r.id); }); await p.waitForTimeout(1500);

@@ -505,17 +505,20 @@ prefs.layers = Object.assign({mystery:true, found:true, hist:true, land:true, cu
 const routesOn = ()=>prefs.layers.hike || prefs.layers.run;
 try{ localStorage.removeItem("brume_trails"); localStorage.removeItem("brume_lastTrailFetch"); }catch(e){}
 let saveTimer = null;
-function saveAll(){ clearTimeout(saveTimer); saveTimer = setTimeout(()=>{
+const savedSz = {};
+function saveSet(k, set){ if(savedSz[k] === set.size) return; if(save(k, [...set])) savedSz[k] = set.size; }
+function saveAll(now){ clearTimeout(saveTimer); if(now === true) return saveNow(); saveTimer = setTimeout(saveNow, 1500); }
+function saveNow(){ clearTimeout(saveTimer); {
   // la progression d'abord ; les randos (lourdes) ensuite, en gardant les plus proches si la mémoire est pleine
   if(Object.keys(routes).length > 400){ trimStore(routes, 400); areas.r = areas.r.filter(z=>Object.values(routes).some(x=>dist([z[0],z[1]], x.start) <= z[2])); save("areas", areas); }
-  save("cells",[...cells]); save("halfCells",[...halfCells]); save("lightCells",[...lightCells]); save("days",days); save("stepState",stepState); save("prefs",prefs);
+  saveSet("cells",cells); saveSet("halfCells",halfCells); saveSet("lightCells",lightCells); save("days",days); save("stepState",stepState); save("prefs",prefs);
   if(!save("pois",pois)){ trimStore(pois, 1500, x=>x.found); if(!save("pois",pois)){ for(const k in pois) if(!pois[k].found) delete pois[k]; save("pois",pois); } areas.p = []; save("areas", areas); }
   if(!save("routes",routes)){
     localStorage.removeItem("brume_routes");
     trimStore(routes, 120); if(!save("routes",routes)){ routes = {}; save("routes",routes); }
     areas.r = []; save("areas", areas);                             // on rechargera ce qui a été oublié
   }
-}, 800); }
+} }
 /* garde les éléments les plus proches de la vue (et ceux à garder absolument) */
 function trimStore(obj, max, keep){
   const c = (typeof map !== "undefined" && map.getCenter) ? map.getCenter() : null, ref = me || (c ? [c.lat, c.lng] : [0,0]);
@@ -883,7 +886,11 @@ async function applyWx(){
 document.getElementById("optWx").onchange = e=>{ prefs.wx = e.target.checked; saveAll(); applyWx(); };
 document.getElementById("wxTime").oninput = e=>{ wxPlay(false); wxShow(+e.target.value); };
 document.getElementById("wxPlay").onclick = ()=>wxPlay(!wx.timer);
-document.addEventListener("visibilitychange", ()=>{ if(document.hidden && wx.timer) wxPlay(false); });     // pas d'animation écran éteint (batterie)
+document.addEventListener("visibilitychange", ()=>{ if(document.hidden){ if(wx.timer) wxPlay(false); saveNow(); } });
+/* le téléphone peut reprendre la carte 3D (contexte WebGL) après une longue absence : on sauvegarde et on relance proprement */
+map.getCanvas().addEventListener("webglcontextlost", e=>{ e.preventDefault(); console.log("BRUME_GL perdu"); saveNow();
+  setTimeout(()=>{ try{ if(map.painter && map.painter.context && !map.painter.context.gl.isContextLost()) return; }catch(err){} location.reload(); }, 2500); });
+map.getCanvas().addEventListener("webglcontextrestored", ()=>{ console.log("BRUME_GL rendu"); location.reload(); });     // pas d'animation écran éteint (batterie)
 setInterval(()=>{ if(prefs.wx && !document.hidden){ const playing = !!wx.timer; wx.loadedAt = 0; applyWx().then(()=>{ if(playing) wxPlay(true); }); } }, 10*60000);
 /* garde-fou : si le relief fait ramer la carte (moins de ~10 images/s), on le coupe et on le dit */
 let reliefWatch = 0;
@@ -2221,7 +2228,7 @@ function processPoint(lat,lng,t,gpsSpeed,acc){
     const d = dist(lastPos, p);
     // micro-sauts du GPS : on ne bouge le point de référence que si l'écart dépasse le bruit (≈ précision du GPS)
     const noise = demo ? 2 : Math.min(25, Math.max(4, (acc ?? gpsAcc) * 0.8));
-    if(d < noise){ if(mode === "walk" || mode === "bike") checkPois(lat,lng,t); return false; }
+    if(d < noise){ if(!replaying && (mode === "walk" || mode === "bike")) checkPois(lat,lng,t); return false; }
     const now = t || Date.now(), dt = lastT ? (now - lastT)/1000 : 0;
     const jump = !demo && dt > 0 && d > 30 && d/dt > 6 && mode === "walk" && !(gpsSpeed > 3);   // bond soudain de plus de 30 m « à pied » : un saut de GPS, pas des pas
     if(d < 3000 && !jump){
@@ -2233,7 +2240,7 @@ function processPoint(lat,lng,t,gpsSpeed,acc){
   }
   lastPos = p; me = p; lastT = t || Date.now();
   reveal(lat,lng,t);
-  if(mode === "walk" || mode === "bike") checkPois(lat,lng,t);
+  if(!replaying && (mode === "walk" || mode === "bike")) checkPois(lat,lng,t);
   return true;
 }
 function moveTo(lat,lng,gpsSpeed){
@@ -2248,25 +2255,45 @@ function moveTo(lat,lng,gpsSpeed){
   ensureRoutes(lat, lng, ROUTE_RADIUS);
   pickGuide(); updateHud(); saveAll();
 }
+/* Points enregistrés en arrière-plan : rejoués par petits paquets pour ne jamais bloquer l'écran,
+   même après des heures d'absence (des dizaines de milliers de points). */
+let replaying = false, bgQueue = [], bgStats = null, gpsAfter = null;
+const pause = ()=>new Promise(r=>setTimeout(r, 0));
 window.brumeBackground = function(pts){
   if(!Array.isArray(pts) || !pts.length) return;
-  const c0 = cells.size, d0 = Object.values(days).reduce((a,d)=>a+d.dist,0), f0 = Object.values(pois).filter(p=>p.found).length;
-  for(const q of pts.slice(-20000)){
-    if(!Array.isArray(q) || q.length < 4 || !q.every(v=>typeof v === "number" && isFinite(v))) continue;
-    const [la,ln,acc,t] = q; if(acc > 60) continue;
-    if(processPoint(la,ln,t,undefined,acc)) pending.push([la,ln,t]);
-  }
-  if(pending.length > 3000) pending = pending.slice(-3000);
+  for(const q of pts) if(Array.isArray(q) && q.length >= 4 && q.every(v=>typeof v === "number" && isFinite(v)) && q[2] <= 60) bgQueue.push(q);
+  if(bgQueue.length > 40000) bgQueue = bgQueue.slice(-40000);
+  if(!replaying) replayBackground();
+};
+window.brumeBgIdle = ()=>!replaying && !bgQueue.length;
+async function replayBackground(){
+  replaying = true;
+  const c0 = cells.size, d0 = Object.values(days).reduce((a,d)=>a+d.dist,0), f0 = Object.values(pois).filter(p=>p.found).length, hits = [];
+  let n = 0, lastHit = null;
+  try{
+    while(bgQueue.length){
+      const chunk = bgQueue.splice(0, 400), t0 = performance.now();
+      for(const [la,ln,acc,t] of chunk){
+        n++;
+        if(processPoint(la,ln,t,undefined,acc) && (mode === "walk" || mode === "bike") && (!lastHit || dist(lastHit,[la,ln]) > 15)){ lastHit = [la,ln]; hits.push([la,ln,t]); }
+      }
+      if(performance.now() - t0 > 30 || bgQueue.length) await pause();
+    }
+    /* lieux découverts pendant l'absence : vérifiés tous les 15 m environ, eux aussi par paquets */
+    for(let i = 0; i < hits.length; i += 150){ for(const [la,ln,t] of hits.slice(i, i+150)) checkPois(la,ln,t); await pause(); }
+  } finally { replaying = false; }
   const dc = cells.size-c0, dd = Object.values(days).reduce((a,d)=>a+d.dist,0)-d0, df = Object.values(pois).filter(p=>p.found).length-f0;
-  console.log("BRUME_BG points="+pts.length+" cases="+dc+" dist="+Math.round(dd));
+  console.log("BRUME_BG points="+n+" cases="+dc+" dist="+Math.round(dd));
   if(me){ placeAvatar(); if(follow) map.jumpTo({center:[me[1],me[0]]}); }
   if(dc > 0 || dd > 20) toast("↺","Pendant ton absence", fmtDist(dd)+" marchés · "+fmtArea(dc*CELL_M2)+" dévoilés"+(df ? " · "+df+" lieu"+(df>1?"x":"") : ""));
-  if(me && !covered(areas.p, me[0], me[1], POI_RADIUS)) ensurePois(me[0], me[1], POI_RADIUS);
-  else if(pending.length){ for(const [la,ln,t] of pending) checkPois(la,ln,t); pending = []; }
+  pending = pending.concat(hits).slice(-800);                       // revérifiés quand les lieux de ces zones seront chargés
+  if(me) ensurePois(me[0], me[1], POI_RADIUS);
   map.triggerRepaint(); updateHud(); drawPois(); saveAll();
-};
+  if(gpsAfter){ const g = gpsAfter; gpsAfter = null; onGps(g); }
+}
 function onGps(p){
   if(document.getElementById("demo").checked) return;
+  if(replaying){ gpsAfter = p; return; }
   const {latitude, longitude, accuracy, speed} = p.coords;
   if(accuracy > 60){ setStatus("GPS imprécis (±"+Math.round(accuracy)+" m)…", true); return; }
   gpsAcc = isFinite(accuracy) ? accuracy : 10;

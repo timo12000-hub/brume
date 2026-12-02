@@ -51,6 +51,24 @@ class LocationService : Service(), LocationListener {
             "[" + lines.joinToString(",") + "]"
         }
 
+        /** Comme drain, mais en paquets JSON (évite une énorme chaîne d'un coup). */
+        fun drainChunks(ctx: Context, size: Int): List<String> = synchronized(lock) {
+            val f = file(ctx)
+            if (!f.exists()) return emptyList()
+            val lines = f.readLines().filter { it.isNotBlank() }
+            f.delete()
+            lines.chunked(size).map { "[" + it.joinToString(",") + "]" }
+        }
+
+        /** Remet des paquets non livrés dans le fichier (la page se rechargeait). */
+        fun restore(ctx: Context, chunks: List<String>) = synchronized(lock) {
+            if (chunks.isEmpty()) return
+            val f = file(ctx)
+            val old = if (f.exists()) f.readText() else ""
+            val lines = chunks.joinToString("\n") { it.removePrefix("[").removeSuffix("]").replace("],[", "]\n[") }
+            f.writeText(lines + "\n" + old)
+        }
+
         /** Ajoute un point (au plus ~5 Mo en attente, pour ne jamais remplir le téléphone). */
         fun append(ctx: Context, line: String) = synchronized(lock) {
             val f = file(ctx)

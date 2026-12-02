@@ -241,25 +241,35 @@ const shot = async n => { try { await p.evaluate(() => new Promise(r => { if (!w
   const ar = await p.evaluate(() => [450, 99999, 250000, 12345678, 987654321, 5e13].map(fmtArea));
   check("surfaces lisibles a toute echelle", ar[0] === "450 m²" && /km²$/.test(ar[2]) && ar.every(x => x.length <= 14), ar);
   // micro-sauts GPS : 60 points qui tremblent de ±3 m sans bouger
-  const jit = await p.evaluate(() => {
+  const jit = await p.evaluate(async () => {
     const d0 = today().dist, e0 = today().estSteps, t0 = Date.now() - 200000, la = me[0], ln = me[1], pts = [];
     for (let i = 0; i < 60; i++) pts.push([la + (Math.random() - .5) * 0.00006, ln + (Math.random() - .5) * 0.00008, 8, t0 + i * 3000]);
-    window.brumeBackground(pts); return { metres: Math.round(today().dist - d0), pas: Math.round(today().estSteps - e0) };
+    window.brumeBackground(pts); await new Promise(async r => { while (!window.brumeBgIdle()) await new Promise(q => setTimeout(q, 50)); r(); }); return { metres: Math.round(today().dist - d0), pas: Math.round(today().estSteps - e0) };
   });
   check("micro-sauts GPS ignores (pas de faux pas)", jit.metres < 15 && jit.pas < 20, jit);
 
   // modes de deplacement : 60 s a ~45 km/h puis 60 s a pied (points avec horodatage, comme en arriere-plan)
-  const mv = await p.evaluate(() => {
+  const mv = await p.evaluate(async () => {
     const t0 = Date.now() - 300000, lat0 = me[0], lng0 = me[1], pts = [];
     for (let i = 0; i <= 40; i++) pts.push([lat0 + i * 0.00025, lng0, 5, t0 + i * 2000]);          // ~14 m/s = 50 km/h
     const c0 = cells.size, l0 = lightCells.size;
-    window.brumeBackground(pts);
+    window.brumeBackground(pts); await new Promise(async r => { while (!window.brumeBgIdle()) await new Promise(q => setTimeout(q, 50)); r(); });
     const r = { mode: mode, nouvellesCasesPleines: cells.size - c0, casesEclaircies: lightCells.size - l0 };
     const lat1 = lat0 + 40 * 0.00025, t1 = t0 + 82000, wpts = [];
     for (let i = 1; i <= 40; i++) wpts.push([lat1 + i * 0.00002, lng0, 5, t1 + i * 2000]);          // ~1,1 m/s
-    window.brumeBackground(wpts);
+    window.brumeBackground(wpts); await new Promise(async r => { while (!window.brumeBgIdle()) await new Promise(q => setTimeout(q, 50)); r(); });
     r.modeApres = mode; return r;
   });
+  // longue absence : 30 000 points (≈ 33 h de marche) rejoues sans figer l'ecran
+  const big = await p.evaluate(async () => {
+    const t0 = Date.now() - 30000 * 4000, la = me[0], ln = me[1], pts = []; let a = 0;
+    for (let i = 0; i < 30000; i++){ a += (Math.random() - .5) * .4; pts.push([la + Math.sin(i / 900) * 0.01 + i * 1e-7, ln + Math.cos(i / 1100) * 0.014, 8, t0 + i * 4000]); }
+    const c0 = cells.size, s0 = performance.now(); let last = s0, maxGap = 0, ticks = 0, stop = false;
+    (function tick(){ const n = performance.now(); maxGap = Math.max(maxGap, n - last); last = n; ticks++; if (!stop) setTimeout(tick, 16); })();
+    window.brumeBackground(pts); await new Promise(async r => { while (!window.brumeBgIdle()) await new Promise(q => setTimeout(q, 50)); r(); });
+    stop = true; return { ms: Math.round(performance.now() - s0), plus_long_blocage_ms: Math.round(maxGap), cases: cells.size - c0, ticks };
+  });
+  check("longue absence : 30 000 points rejoues sans figer (blocage < 400 ms)", big.plus_long_blocage_ms < 400 && big.cases > 100, big);
   check("detection vehicule : brume seulement eclaircie", mv.mode === "vehicle" && mv.casesEclaircies > 50, mv);
   check("retour a pied detecte", mv.modeApres === "walk", mv.modeApres);
 

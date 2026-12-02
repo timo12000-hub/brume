@@ -135,11 +135,23 @@ class MainActivity : Activity(), SensorEventListener {
 
             override fun onPageStarted(view: WebView, url: String, favicon: android.graphics.Bitmap?) {
                 onOwnPage = url.startsWith("https://$host/assets/")
+                pageReady = false                      // la page se (re)charge : on attend son signal ready()
             }
 
             override fun onRenderProcessGone(view: WebView, detail: android.webkit.RenderProcessGoneDetail): Boolean {
                 recreate(); return true                // le moteur web a planté : on relance proprement
             }
+        }
+
+        /* moteur web figé (aucune réponse pendant ~15 s d'affilée) : on l'arrête, onRenderProcessGone relance l'appli */
+        if (Build.VERSION.SDK_INT >= 29) {
+            web.setWebViewRenderProcessClient(object : android.webkit.WebViewRenderProcessClient() {
+                private var streak = 0
+                override fun onRenderProcessUnresponsive(view: WebView, process: android.webkit.WebViewRenderProcess?) {
+                    if (++streak >= 3) { streak = 0; android.util.Log.w("Brume", "BRUME_HANG moteur web figé, relance"); process?.terminate() }
+                }
+                override fun onRenderProcessResponsive(view: WebView, process: android.webkit.WebViewRenderProcess?) { streak = 0 }
+            })
         }
 
         web.webChromeClient = object : WebChromeClient() {
@@ -207,9 +219,30 @@ class MainActivity : Activity(), SensorEventListener {
 
     /** Envoie au jeu les positions enregistrées pendant l'absence. */
     private fun deliverBackground() {
+        if (!pageReady || delivering) return
+        delivering = true
+        Thread {                                       // lecture du fichier hors de l'écran, envoi par paquets de 2 000 points
+            val chunks = try { LocationService.drainChunks(this, 2000) } catch (e: Exception) { emptyList() }
+            runOnUiThread {
+                delivering = false
+                if (!pageReady) { LocationService.restore(this, chunks); return@runOnUiThread }
+                for (c in chunks) web.evaluateJavascript("window.brumeBackground && window.brumeBackground($c)", null)
+                watchdog()
+            }
+        }.start()
+    }
+    @Volatile private var delivering = false
+
+    /* au retour : si la page ne répond plus du tout en 20 s, on la recharge (la progression est sauvegardée) */
+    private var pingId = 0
+    private fun watchdog() {
         if (!pageReady) return
-        val json = LocationService.drain(this)
-        if (json.length > 2) web.evaluateJavascript("window.brumeBackground && window.brumeBackground($json)", null)
+        val id = ++pingId
+        var answered = false
+        web.evaluateJavascript("1") { answered = true }
+        web.postDelayed({
+            if (id == pingId && !answered && pageReady && visible) { android.util.Log.w("Brume", "BRUME_HANG page muette, rechargement"); web.reload() }
+        }, 20000)
     }
 
     // ---------- Podomètre ----------
@@ -254,6 +287,7 @@ class MainActivity : Activity(), SensorEventListener {
         startStepSensor()
         deliverBackground()
         startBackground()
+        watchdog()
     }
 
     override fun onPause() {

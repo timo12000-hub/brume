@@ -1,0 +1,5 @@
+  * Task{3d082e7 #8 type=standard A=10192:fr.brume.app U=0 visible=true visibleRequested=true mode=fullscreen translucent=false sz=1}
+    topResumedActivity=ActivityRecord{d458a6 u0 fr.brume.app/.MainActivity t8}
+    * Hist  #0: ActivityRecord{d458a6 u0 fr.brume.app/.MainActivity t8}
+      packageName=fr.brume.app processName=fr.brume.app
+      app=ProcessRecord{8d9ce43 2578:fr.brume.app/u0a192}

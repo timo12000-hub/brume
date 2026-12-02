@@ -1,0 +1,898 @@
+{
+  "ok": true,
+  "checks": [
+    {
+      "name": "fiches officielles autorisees pour l'appli (CORS)",
+      "ok": true,
+      "info": {
+        "geotrek-admin.ecrins-parcnational.fr": "200 https://appassets.androidplatform.net",
+        "admin.rando-alpes-haute-provence.fr": "200 https://appassets.androidplatform.net",
+        "geotrek-admin.parc-livradois-forez.org": "200 https://appassets.androidplatform.net",
+        "geotrek-admin.cevennes-parcnational.net": "200 https://appassets.androidplatform.net",
+        "adminrando.vanoise.com": "200 https://appassets.androidplatform.net",
+        "admin-pnrgca.openig.org": "200 https://appassets.androidplatform.net",
+        "admin-geotrek.forets-parcnational.fr": "200 *"
+      }
+    },
+    {
+      "name": "maplibre charge",
+      "ok": true
+    },
+    {
+      "name": "relief 3D ajoute a la carte",
+      "ok": true
+    },
+    {
+      "name": "relief coupe quand marque trop lent (garde-fou)",
+      "ok": true
+    },
+    {
+      "name": "tuiles d'altitude accessibles (Chamonix)",
+      "ok": true,
+      "info": "200 image/png *"
+    },
+    {
+      "name": "les nuages d'ouverture se sont dissipes",
+      "ok": true
+    },
+    {
+      "name": "ecran de choix du personnage",
+      "ok": true
+    },
+    {
+      "name": "10 personnages proposes",
+      "ok": true,
+      "info": 10
+    },
+    {
+      "name": "choix enregistre (soucoupe)",
+      "ok": true
+    },
+    {
+      "name": "brouillard dessine (cases revelees)",
+      "ok": true,
+      "info": 9
+    },
+    {
+      "name": "brouillard visible a l'ecran",
+      "ok": true,
+      "info": {
+        "w": 412,
+        "h": 870,
+        "alphaTop": 228
+      }
+    },
+    {
+      "name": "cone de direction du regard (90° = est)",
+      "ok": true,
+      "info": {
+        "cone": true,
+        "rot": 90
+      }
+    },
+    {
+      "name": "le cone tourne avec la boussole",
+      "ok": true
+    },
+    {
+      "name": "marqueur = soucoupe dessinee (pas d'emoji)",
+      "ok": true
+    },
+    {
+      "name": "brouillard redessine a chaque image de la carte pendant le glissement",
+      "ok": true,
+      "info": {
+        "images_carte": 60,
+        "images_brouillard": 60
+      }
+    },
+    {
+      "name": "dessin du brouillard rapide (< 8 ms)",
+      "ok": true,
+      "info": "0.04 ms"
+    },
+    {
+      "name": "position du joueur",
+      "ok": true,
+      "info": [
+        48.8584,
+        2.2945
+      ]
+    },
+    {
+      "name": "la marche devoile le brouillard",
+      "ok": true,
+      "info": {
+        "cells": 56,
+        "dist": 287,
+        "est": 382
+      }
+    },
+    {
+      "name": "distance comptee",
+      "ok": true,
+      "info": 287
+    },
+    {
+      "name": "surface en m² coherente avec la marche (±25 %)",
+      "ok": true,
+      "info": {
+        "mesure": 27758,
+        "attendu": 27987,
+        "case_m": 22.264
+      }
+    },
+    {
+      "name": "surface affichee en m²",
+      "ok": true,
+      "info": "27 758 m²"
+    },
+    {
+      "name": "lieux trouves autour (OpenStreetMap ou Wikipedia)",
+      "ok": true,
+      "info": 56
+    },
+    {
+      "name": "indices sur les lieux mysteres",
+      "ok": true,
+      "info": "Lieu mystèreCulture · +20 pts · rareté ★★☆Tu chauffes159 m à l'ouestBeaucoup le frôlent sans le voir.Il figure dans plus d'un livre.Itinéraire ↗Approche-toi à m"
+    },
+    {
+      "name": "decouverte d'un lieu",
+      "ok": true,
+      "info": "Allée Paul-Deschanel"
+    },
+    {
+      "name": "podometre (capteur)",
+      "ok": true,
+      "info": 420
+    },
+    {
+      "name": "HUD pas affiche",
+      "ok": true,
+      "info": "420"
+    },
+    {
+      "name": "inclinaison a plat",
+      "ok": true
+    },
+    {
+      "name": "bouton 3D reincline",
+      "ok": true,
+      "info": 60
+    },
+    {
+      "name": "Annecy : plusieurs boucles OSM nommees",
+      "ok": true,
+      "info": {
+        "n": 13,
+        "ex": [
+          {
+            "n": "Tour du Bois de Boulogne",
+            "km": 9.7,
+            "loop": true
+          },
+          {
+            "n": "Parcours de la forme - Coeur-de-Ville",
+            "km": 4.9,
+            "loop": true
+          },
+          {
+            "n": "Une balade en couleurs",
+            "km": 8.9,
+            "loop": true
+          },
+          {
+            "n": "Coulée verte René-Dumont",
+            "km": 4.3,
+            "loop": true
+          },
+          {
+            "n": "Boucle du Taillefer",
+            "km": 6.8,
+            "loop": true
+          },
+          {
+            "n": "Boucle du Mont Veyrier",
+            "km": 12.8,
+            "loop": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "parcours de course trouves (OpenStreetMap)",
+      "ok": true,
+      "info": [
+        9,
+        0
+      ]
+    },
+    {
+      "name": "Ecrins : fiches officielles Geotrek (nom, description, photo, difficulte)",
+      "ok": true,
+      "info": {
+        "n": 32,
+        "ex": [
+          {
+            "n": "Boucle de la Gravière, Arsine, Villar d'Arène",
+            "d": "Une randonnée famille, pour le plaisir des yeux des plus petits comme des plus grands.",
+            "ph": true,
+            "diff": "Très facile",
+            "h": 1,
+            "url": "https://destination.ecrins-parcnational.fr/trek/995836"
+          },
+          {
+            "n": "Brèche Pacave départ téléphérique 2400",
+            "d": "Au départ de la gare du téléphérique 2400 m, franchir la Brèche ou le col de Pacave, c’est s’aventurer en haute montagne et découvrir le versant nord de la Meije.",
+            "ph": true,
+            "diff": "Moyen",
+            "h": 3,
+            "url": "https://destination.ecrins-parcnational.fr/trek/996748"
+          },
+          {
+            "n": "Du Lautaret à l'Alpe de Villar d'Arène par le sentier des Crevasses",
+            "d": "Un parcours qui ravira les amateurs de grands espaces, de pastoralisme et de sensations sur le sentier schisteux des Crevasses.",
+            "ph": true,
+            "diff": "Moyen",
+            "h": 4.5,
+            "url": "https://destination.ecrins-parcnational.fr/trek/921264"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Zurich : itineraires officiels SuisseMobile",
+      "ok": true,
+      "info": {
+        "n": 9,
+        "ex": [
+          {
+            "n": "Zürich (Triemli) – Albis Passhöhe",
+            "km": 13.5,
+            "url": "https://schweizmobil.ch/fr/suisse-a-pied/route-47/etape-1"
+          },
+          {
+            "n": "Zürich, Bürkliplatz – Adliswil",
+            "km": 9.2,
+            "url": "https://schweizmobil.ch/fr/suisse-a-pied/route-84/etape-1"
+          },
+          {
+            "n": "Adliswil – Horgen",
+            "km": 12.3,
+            "url": "https://schweizmobil.ch/fr/suisse-a-pied/route-84/etape-2"
+          },
+          {
+            "n": "Stäfa – Meilen",
+            "km": 12.7,
+            "url": "https://schweizmobil.ch/fr/suisse-a-pied/route-84/etape-8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "randos chargees autour d'un endroit regarde de loin (Chamonix)",
+      "ok": true,
+      "info": 6
+    },
+    {
+      "name": "sentier : distance, D+, duree, difficulte",
+      "ok": true,
+      "info": {
+        "name": "Mont Gerbet",
+        "km": 3.3,
+        "dplus": 493,
+        "h": 3.087458333333333,
+        "lvl": 1,
+        "id": "w15269936",
+        "start": [
+          45.82718742629379,
+          6.205222778846371
+        ]
+      }
+    },
+    {
+      "name": "photo de point de vue trouvee en moins de 12 s (ou aucune)",
+      "ok": true,
+      "info": {
+        "ok": true,
+        "s": 9.146
+      }
+    },
+    {
+      "name": "fiche w : le trace reste visible au-dessus",
+      "ok": true,
+      "info": {
+        "top": 460,
+        "maxY": 382,
+        "minY": 215,
+        "len": 224,
+        "txt": "×Tour du Bois de BoulogneRandonnée · boucle · départ à 3,4 km au nord-ouestBalisage orange9,7 kmdistance58 mdénivelé +2 h 35durée estiméeMoyennebonnes chaussures · estiméeFiche ↗Itinéraire ↗ PartagerSource : Waymarked Trails"
+      }
+    },
+    {
+      "name": "fiche w : texte court (< 420 caracteres)",
+      "ok": true,
+      "info": 224
+    },
+    {
+      "name": "fiche g : le trace reste visible au-dessus",
+      "ok": true,
+      "info": {
+        "top": 460,
+        "maxY": 433,
+        "minY": 185,
+        "len": 302,
+        "txt": "×Boucle de la Gravière, Arsine, Villar d'ArèneRandonnée · boucle · départ à 526 km au sud-estUne randonnée famille, pour le plaisir des yeux des plus petits comme des plus grands.3,1 kmdistance55 mdénivelé +1 h 00durée estiméeFacilepour tousFiche ↗Itinéraire ↗ PartagerSource : Parc national des Écri"
+      }
+    },
+    {
+      "name": "fiche g : texte court (< 420 caracteres)",
+      "ok": true,
+      "info": 302
+    },
+    {
+      "name": "fiche s : le trace reste visible au-dessus",
+      "ok": true,
+      "info": {
+        "top": 460,
+        "maxY": 434,
+        "minY": 189,
+        "len": 255,
+        "txt": "×Zürich (Triemli) – Albis PasshöheRandonnée · aller simple · départ à 489 km à l'estÉtape de « Zürich-Zugerland-Panoramaweg »13,5 kmdistance655 mdénivelé +4 h 50durée estiméeDifficileêtre en forme · estiméeFiche ↗Itinéraire ↗ PartagerSource : SuisseMobile"
+      }
+    },
+    {
+      "name": "fiche s : texte court (< 420 caracteres)",
+      "ok": true,
+      "info": 255
+    },
+    {
+      "name": "carrousel de photos (plusieurs images, on glisse)",
+      "ok": true,
+      "info": {
+        "slides": 8,
+        "point_actif_apres_glissement": 1
+      }
+    },
+    {
+      "name": "photos d'une boucle OSM (Wikimedia Commons)",
+      "ok": true,
+      "info": {
+        "slides": 8,
+        "point_actif_apres_glissement": 1
+      }
+    },
+    {
+      "name": "glisser le trait vers le bas ferme la fiche",
+      "ok": true
+    },
+    {
+      "name": "surfaces lisibles a toute echelle",
+      "ok": true,
+      "info": [
+        "450 m²",
+        "99 999 m²",
+        "0,25 km²",
+        "12,3 km²",
+        "988 km²",
+        "50 M km²"
+      ]
+    },
+    {
+      "name": "micro-sauts GPS ignores (pas de faux pas)",
+      "ok": true,
+      "info": {
+        "metres": 0,
+        "pas": 0
+      }
+    },
+    {
+      "name": "longue absence : 30 000 points rejoues par petits morceaux (calcul < 80 ms d'affilee)",
+      "ok": true,
+      "info": {
+        "ms": 3778,
+        "plus_long_calcul_ms": 20,
+        "image_la_plus_longue_ms": 812,
+        "cases": 4397,
+        "ticks": 9
+      }
+    },
+    {
+      "name": "detection vehicule : brume seulement eclaircie",
+      "ok": true,
+      "info": {
+        "mode": "vehicle",
+        "nouvellesCasesPleines": 74,
+        "casesEclaircies": 366,
+        "modeApres": "walk"
+      }
+    },
+    {
+      "name": "retour a pied detecte",
+      "ok": true,
+      "info": "walk"
+    },
+    {
+      "name": "epingles « ? » posees sur la carte (dans l'ecran)",
+      "ok": true
+    },
+    {
+      "name": "liste des calques (7 cases)",
+      "ok": true
+    },
+    {
+      "name": "decocher « lieux mystere » cache les ?",
+      "ok": true,
+      "info": {
+        "avant": 137,
+        "apres": 31
+      }
+    },
+    {
+      "name": "recocher les fait revenir",
+      "ok": true
+    },
+    {
+      "name": "altitudes de secours lues dans le relief",
+      "ok": true,
+      "info": [
+        1041,
+        3685
+      ]
+    },
+    {
+      "name": "filtre de longueur des randos",
+      "ok": true,
+      "info": {
+        "courtes_seulement": true,
+        "n": 23,
+        "total": 62
+      }
+    },
+    {
+      "name": "carte de nuit (voile sombre, reglable)",
+      "ok": true,
+      "info": {
+        "on": "visible",
+        "off": "none",
+        "soleil": -37
+      }
+    },
+    {
+      "name": "meteo : radar de pluie charge (images passees + prevision)",
+      "ok": true,
+      "info": {
+        "source": "https://api.librewxr.net/public/weather-maps.json",
+        "images": 13,
+        "prevision": 6,
+        "calque": 1,
+        "etiquette": "maintenant",
+        "ici": "Radar : pluie modérée en ce moment (≈ 2,7 mm/h)",
+        "barre": true
+      }
+    },
+    {
+      "name": "meteo : intensite lue dans l'image radar ici (secours)",
+      "ok": true,
+      "info": [
+        2.7,
+        2.7,
+        0.6,
+        0.6,
+        0.6,
+        0.6,
+        0.3
+      ]
+    },
+    {
+      "name": "meteo : une reponse « pluie ici » (prevision ou radar)",
+      "ok": true,
+      "info": "Radar : pluie modérée en ce moment (≈ 2,7 mm/h)"
+    },
+    {
+      "name": "meteo : pluie prevue ici (Open-Meteo)",
+      "ok": true,
+      "info": "Radar : pluie modérée en ce moment (≈ 2,7 mm/h)"
+    },
+    {
+      "name": "meteo : animation (lecture)",
+      "ok": true,
+      "info": {
+        "i": 9,
+        "couches": 5
+      }
+    },
+    {
+      "name": "meteo : le message d'etat ne chevauche pas la barre de pluie",
+      "ok": true,
+      "info": {
+        "chevauche": false,
+        "statut": 618,
+        "barre": 677
+      }
+    },
+    {
+      "name": "meteo : on peut la couper",
+      "ok": true
+    },
+    {
+      "name": "neige au sol : calques loin (satellite) et pres (relief) + legende",
+      "ok": true,
+      "info": {
+        "calques": 2,
+        "url": "neige://dem/{z}/{x}/{y}",
+        "legende": true
+      }
+    },
+    {
+      "name": "neige au sol : palette NASA decodee",
+      "ok": true
+    },
+    {
+      "name": "neige au sol : dessinee sur le relief (plus en altitude qu'en plaine)",
+      "ok": true,
+      "info": {
+        "connu": 0.98,
+        "limite": 0,
+        "zermatt": {
+          "part": 1,
+          "ms": 72
+        },
+        "cervin": {
+          "part": 1,
+          "ms": 45
+        },
+        "lyon": {
+          "part": 0.749,
+          "ms": 350
+        }
+      }
+    },
+    {
+      "name": "neige au sol : on peut la couper",
+      "ok": true
+    },
+    {
+      "name": "vue satellite (photos IGN, aplats du plan masques)",
+      "ok": true,
+      "info": {
+        "on": true,
+        "ign": "visible",
+        "aplats": 0,
+        "charge": true
+      }
+    },
+    {
+      "name": "satellite : on peut decocher meme pendant le chargement",
+      "ok": true,
+      "info": {
+        "chargeait": true
+      }
+    },
+    {
+      "name": "calques : Plan / Satellite fonctionne dans les deux sens",
+      "ok": true
+    },
+    {
+      "name": "calques : retour au plan",
+      "ok": true,
+      "info": true
+    },
+    {
+      "name": "retour au plan",
+      "ok": true
+    },
+    {
+      "name": "indices varies",
+      "ok": true,
+      "info": {
+        "n": 163,
+        "uniques": 59,
+        "ex": [
+          "Un détail qui change toute la rue.",
+          "On le remarque une fois, puis on le voit partout.",
+          "Une touche de caractère dans le paysage.",
+          "Il a sa place sur les cartes postales.",
+          "Une petite fierté du quartier.",
+          "Ça se regarde de près."
+        ]
+      }
+    },
+    {
+      "name": "bouton Itineraire vers Google Maps (a pied)",
+      "ok": true,
+      "info": "https://www.google.com/maps/dir/?api=1&destination=48.858340,2.294450&travelmode=walking"
+    },
+    {
+      "name": "mode a deux active (reglage + choix de son explorateur)",
+      "ok": true
+    },
+    {
+      "name": "mode a deux : choix de l'autre explorateur propose",
+      "ok": true
+    },
+    {
+      "name": "deuxieme explorateur choisi (poulpe)",
+      "ok": true
+    },
+    {
+      "name": "coins a deux trouves (jardins, belvederes, patisseries...) sans les chaines",
+      "ok": true,
+      "info": {
+        "n": 3,
+        "ms": 0,
+        "types": [
+          "viewpoint",
+          "icecream",
+          "pastry"
+        ],
+        "ex": [
+          "Belvédère test",
+          "Glacier test",
+          "Pâtisserie test"
+        ],
+        "hints": [
+          "L'horizon s'y ouvre d'un coup.",
+          "Une boule chacun, et on goûte celle de l'autre.",
+          "Une vitrine qui fait briller les yeux."
+        ]
+      }
+    },
+    {
+      "name": "deux explorateurs cote a cote avec un coeur",
+      "ok": true
+    },
+    {
+      "name": "epingles des coins a deux visibles",
+      "ok": true
+    },
+    {
+      "name": "indices sans lettres",
+      "ok": true
+    },
+    {
+      "name": "ouverture #sDay",
+      "ok": true
+    },
+    {
+      "name": "fermeture #sDay",
+      "ok": true
+    },
+    {
+      "name": "ouverture #sJournal",
+      "ok": true
+    },
+    {
+      "name": "fermeture #sJournal",
+      "ok": true
+    },
+    {
+      "name": "ouverture #sMenu",
+      "ok": true
+    },
+    {
+      "name": "fermeture #sMenu",
+      "ok": true
+    },
+    {
+      "name": "stats par pays, regions et communes",
+      "ok": true,
+      "info": {
+        "pays": [
+          "France",
+          "Suisse"
+        ],
+        "sous_niveaux": 1,
+        "tuiles": [
+          "2",
+          "2",
+          "2",
+          "2,28 km²"
+        ],
+        "zones": 7
+      }
+    },
+    {
+      "name": "mode test : toucher la carte deplace",
+      "ok": true
+    },
+    {
+      "name": "succes debloques (Premier pas...)",
+      "ok": true,
+      "info": [
+        "first",
+        "ten",
+        "cult",
+        "a1",
+        "a2",
+        "early"
+      ]
+    },
+    {
+      "name": "fleche vers le lieu mystere le plus proche",
+      "ok": true,
+      "info": {
+        "succes": [
+          "first",
+          "ten",
+          "cult",
+          "a1",
+          "a2",
+          "early"
+        ],
+        "serie": 2,
+        "cible": "Square de Vivarais",
+        "fleche": true,
+        "texte": "? à 117 m"
+      }
+    },
+    {
+      "name": "carnet : succes affiches",
+      "ok": true
+    },
+    {
+      "name": "sauvegarde : petit fichier .json",
+      "ok": true,
+      "info": {
+        "nom": "brume-sauvegarde-2026-12-02.json",
+        "ko": 74,
+        "cases": 4557,
+        "lieux": 33
+      }
+    },
+    {
+      "name": "restauration depuis le fichier (et refus d'un faux fichier)",
+      "ok": true,
+      "info": {
+        "ok": true,
+        "ajoute": 1,
+        "refuse": true
+      }
+    },
+    {
+      "name": "mode test : chaque toucher devoile la brume (cercle 100 m)",
+      "ok": true,
+      "info": {
+        "mode": "walk",
+        "sauts_qui_devoilent": 20,
+        "cases": 1130
+      }
+    },
+    {
+      "name": "vue eloignee : lieux regroupes en bulles lisibles",
+      "ok": true,
+      "info": {
+        "bulles": 6,
+        "epingles": 9,
+        "texte": "6 ?+1 ✓"
+      }
+    },
+    {
+      "name": "vue rapprochee : plus de bulles",
+      "ok": true
+    },
+    {
+      "name": "tous les textes rentrent dans leurs cases",
+      "ok": true,
+      "info": []
+    },
+    {
+      "name": "progression sauvegardee",
+      "ok": true,
+      "info": 5687
+    },
+    {
+      "name": "zones chargees coherentes avec ce qui est en memoire",
+      "ok": true,
+      "info": {
+        "zonesR": 7,
+        "okR": true,
+        "zonesP": 5,
+        "okP": true,
+        "nR": 69,
+        "kb": 246
+      }
+    },
+    {
+      "name": "memoire pleine : progression gardee, zones a recharger oubliees",
+      "ok": true,
+      "info": {
+        "mo_remplis": 4,
+        "progression_gardee": true,
+        "zonesR": 7,
+        "randos_en_memoire": 69
+      }
+    },
+    {
+      "name": "aucun serveur non autorise contacte (ni Google, ni CDN)",
+      "ok": true,
+      "info": {
+        "contactes": [
+          "localhost",
+          "tiles.openfreemap.org",
+          "",
+          "overpass-api.de",
+          "overpass.private.coffee",
+          "hiking.waymarkedtrails.org",
+          "s3.amazonaws.com",
+          "overpass.kumi.systems",
+          "fr.wikipedia.org",
+          "api3.geo.admin.ch",
+          "geotrek-admin.ecrins-parcnational.fr",
+          "api.open-meteo.com",
+          "commons.wikimedia.org",
+          "thumb.wikimedia.org",
+          "api.librewxr.net",
+          "gibs.earthdata.nasa.gov",
+          "tiles.maps.eox.at",
+          "data.geopf.fr",
+          "nominatim.openstreetmap.org"
+        ],
+        "hors_liste": []
+      }
+    },
+    {
+      "name": "politique de securite (CSP) active",
+      "ok": true
+    },
+    {
+      "name": "polices integrees chargees",
+      "ok": true,
+      "info": [
+        "Inter 400",
+        "Inter 500",
+        "Inter 600",
+        "Bricolage Grotesque 800"
+      ]
+    },
+    {
+      "name": "aucune requete bloquee par la CSP",
+      "ok": true,
+      "info": []
+    },
+    {
+      "name": "aucune erreur JavaScript",
+      "ok": true,
+      "info": []
+    }
+  ],
+  "errors": [
+    "warn: [GroupMarkerNotSet(crbug.com/242999)!:A0301C004C0C0000]Automatic fallback to software WebGL has been deprecated. Please use the --enable-unsafe-swiftshader flag to opt in to lower security guarantees for trusted content.",
+    "warn: [GroupMarkerNotSet(crbug.com/242999)!:A0601C004C0C0000]Automatic fallback to software WebGL has been deprecated. Please use the --enable-unsafe-swiftshader flag to opt in to lower security guarantees for trusted content.",
+    "warn: [.WebGL-0xc2c000db800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "warn: [.WebGL-0xc2c000db800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)",
+    "warn: Expected value to be of type number, but found null instead.",
+    "console: Failed to load resource: the server responded with a status of 406 ()",
+    "warn: Image \"office\" could not be loaded. Please make sure you have added the image with map.addImage() or a \"sprite\" property in your style. You can provide missing images by listening for the \"styleimagemissing\" map event.",
+    "warn: Image \"ferry_terminal\" could not be loaded. Please make sure you have added the image with map.addImage() or a \"sprite\" property in your style. You can provide missing images by listening for the \"styleimagemissing\" map event.",
+    "warn: Image \"gate\" could not be loaded. Please make sure you have added the image with map.addImage() or a \"sprite\" property in your style. You can provide missing images by listening for the \"styleimagemissing\" map event.",
+    "warn: Image \"equestrian\" could not be loaded. Please make sure you have added the image with map.addImage() or a \"sprite\" property in your style. You can provide missing images by listening for the \"styleimagemissing\" map event.",
+    "warn: Image \"running\" could not be loaded. Please make sure you have added the image with map.addImage() or a \"sprite\" property in your style. You can provide missing images by listening for the \"styleimagemissing\" map event.",
+    "warn: Image \"sports_centre\" could not be loaded. Please make sure you have added the image with map.addImage() or a \"sprite\" property in your style. You can provide missing images by listening for the \"styleimagemissing\" map event.",
+    "warn: Image \"enclosure\" could not be loaded. Please make sure you have added the image with map.addImage() or a \"sprite\" property in your style. You can provide missing images by listening for the \"styleimagemissing\" map event.",
+    "warn: Image \"theme_park\" could not be loaded. Please make sure you have added the image with map.addImage() or a \"sprite\" property in your style. You can provide missing images by listening for the \"styleimagemissing\" map event.",
+    "warn: Image \"bicycle_parking\" could not be loaded. Please make sure you have added the image with map.addImage() or a \"sprite\" property in your style. You can provide missing images by listening for the \"styleimagemissing\" map event.",
+    "warn: Image \"bollard\" could not be loaded. Please make sure you have added the image with map.addImage() or a \"sprite\" property in your style. You can provide missing images by listening for the \"styleimagemissing\" map event.",
+    "warn: Image \"athletics\" could not be loaded. Please make sure you have added the image with map.addImage() or a \"sprite\" property in your style. You can provide missing images by listening for the \"styleimagemissing\" map event.",
+    "warn: Image \"motorcycle_parking\" could not be loaded. Please make sure you have added the image with map.addImage() or a \"sprite\" property in your style. You can provide missing images by listening for the \"styleimagemissing\" map event.",
+    "warn: Image \"swimming_pool\" could not be loaded. Please make sure you have added the image with map.addImage() or a \"sprite\" property in your style. You can provide missing images by listening for the \"styleimagemissing\" map event.",
+    "console: Failed to load resource: the server responded with a status of 429 (Too Many Requests)",
+    "warn: Image \"multi\" could not be loaded. Please make sure you have added the image with map.addImage() or a \"sprite\" property in your style. You can provide missing images by listening for the \"styleimagemissing\" map event.",
+    "warn: Image \"recycling\" could not be loaded. Please make sure you have added the image with map.addImage() or a \"sprite\" property in your style. You can provide missing images by listening for the \"styleimagemissing\" map event.",
+    "warn: Image \"lift_gate\" could not be loaded. Please make sure you have added the image with map.addImage() or a \"sprite\" property in your style. You can provide missing images by listening for the \"styleimagemissing\" map event.",
+    "warn: Image \"atm\" could not be loaded. Please make sure you have added the image with map.addImage() or a \"sprite\" property in your style. You can provide missing images by listening for the \"styleimagemissing\" map event.",
+    "warn: Image \"yoga\" could not be loaded. Please make sure you have added the image with map.addImage() or a \"sprite\" property in your style. You can provide missing images by listening for the \"styleimagemissing\" map event.",
+    "warn: Image \"climbing\" could not be loaded. Please make sure you have added the image with map.addImage() or a \"sprite\" property in your style. You can provide missing images by listening for the \"styleimagemissing\" map event.",
+    "warn: Image \"escape_game\" could not be loaded. Please make sure you have added the image with map.addImage() or a \"sprite\" property in your style. You can provide missing images by listening for the \"styleimagemissing\" map event.",
+    "warn: Image \"cycle_barrier\" could not be loaded. Please make sure you have added the image with map.addImage() or a \"sprite\" property in your style. You can provide missing images by listening for the \"styleimagemissing\" map event.",
+    "warn: Image \"brownfield\" could not be loaded. Please make sure you have added the image with map.addImage() or a \"sprite\" property in your style. You can provide missing images by listening for the \"styleimagemissing\" map event.",
+    "warn: Image \"gymnastics\" could not be loaded. Please make sure you have added the image with map.addImage() or a \"sprite\" property in your style. You can provide missing images by listening for the \"styleimagemissing\" map event.",
+    "warn: Image \"scuba_diving\" could not be loaded. Please make sure you have added the image with map.addImage() or a \"sprite\" property in your style. You can provide missing images by listening for the \"styleimagemissing\" map event.",
+    "console: Failed to load resource: net::ERR_TIMED_OUT",
+    "photo: BRUME_PHOTO erreur Failed to fetch",
+    "warn: [GroupMarkerNotSet(crbug.com/242999)!:A0B0AE014C0C0000]Automatic fallback to software WebGL has been deprecated. Please use the --enable-unsafe-swiftshader flag to opt in to lower security guarantees for trusted content.",
+    "warn: [GroupMarkerNotSet(crbug.com/242999)!:A010AF014C0C0000]Automatic fallback to software WebGL has been deprecated. Please use the --enable-unsafe-swiftshader flag to opt in to lower security guarantees for trusted content."
+  ],
+  "errs": []
+}

@@ -1,0 +1,111 @@
+OK   fiches officielles autorisees pour l'appli (CORS) -> {"geotrek-admin.ecrins-parcnational.fr":"200 https://appassets.androidplatform.net","admin.rando-alpes-haute-provence.fr":"200 https://appassets.androidplatform.net","geotrek-admin.parc-livradois-forez.org":"200 https://appassets.androidplatform.net","geotrek-admin.cevennes-parcnational.net":"200 https://appassets.androidplatform.net","adminrando.vanoise.com":"200 https://appassets.androidplatform.net","admin-pnrgca.openig.org":"200 https://appassets.androidplatform.net","admin-geotrek.forets-parcnational.fr":"200 *"}
+OK   maplibre charge
+OK   relief 3D ajoute a la carte
+OK   relief coupe quand marque trop lent (garde-fou)
+OK   tuiles d'altitude accessibles (Chamonix) -> "200 image/png *"
+OK   les nuages d'ouverture se sont dissipes
+OK   ecran de choix du personnage
+OK   10 personnages proposes -> 10
+OK   choix enregistre (soucoupe)
+OK   brouillard dessine (cases revelees) -> 9
+OK   brouillard visible a l'ecran -> {"w":412,"h":870,"alphaTop":228}
+OK   cone de direction du regard (90° = est) -> {"cone":true,"rot":90}
+OK   le cone tourne avec la boussole
+OK   marqueur = soucoupe dessinee (pas d'emoji)
+OK   brouillard redessine a chaque image de la carte pendant le glissement -> {"images_carte":60,"images_brouillard":60}
+OK   dessin du brouillard rapide (< 8 ms) -> "0.04 ms"
+OK   position du joueur -> [48.8584,2.2945]
+OK   la marche devoile le brouillard -> {"cells":56,"dist":287,"est":382}
+OK   distance comptee -> 287
+OK   surface en m² coherente avec la marche (±25 %) -> {"mesure":27758,"attendu":27987,"case_m":22.264}
+OK   surface affichee en m² -> "27 758 m²"
+OK   lieux trouves autour (OpenStreetMap ou Wikipedia) -> 56
+OK   indices sur les lieux mysteres -> "Lieu mystèreCulture · +20 pts · rareté ★★☆Tu chauffes159 m à l'ouestBeaucoup le frôlent sans le voir.Il figure dans plus d'un livre.Itinéraire ↗Approche-toi à m"
+OK   decouverte d'un lieu -> "Allée Paul-Deschanel"
+OK   podometre (capteur) -> 420
+OK   HUD pas affiche -> "420"
+OK   inclinaison a plat
+OK   bouton 3D reincline -> 60
+OK   Annecy : plusieurs boucles OSM nommees -> {"n":13,"ex":[{"n":"Tour du Bois de Boulogne","km":9.7,"loop":true},{"n":"Parcours de la forme - Coeur-de-Ville","km":4.9,"loop":true},{"n":"Une balade en couleurs","km":8.9,"loop":true},{"n":"Coulée verte René-Dumont","km":4.3,"loop":true},{"n":"Boucle du Taillefer","km":6.8,"loop":true},{"n":"Boucle du Mont Veyrier","km":12.8,"loop":true}]}
+OK   parcours de course trouves (OpenStreetMap) -> [9,0]
+geotrek ecrins : ok 32
+OK   Ecrins : fiches officielles Geotrek (nom, description, photo, difficulte) -> {"n":32,"ex":[{"n":"Boucle de la Gravière, Arsine, Villar d'Arène","d":"Une randonnée famille, pour le plaisir des yeux des plus petits comme des plus grands.","ph":true,"diff":"Très facile","h":1,"url":"https://destination.ecrins-parcnational.fr/trek/995836"},{"n":"Brèche Pacave départ téléphérique 2400","d":"Au départ de la gare du téléphérique 2400 m, franchir la Brèche ou le col de Pacave, c’est s’aventurer en haute montagne et découvrir le versant nord de la Meije.","ph":true,"diff":"Moyen","h":3,"url":"https://destination.ecrins-parcnational.fr/trek/996748"},{"n":"Du Lautaret à l'Alpe de Villar d'Arène par le sentier des Crevasses","d":"Un parcours qui ravira les amateurs de grands espaces, de pastoralisme et de sensations sur le sentier schisteux des Crevasses.","ph":true,"diff":"Moyen","h":4.5,"url":"https://destination.ecrins-parcnational.fr/trek/921264"}]}
+OK   Zurich : itineraires officiels SuisseMobile -> {"n":9,"ex":[{"n":"Zürich (Triemli) – Albis Passhöhe","km":13.5,"url":"https://schweizmobil.ch/fr/suisse-a-pied/route-47/etape-1"},{"n":"Zürich, Bürkliplatz – Adliswil","km":9.2,"url":"https://schweizmobil.ch/fr/suisse-a-pied/route-84/etape-1"},{"n":"Adliswil – Horgen","km":12.3,"url":"https://schweizmobil.ch/fr/suisse-a-pied/route-84/etape-2"},{"n":"Stäfa – Meilen","km":12.7,"url":"https://schweizmobil.ch/fr/suisse-a-pied/route-84/etape-8"}]}
+OK   randos chargees autour d'un endroit regarde de loin (Chamonix) -> 6
+OK   sentier : distance, D+, duree, difficulte -> {"name":"Mont Gerbet","km":3.3,"dplus":493,"h":3.087458333333333,"lvl":1,"id":"w15269936","start":[45.82718742629379,6.205222778846371]}
+OK   photo de point de vue trouvee en moins de 12 s (ou aucune) -> {"ok":true,"s":9.146}
+INFO Commons depuis la page : 200 {"batchcomplete":"","query":{"pages":{"50241791":{"pageid":50241791,"ns":6,"title":"File:Bois de Boulogne July 2016 06.j
+OK   fiche w : le trace reste visible au-dessus -> {"top":460,"maxY":382,"minY":215,"len":224,"txt":"×Tour du Bois de BoulogneRandonnée · boucle · départ à 3,4 km au nord-ouestBalisage orange9,7 kmdistance58 mdénivelé +2 h 35durée estiméeMoyennebonnes chaussures · estiméeFiche ↗Itinéraire ↗ PartagerSource : Waymarked Trails"}
+OK   fiche w : texte court (< 420 caracteres) -> 224
+OK   fiche g : le trace reste visible au-dessus -> {"top":460,"maxY":433,"minY":185,"len":302,"txt":"×Boucle de la Gravière, Arsine, Villar d'ArèneRandonnée · boucle · départ à 526 km au sud-estUne randonnée famille, pour le plaisir des yeux des plus petits comme des plus grands.3,1 kmdistance55 mdénivelé +1 h 00durée estiméeFacilepour tousFiche ↗Itinéraire ↗ PartagerSource : Parc national des Écri"}
+OK   fiche g : texte court (< 420 caracteres) -> 302
+OK   fiche s : le trace reste visible au-dessus -> {"top":460,"maxY":434,"minY":189,"len":255,"txt":"×Zürich (Triemli) – Albis PasshöheRandonnée · aller simple · départ à 489 km à l'estÉtape de « Zürich-Zugerland-Panoramaweg »13,5 kmdistance655 mdénivelé +4 h 50durée estiméeDifficileêtre en forme · estiméeFiche ↗Itinéraire ↗ PartagerSource : SuisseMobile"}
+OK   fiche s : texte court (< 420 caracteres) -> 255
+OK   carrousel de photos (plusieurs images, on glisse) -> {"slides":8,"point_actif_apres_glissement":1}
+OK   photos d'une boucle OSM (Wikimedia Commons) -> {"slides":8,"point_actif_apres_glissement":1}
+OK   glisser le trait vers le bas ferme la fiche
+OK   surfaces lisibles a toute echelle -> ["450 m²","99 999 m²","0,25 km²","12,3 km²","988 km²","50 M km²"]
+OK   micro-sauts GPS ignores (pas de faux pas) -> {"metres":0,"pas":0}
+OK   longue absence : 30 000 points rejoues par petits morceaux (calcul < 80 ms d'affilee) -> {"ms":3778,"plus_long_calcul_ms":20,"image_la_plus_longue_ms":812,"cases":4397,"ticks":9}
+OK   detection vehicule : brume seulement eclaircie -> {"mode":"vehicle","nouvellesCasesPleines":74,"casesEclaircies":366,"modeApres":"walk"}
+OK   retour a pied detecte -> "walk"
+OK   epingles « ? » posees sur la carte (dans l'ecran)
+OK   liste des calques (7 cases)
+OK   decocher « lieux mystere » cache les ? -> {"avant":137,"apres":31}
+OK   recocher les fait revenir
+OK   altitudes de secours lues dans le relief -> [1041,3685]
+OK   filtre de longueur des randos -> {"courtes_seulement":true,"n":23,"total":62}
+OK   carte de nuit (voile sombre, reglable) -> {"on":"visible","off":"none","soleil":-37}
+BRUME_WX HTTP 429
+OK   meteo : radar de pluie charge (images passees + prevision) -> {"source":"https://api.librewxr.net/public/weather-maps.json","images":13,"prevision":6,"calque":1,"etiquette":"maintenant","ici":"Radar : pluie modérée en ce moment (≈ 2,7 mm/h)","barre":true}
+OK   meteo : intensite lue dans l'image radar ici (secours) -> [2.7,2.7,0.6,0.6,0.6,0.6,0.3]
+OK   meteo : une reponse « pluie ici » (prevision ou radar) -> "Radar : pluie modérée en ce moment (≈ 2,7 mm/h)"
+OK   meteo : pluie prevue ici (Open-Meteo) -> "Radar : pluie modérée en ce moment (≈ 2,7 mm/h)"
+OK   meteo : animation (lecture) -> {"i":9,"couches":5}
+OK   meteo : le message d'etat ne chevauche pas la barre de pluie -> {"chevauche":false,"statut":618,"barre":677}
+OK   meteo : on peut la couper
+OK   neige au sol : calques loin (satellite) et pres (relief) + legende -> {"calques":2,"url":"neige://dem/{z}/{x}/{y}","legende":true}
+OK   neige au sol : palette NASA decodee
+INFO neige (part de la tuile enneigee) : {"connu":0.98,"limite":0,"zermatt":{"part":1,"ms":72},"cervin":{"part":1,"ms":45},"lyon":{"part":0.749,"ms":350}}
+OK   neige au sol : dessinee sur le relief (plus en altitude qu'en plaine) -> {"connu":0.98,"limite":0,"zermatt":{"part":1,"ms":72},"cervin":{"part":1,"ms":45},"lyon":{"part":0.749,"ms":350}}
+OK   neige au sol : on peut la couper
+OK   vue satellite (photos IGN, aplats du plan masques) -> {"on":true,"ign":"visible","aplats":0,"charge":true}
+OK   satellite : on peut decocher meme pendant le chargement -> {"chargeait":true}
+OK   calques : Plan / Satellite fonctionne dans les deux sens
+OK   calques : retour au plan -> true
+OK   retour au plan
+OK   indices varies -> {"n":163,"uniques":59,"ex":["Un détail qui change toute la rue.","On le remarque une fois, puis on le voit partout.","Une touche de caractère dans le paysage.","Il a sa place sur les cartes postales.","Une petite fierté du quartier.","Ça se regarde de près."]}
+OK   bouton Itineraire vers Google Maps (a pied) -> "https://www.google.com/maps/dir/?api=1&destination=48.858340,2.294450&travelmode=walking"
+OK   mode a deux active (reglage + choix de son explorateur)
+OK   mode a deux : choix de l'autre explorateur propose
+OK   deuxieme explorateur choisi (poulpe)
+OK   coins a deux trouves (jardins, belvederes, patisseries...) sans les chaines -> {"n":3,"ms":0,"types":["viewpoint","icecream","pastry"],"ex":["Belvédère test","Glacier test","Pâtisserie test"],"hints":["L'horizon s'y ouvre d'un coup.","Une boule chacun, et on goûte celle de l'autre.","Une vitrine qui fait briller les yeux."]}
+OK   deux explorateurs cote a cote avec un coeur
+OK   epingles des coins a deux visibles
+OK   indices sans lettres
+OK   ouverture #sDay
+OK   fermeture #sDay
+OK   ouverture #sJournal
+OK   fermeture #sJournal
+OK   ouverture #sMenu
+OK   fermeture #sMenu
+OK   stats par pays, regions et communes -> {"pays":["France","Suisse"],"sous_niveaux":1,"tuiles":["2","2","2","2,28 km²"],"zones":7}
+OK   mode test : toucher la carte deplace
+OK   succes debloques (Premier pas...) -> ["first","ten","cult","a1","a2","early"]
+OK   fleche vers le lieu mystere le plus proche -> {"succes":["first","ten","cult","a1","a2","early"],"serie":2,"cible":"Square de Vivarais","fleche":true,"texte":"? à 117 m"}
+OK   carnet : succes affiches
+OK   sauvegarde : petit fichier .json -> {"nom":"brume-sauvegarde-2026-12-02.json","ko":74,"cases":4557,"lieux":33}
+OK   restauration depuis le fichier (et refus d'un faux fichier) -> {"ok":true,"ajoute":1,"refuse":true}
+OK   mode test : chaque toucher devoile la brume (cercle 100 m) -> {"mode":"walk","sauts_qui_devoilent":20,"cases":1130}
+OK   vue eloignee : lieux regroupes en bulles lisibles -> {"bulles":6,"epingles":9,"texte":"6 ?+1 ✓"}
+OK   vue rapprochee : plus de bulles
+OK   tous les textes rentrent dans leurs cases -> []
+OK   progression sauvegardee -> 5687
+OK   zones chargees coherentes avec ce qui est en memoire -> {"zonesR":7,"okR":true,"zonesP":5,"okP":true,"nR":69,"kb":246}
+OK   memoire pleine : progression gardee, zones a recharger oubliees -> {"mo_remplis":4,"progression_gardee":true,"zonesR":7,"randos_en_memoire":69}
+OK   aucun serveur non autorise contacte (ni Google, ni CDN) -> {"contactes":["localhost","tiles.openfreemap.org","","overpass-api.de","overpass.private.coffee","hiking.waymarkedtrails.org","s3.amazonaws.com","overpass.kumi.systems","fr.wikipedia.org","api3.geo.admin.ch","geotrek-admin.ecrins-parcnational.fr","api.open-meteo.com","commons.wikimedia.org","thumb.wikimedia.org","api.librewxr.net","gibs.earthdata.nasa.gov","tiles.maps.eox.at","data.geopf.fr","nominatim.openstreetmap.org"],"hors_liste":[]}
+OK   politique de securite (CSP) active
+OK   polices integrees chargees -> ["Inter 400","Inter 500","Inter 600","Bricolage Grotesque 800"]
+OK   aucune requete bloquee par la CSP -> []
+erreurs par type : [["warn: Expected value to be of type number, but found null instead.",12],["console: Failed to load resource: the server responded with a status of 406 ()",6],["console: Failed to load resource: the server responded with a status of 429 (Too Many Requests)",5],["warn: [.WebGL-0xc2c000db800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",3],["console: Failed to load resource: net::ERR_TIMED_OUT",3],["warn: Image \"office\" could not be loaded. Please make sure you have added the image with map.addImage() or a \"sprite\" property in your style. You can provide mi",2],["warn: Image \"ferry_terminal\" could not be loaded. Please make sure you have added the image with map.addImage() or a \"sprite\" property in your style. You can pr",2],["warn: Image \"gate\" could not be loaded. Please make sure you have added the image with map.addImage() or a \"sprite\" property in your style. You can provide miss",2]]
+OK   aucune erreur JavaScript -> []

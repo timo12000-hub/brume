@@ -1167,7 +1167,7 @@ function reveal(lat,lng,t){
     cells.add(k); added++; dayOf(t).cells++;
     if(M.kind === "half") halfCells.add(k);
   }
-  if(added) map.triggerRepaint();
+  if(added && !replaying) map.triggerRepaint();                  // pendant un rejeu, une seule image à la fin
   return added;
 }
 
@@ -2272,15 +2272,17 @@ async function replayBackground(){
   let n = 0, lastHit = null;
   try{
     while(bgQueue.length){
-      const chunk = bgQueue.splice(0, 400), t0 = performance.now();
-      for(const [la,ln,acc,t] of chunk){
-        n++;
-        if(processPoint(la,ln,t,undefined,acc) && (mode === "walk" || mode === "bike") && (!lastHit || dist(lastHit,[la,ln]) > 15)){ lastHit = [la,ln]; hits.push([la,ln,t]); }
+      const t0 = performance.now();                                 // tranches d'environ 20 ms, puis on rend la main à l'écran
+      while(bgQueue.length && performance.now() - t0 < 20){
+        for(const [la,ln,acc,t] of bgQueue.splice(0, 25)){
+          n++;
+          if(processPoint(la,ln,t,undefined,acc) && (mode === "walk" || mode === "bike") && (!lastHit || dist(lastHit,[la,ln]) > 15)){ lastHit = [la,ln]; hits.push([la,ln,t]); }
+        }
       }
-      if(performance.now() - t0 > 30 || bgQueue.length) await pause();
+      if(bgQueue.length) await pause();
     }
     /* lieux découverts pendant l'absence : vérifiés tous les 15 m environ, eux aussi par paquets */
-    for(let i = 0; i < hits.length; i += 150){ for(const [la,ln,t] of hits.slice(i, i+150)) checkPois(la,ln,t); await pause(); }
+    for(let i = 0; i < hits.length;){ const t0 = performance.now(); while(i < hits.length && performance.now() - t0 < 20){ const [la,ln,t] = hits[i++]; checkPois(la,ln,t); } await pause(); }
   } finally { replaying = false; }
   const dc = cells.size-c0, dd = Object.values(days).reduce((a,d)=>a+d.dist,0)-d0, df = Object.values(pois).filter(p=>p.found).length-f0;
   console.log("BRUME_BG points="+n+" cases="+dc+" dist="+Math.round(dd));

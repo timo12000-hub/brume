@@ -2257,7 +2257,8 @@ function moveTo(lat,lng,gpsSpeed){
 }
 /* Points enregistrés en arrière-plan : rejoués par petits paquets pour ne jamais bloquer l'écran,
    même après des heures d'absence (des dizaines de milliers de points). */
-let replaying = false, bgQueue = [], bgStats = null, gpsAfter = null;
+let replaying = false, bgQueue = [], bgSlice = 0, gpsAfter = null;
+window.brumeBgSlice = ()=>{ const v = bgSlice; bgSlice = 0; return Math.round(v); };
 const pause = ()=>new Promise(r=>setTimeout(r, 0));
 window.brumeBackground = function(pts){
   if(!Array.isArray(pts) || !pts.length) return;
@@ -2279,10 +2280,11 @@ async function replayBackground(){
           if(processPoint(la,ln,t,undefined,acc) && (mode === "walk" || mode === "bike") && (!lastHit || dist(lastHit,[la,ln]) > 15)){ lastHit = [la,ln]; hits.push([la,ln,t]); }
         }
       }
+      bgSlice = Math.max(bgSlice, performance.now() - t0);
       if(bgQueue.length) await pause();
     }
     /* lieux découverts pendant l'absence : vérifiés tous les 15 m environ, eux aussi par paquets */
-    for(let i = 0; i < hits.length;){ const t0 = performance.now(); while(i < hits.length && performance.now() - t0 < 20){ const [la,ln,t] = hits[i++]; checkPois(la,ln,t); } await pause(); }
+    for(let i = 0; i < hits.length;){ const t0 = performance.now(); while(i < hits.length && performance.now() - t0 < 20){ const [la,ln,t] = hits[i++]; checkPois(la,ln,t); } bgSlice = Math.max(bgSlice, performance.now() - t0); await pause(); }
   } finally { replaying = false; }
   const dc = cells.size-c0, dd = Object.values(days).reduce((a,d)=>a+d.dist,0)-d0, df = Object.values(pois).filter(p=>p.found).length-f0;
   console.log("BRUME_BG points="+n+" cases="+dc+" dist="+Math.round(dd));

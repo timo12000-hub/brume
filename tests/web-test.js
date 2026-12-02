@@ -264,12 +264,12 @@ const shot = async n => { try { await p.evaluate(() => new Promise(r => { if (!w
   const big = await p.evaluate(async () => {
     const t0 = Date.now() - 30000 * 4000, la = me[0], ln = me[1], pts = []; let a = 0;
     for (let i = 0; i < 30000; i++){ a += (Math.random() - .5) * .4; pts.push([la + Math.sin(i / 900) * 0.01 + i * 1e-7, ln + Math.cos(i / 1100) * 0.014, 8, t0 + i * 4000]); }
-    const c0 = cells.size, s0 = performance.now(); let last = s0, maxGap = 0, ticks = 0, stop = false;
+    window.brumeBgSlice(); const c0 = cells.size, s0 = performance.now(); let last = s0, maxGap = 0, ticks = 0, stop = false;
     (function tick(){ const n = performance.now(); maxGap = Math.max(maxGap, n - last); last = n; ticks++; if (!stop) setTimeout(tick, 16); })();
     window.brumeBackground(pts); await new Promise(async r => { while (!window.brumeBgIdle()) await new Promise(q => setTimeout(q, 50)); r(); });
-    stop = true; return { ms: Math.round(performance.now() - s0), plus_long_blocage_ms: Math.round(maxGap), cases: cells.size - c0, ticks };
+    stop = true; return { ms: Math.round(performance.now() - s0), plus_long_calcul_ms: window.brumeBgSlice(), image_la_plus_longue_ms: Math.round(maxGap), cases: cells.size - c0, ticks };
   });
-  check("longue absence : 30 000 points rejoues sans figer (blocage < 400 ms)", big.plus_long_blocage_ms < 400 && big.cases > 100, big);
+  check("longue absence : 30 000 points rejoues par petits morceaux (calcul < 80 ms d'affilee)", big.plus_long_calcul_ms < 80 && big.cases > 100, big);
   check("detection vehicule : brume seulement eclaircie", mv.mode === "vehicle" && mv.casesEclaircies > 50, mv);
   check("retour a pied detecte", mv.modeApres === "walk", mv.modeApres);
 

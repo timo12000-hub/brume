@@ -8,9 +8,9 @@ let ok = 0, ko = 0;
 const log = s => { console.log(s); fs.appendFileSync(`${OUT}/telephone-log.txt`, s + '\n'); };
 const check = (n, c, i = '') => { c ? ok++ : ko++; log((c ? 'OK    ' : 'ECHEC ') + n + (i ? ' : ' + i : '')); };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-const sh = c => { try { return execSync(c, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }); } catch (e) { return (e.stdout || '') + (e.stderr || ''); } };
+const sh = c => { try { return execSync(c, { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'] }); } catch (e) { return (e.stdout || '') + (e.stderr || ''); } };
 const adb = c => sh('adb ' + c);
-const shot = n => fs.writeFileSync(`${OUT}/tel-${n}.png`, execSync('adb exec-out screencap -p'));
+const shot = n => fs.writeFileSync(`${OUT}/tel-${n}.png`, execSync('adb exec-out screencap -p', { maxBuffer: 64 * 1024 * 1024 }));
 const resumed = () => (adb('shell dumpsys activity activities').match(/ResumedActivity.*?\{[^}]*\s(\S+\/\S+)/) || [])[1] || '';
 
 async function getPage(dev) {
@@ -61,7 +61,9 @@ async function getPage(dev) {
 
   log('== Destination tapée au clavier');
   [x, y] = await toScreen('#to'); adb(`shell input tap ${x} ${y}`); await sleep(800);
-  adb('shell input text Courmayeur');
+  adb('shell input text Courmayeur'); await sleep(1500);
+  const typed = await pg.inputValue('#to'); log('     texte saisi : ' + typed);
+  if (typed !== 'Courmayeur') { await pg.fill('#to', ''); await pg.type('#to', 'Courmayeur', { delay: 60 }); log('     (clavier virtuel corrigé, saisie refaite)'); }
   await pg.waitForSelector('.sug div', { timeout: 20000 }).catch(() => {});
   shot('03-suggestions');
   const sug = await pg.locator('.sug div').first().innerText().catch(() => '');

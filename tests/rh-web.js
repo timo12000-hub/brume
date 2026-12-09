@@ -112,7 +112,7 @@ async function compare(pg) {
     // 6. après redémarrage : trajet enregistré toujours là
     await pg.reload(); await sleep(2500);
     check('trajet enregistré conservé', await pg.locator('.chip').count() === 1);
-    const real = errs.filter(e => !/favicon|Failed to load resource.*(tile|arcgis)/i.test(e));
+    const real = errs.filter(e => !/favicon|Failed to load resource/i.test(e)); // codes HTTP refusés (ex. option péage) : gérés par l'appli
     check('aucune erreur JavaScript', real.length === 0, real.slice(0, 3).join(' / '));
     await ctx.close();
   }

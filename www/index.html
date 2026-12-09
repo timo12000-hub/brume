@@ -243,7 +243,7 @@ $('swap').onclick=()=>{[picked.from,picked.to]=[picked.to,picked.from];const v=$
 /* ---------- météo & risque ---------- */
 const HV='temperature_2m,dew_point_2m,precipitation,snowfall,snow_depth,weather_code,soil_temperature_0cm,relative_humidity_2m,visibility,wind_gusts_10m';
 const wCache=new Map();let wCacheT=Date.now();
-const gk=p=>p[0].toFixed(2)+','+p[1].toFixed(2);
+const gk=p=>(Math.round(p[0]*50)/50).toFixed(2)+','+(Math.round(p[1]*50)/50).toFixed(2);
 async function weather(pts){
   if(Date.now()-wCacheT>1800000){wCache.clear();wCacheT=Date.now()}
   const need=[...new Set(pts.map(gk))].filter(k=>!wCache.has(k));
@@ -405,7 +405,7 @@ async function confirmTunnels(R){
   }
 }
 async function analyse(list,startH){
-  const step=Math.max(6,Math.min(25,list[0].dist/40));
+  const step=Math.max(6,Math.min(25,list[0].dist/35));
   const samples=list.map(r=>sample(r.coords,step));
   const ws=await weather(samples.flat().map(s=>s.p));let k=0;
   const out=list.map((r,i)=>{

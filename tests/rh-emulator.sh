@@ -3,6 +3,10 @@
 OUT=out; mkdir -p $OUT; : > $OUT/telephone-log.txt
 PKG=ch.timozer.routeshiver
 adb root >/dev/null 2>&1; sleep 4; adb wait-for-device
+# pas de fenêtres « ... ne répond pas » du système (lenteur du téléphone virtuel), laisser l'accueil se stabiliser
+adb shell settings put global hide_error_dialogs 1
+adb shell settings put global anr_show_background 0
+sleep 25
 echo "== Installation" | tee -a $OUT/telephone-log.txt
 R=$(adb install -r app/RoutesHiver.apk 2>&1 | tail -1)
 echo "$( [ "$R" = Success ] && echo 'OK   ' || echo 'ECHEC') installation de l'APK normal : $R" | tee -a $OUT/telephone-log.txt

@@ -52,7 +52,7 @@ async function getPage(dev) {
   check('appli ouverte, écran d\'accueil', await pg.locator('#go').isVisible());
   check('radar en direct', /Radar : \d/.test(await pg.textContent('#stamp')), await pg.textContent('#stamp'));
 
-  log('== Ma position (GPS du téléphone)');
+  dismiss(); log('== Ma position (GPS du téléphone)');
   let [x, y] = await toScreen('#me'); adb(`shell input tap ${x} ${y}`);
   for (let i = 0; i < 15; i++) { adb('emu geo fix 6.1432 46.2044 400'); await sleep(1500); if ((await pg.inputValue('#from')) === 'Ma position') break; }
   const fromV = await pg.inputValue('#from');
@@ -71,7 +71,7 @@ async function getPage(dev) {
   [x, y] = await toScreen('.sug div'); adb(`shell input tap ${x} ${y}`); await sleep(600);
   adb('shell input keyevent 111'); await sleep(800);
 
-  log('== Calcul');
+  dismiss(); log('== Calcul');
   [x, y] = await toScreen('#go'); adb(`shell input tap ${x} ${y}`);
   const t0 = Date.now();
   await pg.waitForFunction(() => document.querySelector('.card') || document.querySelector('.msg.err'), null, { timeout: 90000 }).catch(() => {});
@@ -80,7 +80,7 @@ async function getPage(dev) {
   await sleep(2500); shot('04-resultats');
   if (n) log('     ' + (await pg.locator('.card').first().innerText()).split('\n').slice(0, 4).join(' | '));
 
-  log('== Panneau glissant (vrais gestes)');
+  dismiss(); log('== Panneau glissant (vrais gestes)');
   const g = async (dy) => { const b = await pg.locator('.grab').boundingBox(); const gx = OX + Math.round((b.x + b.width / 2) * dpr), gy = OY + Math.round((b.y + 2) * dpr);
     adb(`shell input swipe ${gx} ${gy} ${gx} ${gy + dy} 350`); await sleep(900); };
   const h0 = await H(); await g(-1100); const h1 = await H(); shot('05-plein-ecran');
@@ -95,7 +95,7 @@ async function getPage(dev) {
   shot('07-formulaire');
 
   log('== Détails, enregistrer, partager');
-  await pg.evaluate(() => document.querySelector('.card').click()); await sleep(800);
+  await pg.evaluate(() => document.querySelector('.card')?.click()); await sleep(800);
   check('profil du trajet', await pg.locator('#prof svg').count() === 1);
   check('heures de départ', await pg.locator('.dep .bar').count() >= 4, await pg.locator('.dep .bar').count() + ' horaires');
   await pg.evaluate(() => document.querySelector('#save').scrollIntoView({ block: 'center' })); await sleep(500); [x, y] = await toScreen('#save'); adb(`shell input tap ${x} ${y}`); await sleep(2500);

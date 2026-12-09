@@ -24,7 +24,13 @@ async function compare(pg) {
 
 (async () => {
   const b = await chromium.launch();
+  /* contrôle direct des deux serveurs d'itinéraires (depuis une page, donc avec les règles CORS du navigateur) */
+  { const c = await b.newContext(); const p = await c.newPage(); await p.goto(URL);
+    const r = await p.evaluate(async () => { const o = {}; for (const [n, u] of [['osrm', 'https://router.project-osrm.org/route/v1/driving/6.14,46.20;6.97,45.79?overview=false'], ['fossgis', 'https://routing.openstreetmap.de/routed-car/route/v1/driving/6.14,46.20;6.97,45.79?overview=false'], ['fossgis-peage', 'https://routing.openstreetmap.de/routed-car/route/v1/driving/6.14,46.20;6.97,45.79?overview=false&exclude=toll'], ['osrm-peage', 'https://router.project-osrm.org/route/v1/driving/6.14,46.20;6.97,45.79?overview=false&exclude=toll']]) {
+      try { const x = await fetch(u); o[n] = x.status + ' ' + ((await x.json()).code || ''); } catch (e) { o[n] = 'bloqué : ' + e.message; } await new Promise(r => setTimeout(r, 1200)); } return o; });
+    for (const k in r) console.log('     serveur ' + k + ' : ' + r[k]); await c.close(); }
   for (const dev of ['telephone', 'ordinateur']) {
+    if (dev === 'ordinateur') await sleep(60000); // laisser souffler les serveurs publics entre les deux séries
     console.log('\n=== ' + dev);
     const ctx = await b.newContext(dev === 'telephone'
       ? { viewport: { width: 393, height: 851 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2, locale: 'fr-FR' }

@@ -104,7 +104,8 @@ async function compare(pg) {
     }
 
     // 5. point sur la carte
-    await pg.mouse.click(dev === 'telephone' ? 200 : 900, 200); await sleep(3500);
+    if (dev === 'telephone') { const bx = await pg.locator('.grab').boundingBox(); await pg.mouse.move(196, bx.y + 2); await pg.mouse.down(); await pg.mouse.move(196, bx.y + 600, { steps: 12 }); await pg.mouse.up(); await sleep(700); }
+    await pg.mouse.click(dev === 'telephone' ? 200 : 900, dev === 'telephone' ? 300 : 200); await sleep(3500);
     const pop = await pg.locator('.leaflet-popup-content').innerText().catch(() => '');
     check('conditions en un point', /°C/.test(pop), pop.replace(/\n/g, ' ').slice(0, 90));
 

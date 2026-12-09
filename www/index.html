@@ -288,7 +288,9 @@ async function osrm(pts,alts){
   let noToll=$('notoll').checked&&!tollIgnored;
   for(let t=0;t<5;t++){
     await osrmSlot();
-    const r=await fetch(u+(noToll?'&exclude=toll':''));
+    let r;
+    /* serveur saturé : il répond sans en-tête CORS, le navigateur y voit une coupure réseau */
+    try{r=await fetch(u+(noToll?'&exclude=toll':''))}catch(e){if(t===4)throw e;await sleep(2500*(t+1));continue}
     if(r.status===429){await sleep(2000*(t+1));continue}
     const j=await r.json();
     /* serveur sans option péage : on recalcule sans, en le signalant */

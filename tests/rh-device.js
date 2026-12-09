@@ -29,7 +29,12 @@ async function getPage(dev) {
   const errs = []; const watch = p => { p.on('pageerror', e => errs.push(String(e))); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); }); };
   watch(pg);
   const dpr = await pg.evaluate(() => devicePixelRatio);
-  const toScreen = async sel => { const b = await pg.locator(sel).first().boundingBox(); return b && [Math.round((b.x + b.width / 2) * dpr), Math.round((b.y + b.height / 2) * dpr)]; };
+  /* position de la WebView à l'écran (sous la barre d'état Android) */
+  let OX = 0, OY = 0;
+  const offset = () => { adb('shell uiautomator dump /sdcard/ui.xml'); const x = adb('shell cat /sdcard/ui.xml');
+    const m = x.match(/class="android\.webkit\.WebView"[^>]*bounds="\[(\d+),(\d+)\]/); if (m) { OX = +m[1]; OY = +m[2]; } log('     WebView à ' + OX + ',' + OY + ' (dpr ' + dpr + ')'); };
+  offset();
+  const toScreen = async sel => { const b = await pg.locator(sel).first().boundingBox(); return b && [OX + Math.round((b.x + b.width / 2) * dpr), OY + Math.round((b.y + b.height / 2) * dpr)]; };
   const H = () => pg.evaluate(() => Math.round(document.querySelector('.panel').getBoundingClientRect().height));
   await sleep(3000); shot('01-ouverture');
   check('appli ouverte, écran d\'accueil', await pg.locator('#go').isVisible());
@@ -62,7 +67,7 @@ async function getPage(dev) {
   if (n) log('     ' + (await pg.locator('.card').first().innerText()).split('\n').slice(0, 4).join(' | '));
 
   log('== Panneau glissant (vrais gestes)');
-  const g = async (dy) => { const b = await pg.locator('.grab').boundingBox(); const gx = Math.round((b.x + b.width / 2) * dpr), gy = Math.round((b.y + 1) * dpr);
+  const g = async (dy) => { const b = await pg.locator('.grab').boundingBox(); const gx = OX + Math.round((b.x + b.width / 2) * dpr), gy = OY + Math.round((b.y + 2) * dpr);
     adb(`shell input swipe ${gx} ${gy} ${gx} ${gy + dy} 350`); await sleep(900); };
   const h0 = await H(); await g(-1100); const h1 = await H(); shot('05-plein-ecran');
   check('glisser vers le haut : plein écran', h1 > h0 + 150, h0 + ' -> ' + h1 + ' px');

@@ -1,0 +1,51 @@
+     serveur osrm : 200 Ok
+     serveur fossgis : 200 Ok
+     serveur fossgis-peage : 400 InvalidValue
+     serveur osrm-peage : 400 InvalidValue
+     serveur valhalla-sans-peage : 200 trajet 102 km
+     serveur meteo-100-points : 200 50 points
+
+=== telephone
+OK    radar en direct : Radar : 21:40
+OK    fond de carte chargé : 24 tuiles
+OK    recherche de lieux : Genève Suisse / Courmayeur 11013, Italie
+OK    itinéraires trouvés : 2 itinéraires en 30.3 s
+ECHEC rapide (< 20 s) : 30.3 s
+     ★ Conseillé | Neige 18 km | ≈ 1 h 32 avec la météo (normal 1 h 14) · 93 km · min -0 °C · point haut ~1040 m | humide et proche de 0 °C
+OK    tunnel du Mont-Blanc ignoré (point haut < 1 500 m) : 1040 m
+OK    profil du trajet dessiné
+OK    heures de départ comparées : 8 horaires
+OK    conseil d'équipement
+OK    lien Google Maps
+OK    changer d'itinéraire
+OK    trajet enregistré
+OK    glisser vers le haut : plein écran : 468 -> 766 px
+OK    glisser vers le bas : replié : 62 px
+OK    toucher le titre : formulaire rouvert
+OK    conditions en un point : Neige 0.8 °C · alt. 1296 m chutes de neige (0.6 cm/4 h) Neige prévue 6 h : 0.5 cm
+OK    trajet enregistré conservé
+OK    aucune erreur JavaScript
+
+=== ordinateur
+OK    radar en direct : Radar : 21:40
+OK    fond de carte chargé : 72 tuiles
+OK    recherche de lieux : Genève Suisse / Courmayeur 11013, Italie
+OK    itinéraires trouvés : 2 itinéraires en 30.3 s
+ECHEC rapide (< 20 s) : 30.3 s
+     ★ Conseillé | Neige 18 km | ≈ 1 h 32 avec la météo (normal 1 h 14) · 93 km · min -0 °C · point haut ~1040 m | humide et proche de 0 °C
+OK    tunnel du Mont-Blanc ignoré (point haut < 1 500 m) : 1040 m
+OK    profil du trajet dessiné
+OK    heures de départ comparées : 8 horaires
+OK    conseil d'équipement
+OK    lien Google Maps
+OK    changer d'itinéraire
+OK    trajet enregistré
+OK    panneau caché
+OK    panneau rouvert
+OK    Lyon -> Turin, tunnel du Fréjus ignoré : 1355 m, 7.1 s
+OK    option éviter les péages (Valhalla) : avec péages 306 km, sans péages 350 km
+OK    conditions en un point : Neige -0.3 °C · alt. 860 m chutes de neige (1.6 cm/4 h) Neige prévue 6 h : 1.4 cm
+OK    trajet enregistré conservé
+OK    aucune erreur JavaScript
+
+BILAN WEB : 35 OK, 2 échec(s)

@@ -1,0 +1,40 @@
+== Installation
+OK    installation de l'APK normal : Success
+     copie de test : Success
+== Appareil : sdk_gphone64_x86_64 / Android 14
+     calage écran : décalage 0,128
+OK    appli ouverte, écran d'accueil
+OK    radar en direct : Radar : 21:40
+== Ma position (GPS du téléphone)
+OK    position GPS reçue par l'appli : Ma position
+== Destination tapée au clavier
+     texte saisi : Courmayeur
+OK    suggestions de lieux : Courmayeur 11013, Italie
+== Calcul
+OK    itinéraires calculés : 2 itinéraires en 9.4 s
+     ★ Conseillé | Neige 18 km | ≈ 1 h 31 avec la météo (normal 1 h 14) · 93 km · min -0 °C · point haut ~1040 m | humide et proche de 0 °C
+== Panneau glissant (vrais gestes)
+OK    glisser vers le haut : plein écran : 463 -> 758 px
+== Bouton retour Android
+OK    retour : panneau redescend, appli reste ouverte : 758 -> 463 px, ch.timozer.routeshiver/.MainActivity
+OK    glisser vers le bas : panneau replié : 62 px
+OK    toucher le titre : formulaire rouvert
+== Détails, enregistrer, partager
+OK    profil du trajet
+OK    heures de départ : 8 horaires
+OK    trajet enregistré
+OK    surveillance des alertes programmée : 3 alarme(s)
+OK    menu de partage Android : com.android.intentresolver/.ChooserActivity
+== Google Maps
+OK    itinéraire ouvert dans une autre appli (Maps ou navigateur) : com.google.android.apps.maps/com.google.android.maps.MapsActivity
+== Notification d'alerte
+OK    notification affichée : 6
+OK    vérification météo en arrière-plan sans plantage
+== Fermeture et réouverture
+OK    aucune erreur JavaScript
+OK    trajet enregistré conservé
+OK    dernier trajet pré-rempli : Courmayeur, 11013, Italie
+== Paysage
+OK    paysage sans plantage
+
+BILAN TELEPHONE : 21 OK, 0 échec(s)

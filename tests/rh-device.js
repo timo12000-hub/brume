@@ -95,22 +95,22 @@ async function getPage(dev) {
   shot('07-formulaire');
 
   log('== Détails, enregistrer, partager');
-  await pg.click('.card'); await sleep(500);
+  await pg.evaluate(() => document.querySelector('.card').click()); await sleep(800);
   check('profil du trajet', await pg.locator('#prof svg').count() === 1);
   check('heures de départ', await pg.locator('.dep .bar').count() >= 4, await pg.locator('.dep .bar').count() + ' horaires');
-  await pg.locator('#save').scrollIntoViewIfNeeded(); [x, y] = await toScreen('#save'); adb(`shell input tap ${x} ${y}`); await sleep(2500);
+  await pg.evaluate(() => document.querySelector('#save').scrollIntoView({ block: 'center' })); await sleep(500); [x, y] = await toScreen('#save'); adb(`shell input tap ${x} ${y}`); await sleep(2500);
   shot('08-enregistre');
   check('trajet enregistré', await pg.locator('.chip').count() === 1);
   await sleep(4000);
   const alarms = (adb('shell dumpsys alarm').match(new RegExp(PKG, 'g')) || []).length;
   check('surveillance des alertes programmée', alarms > 0, alarms + ' alarme(s)');
-  await pg.locator('#share').scrollIntoViewIfNeeded(); [x, y] = await toScreen('#share'); adb(`shell input tap ${x} ${y}`); await sleep(3000);
+  await pg.evaluate(() => document.querySelector('#share').scrollIntoView({ block: 'center' })); await sleep(500); [x, y] = await toScreen('#share'); adb(`shell input tap ${x} ${y}`); await sleep(3000);
   shot('09-partage');
   check('menu de partage Android', /intentresolver|Chooser|Resolver/i.test(resumed()), resumed());
   adb('shell input keyevent 4'); await sleep(1500);
 
   log('== Google Maps');
-  await pg.locator('.card.sel .gm').scrollIntoViewIfNeeded(); [x, y] = await toScreen('.card.sel .gm'); adb(`shell input tap ${x} ${y}`); await sleep(6000);
+  await pg.evaluate(() => document.querySelector('.card.sel .gm').scrollIntoView({ block: 'center' })); await sleep(500); [x, y] = await toScreen('.card.sel .gm'); adb(`shell input tap ${x} ${y}`); await sleep(6000);
   shot('10-google-maps');
   const ra = resumed();
   check('itinéraire ouvert dans une autre appli (Maps ou navigateur)', ra && !ra.includes(PKG), ra);

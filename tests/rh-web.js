@@ -9,9 +9,10 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 async function pick(pg, id, text) {
   await pg.fill('#' + id, '');
   await pg.type('#' + id, text, { delay: 40 });
-  await pg.waitForSelector('.sug div', { timeout: 15000 });
-  const first = await pg.locator('.sug div').first().innerText();
-  await pg.locator('.sug div').first().click();
+  try { await pg.waitForSelector('.sug div[data-i]', { timeout: 20000 }); }
+  catch (e) { await pg.fill('#' + id, ''); await sleep(3000); await pg.type('#' + id, text, { delay: 40 }); await pg.waitForSelector('.sug div[data-i]', { timeout: 30000 }); }
+  const first = await pg.locator('.sug div[data-i]').first().innerText();
+  await pg.locator('.sug div[data-i]').first().click();
   return first;
 }
 async function compare(pg) {

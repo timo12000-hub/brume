@@ -179,11 +179,17 @@ async function geoMeteo(q){
   const j=await r.json();return (j.results||[]).map(p=>({name:p.name,sub:[p.admin1,p.country].filter(Boolean).join(', '),lat:p.latitude,lon:p.longitude}));
 }
 /* les deux en parallèle : Photon (adresses) s'il répond à temps, sinon Open-Meteo (villes) */
+async function geoNominatim(q){
+  const r=await fetchT('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&accept-language=fr&q='+encodeURIComponent(q),6000);
+  const j=await r.json();return j.map(p=>{const parts=(p.display_name||'').split(', ');return {name:p.name||parts[0],sub:parts.slice(1).filter((x,i,a)=>i<2||i===a.length-1).join(', '),lat:+p.lat,lon:+p.lon}});
+}
+/* Photon (adresses) s'il répond à temps, sinon Open-Meteo (villes), sinon Nominatim */
 async function geocode(q){
   const om=geoMeteo(q).catch(()=>[]);
   const ph=await geoPhoton(q).catch(()=>[]);
   if(ph.length)return ph;
-  return om;
+  const o=await om;if(o.length)return o;
+  return geoNominatim(q).catch(()=>[]);
 }
 /* lieux récents */
 const store={get(k,d){try{const v=localStorage.getItem('rh.'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('rh.'+k,JSON.stringify(v))}catch(e){}}};
@@ -193,7 +199,10 @@ function setupInput(key){
   const inp=$(key);let t,box;
   const close=()=>{if(box){box.remove();box=null}};
   inp.addEventListener('input',()=>{picked[key]=null;clearTimeout(t);const q=inp.value.trim();if(q.length<2){close();return}
-    t=setTimeout(async()=>{let res=[];try{res=await geocode(q)}catch(e){}close();if(!res.length)return;
+    t=setTimeout(async()=>{let res=[];try{res=await geocode(q)}catch(e){}
+      if(inp.value.trim()!==q)return;/* l'utilisateur a continué à taper */
+      close();
+      if(!res.length){box=document.createElement('div');box.className='sug';box.innerHTML='<p class="msg" style="padding:8px 12px;margin:0">Aucun lieu trouvé. Vérifie l\'orthographe ou la connexion.</p>';inp.parentNode.appendChild(box);return}
       box=document.createElement('div');box.className='sug';
       box.innerHTML=res.map((p,i)=>`<div data-i="${i}">${esc(p.name)} <small>${esc(p.sub)}</small></div>`).join('');
       box.onclick=e=>{const d=e.target.closest('[data-i]');if(!d)return;const p=res[+d.dataset.i];picked[key]=p;inp.value=p.name+(p.sub?', '+p.sub:'');close()};

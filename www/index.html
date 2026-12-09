@@ -145,7 +145,7 @@ let baseName='Sombre';try{const v=localStorage.getItem('rh.base');if(v&&bases[v]
 bases[baseName].addTo(map);
 L.control.layers(bases,null,{position:'topright'}).addTo(map);
 map.on('baselayerchange',e=>{try{localStorage.setItem('rh.base',e.name)}catch(_){}});
-map.attributionControl.addAttribution('Météo Open-Meteo · Radar RainViewer/LibreWXR · Itinéraires OSRM');
+map.attributionControl.addAttribution('Météo Open-Meteo · Radar RainViewer/LibreWXR · Itinéraires OSRM, FOSSGIS');
 let radarLayer=null;
 async function loadRadar(){
   try{
@@ -280,18 +280,21 @@ function sample(coords,stepKm){
 let layers=L.layerGroup().addTo(map),routes=[],sel=0,pointMk=null;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const TUN=/tunnel|tunel|túnel|traforo|galleria|gallerie|tunnelen|tunelu|tünel|alagút|predor/i;
-let tollIgnored=false,osrmLast=0;
+let tollIgnored=false,osrmLast=0,osrmIdx=0;
+/* serveur public OSRM, puis celui d'OpenStreetMap (FOSSGIS) s'il est saturé */
+const OSRM=['https://router.project-osrm.org/route/v1/driving/','https://routing.openstreetmap.de/routed-car/route/v1/driving/'];
 /* file d'attente : une requête d'itinéraire par seconde au maximum */
 async function osrmSlot(){const now=Date.now(),at=Math.max(now,osrmLast+1050);osrmLast=at;if(at>now)await sleep(at-now)}
 async function osrm(pts,alts){
-  let u='https://router.project-osrm.org/route/v1/driving/'+pts.map(p=>p.lon.toFixed(5)+','+p.lat.toFixed(5)).join(';')+'?alternatives='+(alts?'3':'false')+'&overview=full&geometries=geojson&steps=true&continue_straight=true';
+  const path=pts.map(p=>p.lon.toFixed(5)+','+p.lat.toFixed(5)).join(';')+'?alternatives='+(alts?'3':'false')+'&overview=full&geometries=geojson&steps=true&continue_straight=true';
+  const urlFor=()=>OSRM[osrmIdx%OSRM.length]+path;
   let noToll=$('notoll').checked&&!tollIgnored;
   for(let t=0;t<5;t++){
     await osrmSlot();
     let r;
     /* serveur saturé : il répond sans en-tête CORS, le navigateur y voit une coupure réseau */
-    try{r=await fetch(u+(noToll?'&exclude=toll':''))}catch(e){if(t===4)throw e;await sleep(2500*(t+1));continue}
-    if(r.status===429){await sleep(2000*(t+1));continue}
+    try{r=await fetchT(urlFor()+(noToll?'&exclude=toll':''),15000)}catch(e){if(t===4)throw e;osrmIdx++;await sleep(1200*(t+1));continue}
+    if(r.status===429||r.status>=500){osrmIdx++;await sleep(1200*(t+1));continue}
     const j=await r.json();
     /* serveur sans option péage : on recalcule sans, en le signalant */
     if(j.code!=='Ok'&&noToll&&/exclude|InvalidValue|InvalidOptions/i.test((j.code||'')+(j.message||''))){noToll=false;tollIgnored=true;continue}

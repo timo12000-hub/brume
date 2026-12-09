@@ -29,11 +29,23 @@ async function getPage(dev) {
   const errs = []; const watch = p => { p.on('pageerror', e => errs.push(String(e))); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); }); };
   watch(pg);
   const dpr = await pg.evaluate(() => devicePixelRatio);
-  /* position de la WebView à l'écran (sous la barre d'état Android) */
+  /* fermer un éventuel message système (« ... isn't responding ») qui masquerait l'appli */
+  const dismiss = () => { adb('shell uiautomator dump /sdcard/ui.xml'); const x = adb('shell cat /sdcard/ui.xml');
+    const m = x.match(/text="(Wait|Attendre|OK|Close app)"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/);
+    if (m && /isn.t responding|ne répond pas/i.test(x)) { const w = x.match(/text="(Wait|Attendre)"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/) || m;
+      adb(`shell input tap ${(+w[2] + +w[4]) >> 1} ${(+w[3] + +w[5]) >> 1}`); log('     message système fermé'); return true; } return false; };
+  dismiss(); await sleep(1000); dismiss();
+  /* calage : un vrai toucher sur la carte, l'appli dit où elle l'a reçu */
   let OX = 0, OY = 0;
-  const offset = () => { adb('shell uiautomator dump /sdcard/ui.xml'); const x = adb('shell cat /sdcard/ui.xml');
-    const m = x.match(/class="android\.webkit\.WebView"[^>]*bounds="\[(\d+),(\d+)\]/); if (m) { OX = +m[1]; OY = +m[2]; } log('     WebView à ' + OX + ',' + OY + ' (dpr ' + dpr + ')'); };
-  offset();
+  const calib = async () => {
+    await pg.evaluate(() => { window.__tp = null; addEventListener('pointerdown', e => { window.__tp = [e.clientX, e.clientY]; }, { once: true, capture: true }); });
+    adb('shell input tap 540 520'); await sleep(800);
+    const tp = await pg.evaluate(() => window.__tp);
+    if (tp) { OX = Math.round(540 - tp[0] * dpr); OY = Math.round(520 - tp[1] * dpr); }
+    log('     calage écran : décalage ' + OX + ',' + OY + (tp ? '' : ' (toucher non reçu)'));
+    await pg.evaluate(() => document.querySelector('.leaflet-popup-close-button')?.click());
+  };
+  await calib();
   const toScreen = async sel => { const b = await pg.locator(sel).first().boundingBox(); return b && [OX + Math.round((b.x + b.width / 2) * dpr), OY + Math.round((b.y + b.height / 2) * dpr)]; };
   const H = () => pg.evaluate(() => Math.round(document.querySelector('.panel').getBoundingClientRect().height));
   await sleep(3000); shot('01-ouverture');
@@ -100,7 +112,7 @@ async function getPage(dev) {
   shot('10-google-maps');
   const ra = resumed();
   check('itinéraire ouvert dans une autre appli (Maps ou navigateur)', ra && !ra.includes(PKG), ra);
-  adb(`shell am start -n ${PKG}/.MainActivity`); await sleep(3000);
+  adb(`shell am start -n ${PKG}/.MainActivity`); await sleep(3000); dismiss();
 
   log('== Notification d\'alerte');
   adb(`shell am broadcast -n ${PKG}/.AlertReceiver --ez selftest true`); await sleep(2500);
@@ -113,7 +125,7 @@ async function getPage(dev) {
   log('== Fermeture et réouverture');
   check('aucune erreur JavaScript', errs.length === 0, errs.slice(0, 3).join(' / '));
   adb(`shell am force-stop ${PKG}`); await sleep(1000); adb(`shell am start -W -n ${PKG}/.MainActivity`); await sleep(5000);
-  pg = await getPage(dev); await sleep(2000); shot('12-relance');
+  pg = await getPage(dev); await sleep(2000); dismiss(); shot('12-relance');
   check('trajet enregistré conservé', await pg.locator('.chip').count() === 1);
   check('dernier trajet pré-rempli', (await pg.inputValue('#to')).includes('Courmayeur'), await pg.inputValue('#to'));
 

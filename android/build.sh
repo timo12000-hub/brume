@@ -6,7 +6,7 @@ rm -rf "$OUT" && mkdir -p "$OUT"/{classes,dex,assets}
 cp -r "$HERE/../www" "$OUT/assets/www"
 "$TC/aapt2" compile --dir "$HERE/res" -o "$OUT/res.zip"
 "$TC/aapt2" link -o "$OUT/base.apk" -I "$AJ" --manifest "$HERE/AndroidManifest.xml" -A "$OUT/assets" \
-  --min-sdk-version 24 --target-sdk-version 34 --version-code 8 --version-name 1.4.3 ${DEBUG:+--debug-mode} --java "$OUT/gen" "$OUT/res.zip"
+  --min-sdk-version 24 --target-sdk-version 34 --version-code 9 --version-name 1.4.4 ${DEBUG:+--debug-mode} --java "$OUT/gen" "$OUT/res.zip"
 find "$HERE/src" "$OUT/gen" -name '*.java' > "$OUT/sources.txt"
 java -jar "$TC/ecj.jar" -8 -nowarn -encoding UTF-8 -cp "$AJ" -d "$OUT/classes" @"$OUT/sources.txt"
 (cd "$OUT/classes" && jar cf ../classes.jar .)

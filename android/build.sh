@@ -6,7 +6,7 @@ rm -rf "$OUT" && mkdir -p "$OUT"/{classes,dex,assets}
 cp -r "$HERE/../www" "$OUT/assets/www"
 "$TC/aapt2" compile --dir "$HERE/res" -o "$OUT/res.zip"
 "$TC/aapt2" link -o "$OUT/base.apk" -I "$AJ" --manifest "$HERE/AndroidManifest.xml" -A "$OUT/assets" \
-  --min-sdk-version 24 --target-sdk-version 34 --version-code 6 --version-name 1.4.1 --java "$OUT/gen" "$OUT/res.zip"
+  --min-sdk-version 24 --target-sdk-version 34 --version-code 7 --version-name 1.4.2 ${DEBUG:+--debug-mode} --java "$OUT/gen" "$OUT/res.zip"
 find "$HERE/src" "$OUT/gen" -name '*.java' > "$OUT/sources.txt"
 java -jar "$TC/ecj.jar" -8 -nowarn -encoding UTF-8 -cp "$AJ" -d "$OUT/classes" @"$OUT/sources.txt"
 (cd "$OUT/classes" && jar cf ../classes.jar .)
@@ -16,5 +16,5 @@ KS="$HERE/release.keystore"
 [ -f "$KS" ] || keytool -genkeypair -keystore "$KS" -storepass routeshiver -keypass routeshiver -alias rh \
   -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Routes d hiver, O=timozer, C=CH" >/dev/null 2>&1
 java -jar "$TC/apksigner.jar" sign --ks "$KS" --ks-pass pass:routeshiver --key-pass pass:routeshiver --ks-key-alias rh \
-  --min-sdk-version 24 --out "$OUT/RoutesHiver.apk" "$OUT/aligned.apk"
-java -jar "$TC/apksigner.jar" verify "$OUT/RoutesHiver.apk" && echo SIGNED
+  --min-sdk-version 24 --out "$OUT/RoutesHiver${DEBUG:+-test}.apk" "$OUT/aligned.apk"
+java -jar "$TC/apksigner.jar" verify "$OUT/RoutesHiver${DEBUG:+-test}.apk" && echo SIGNED

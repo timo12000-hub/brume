@@ -42,7 +42,8 @@ async function compare(pg) {
     check('recherche de lieux', /Gen[eè]v/i.test(s1) && /Courmayeur/i.test(s2), s1 + ' / ' + s2);
     let sec = await compare(pg);
     const n = await pg.locator('.card').count();
-    check('itinéraires trouvés', n >= 1, n + ' itinéraires en ' + sec.toFixed(1) + ' s');
+    check('itinéraires trouvés', n >= 1, n + ' itinéraires en ' + sec.toFixed(1) + ' s' + (n ? '' : ' / ' + (await pg.locator('#out').innerText()).slice(0, 150)));
+    if (!n) { await pg.screenshot({ path: `${OUT}/web-${dev}-echec.png` }); continue; }
     check('rapide (< 20 s)', sec < 20, sec.toFixed(1) + ' s');
     const c1 = n ? await pg.locator('.card').first().innerText() : '';
     console.log('     ' + c1.split('\n').slice(0, 4).join(' | '));

@@ -30,6 +30,9 @@ public class MainActivity extends Activity {
         getWindow().setStatusBarColor(Color.parseColor("#15181C"));
         getWindow().setNavigationBarColor(Color.parseColor("#1E2228"));
         lm = (LocationManager) getSystemService(LOCATION_SERVICE);
+        // pilotage à distance autorisé seulement dans la copie de test (debuggable), jamais dans l'APK normal
+        if ((getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0)
+            WebView.setWebContentsDebuggingEnabled(true);
         web = new WebView(this);
         web.setBackgroundColor(Color.parseColor("#15181C"));
         WebSettings s = web.getSettings();

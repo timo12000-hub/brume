@@ -280,13 +280,16 @@ function sample(coords,stepKm){
 let layers=L.layerGroup().addTo(map),routes=[],sel=0,pointMk=null;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const TUN=/tunnel|tunel|túnel|traforo|galleria|gallerie|tunnelen|tunelu|tünel|alagút|predor/i;
-let tollIgnored=false;
+let tollIgnored=false,osrmLast=0;
+/* file d'attente : une requête d'itinéraire par seconde au maximum */
+async function osrmSlot(){const now=Date.now(),at=Math.max(now,osrmLast+1050);osrmLast=at;if(at>now)await sleep(at-now)}
 async function osrm(pts,alts){
   let u='https://router.project-osrm.org/route/v1/driving/'+pts.map(p=>p.lon.toFixed(5)+','+p.lat.toFixed(5)).join(';')+'?alternatives='+(alts?'3':'false')+'&overview=full&geometries=geojson&steps=true&continue_straight=true';
   let noToll=$('notoll').checked&&!tollIgnored;
-  for(let t=0;t<4;t++){
+  for(let t=0;t<5;t++){
+    await osrmSlot();
     const r=await fetch(u+(noToll?'&exclude=toll':''));
-    if(r.status===429){await sleep(1200*(t+1));continue}
+    if(r.status===429){await sleep(2000*(t+1));continue}
     const j=await r.json();
     /* serveur sans option péage : on recalcule sans, en le signalant */
     if(j.code!=='Ok'&&noToll&&/exclude|InvalidValue|InvalidOptions/i.test((j.code||'')+(j.message||''))){noToll=false;tollIgnored=true;continue}
@@ -369,7 +372,7 @@ async function run(){
     /* compléter par des variantes latérales si OSRM en donne peu */
     if(list.length<3){
       const d=hav([a.lat,a.lon],[b.lat,b.lon]),mid=[(a.lat+b.lat)/2,(a.lon+b.lon)/2],dir=[b.lat-a.lat,b.lon-a.lon];
-      for(const sgn of [1,-1]){try{await sleep(250);list.push(...await osrm([a,offsetPt(mid,dir,sgn*Math.min(60,d*0.15)),b],false))}catch(e){}}
+      for(const sgn of [1,-1]){try{list.push(...await osrm([a,offsetPt(mid,dir,sgn*Math.min(60,d*0.15)),b],false))}catch(e){}}
     }
     list=dedupe(list).filter(r=>r.dur<fast*1.7).slice(0,4);
     say('Analyse météo de '+list.length+' itinéraire(s)…');
@@ -384,7 +387,7 @@ async function run(){
       const span=(bad[bad.length-1].km-bad[0].km)/2;
       const extra=[];
       for(const dk of [Math.max(20,span*0.6),Math.max(45,span*1.2)])for(const sgn of [1,-1]){
-        try{await sleep(250);extra.push(...await osrm([a,offsetPt(c.p,dir,sgn*dk),b],false))}catch(e){}
+        try{extra.push(...await osrm([a,offsetPt(c.p,dir,sgn*dk),b],false))}catch(e){}
       }
       const fresh=dedupe([...list,...extra]).slice(list.length).filter(r=>r.dur<fast*1.8);
       if(fresh.length){const ex=await analyse(fresh,startH);ex.forEach(r=>r.detour=true);res=res.concat(ex)}
@@ -410,10 +413,10 @@ function setSheet(st){
   panel.style.setProperty('--sh',h+'px');panel.classList.toggle('peek',st==='peek');
 }
 {
-  let y0=0,h0=0,moved=false,t0=0,id=null;
+  let y0=0,h0=0,moved=false,t0=0,id=null,onTitle=false;
   $('head').addEventListener('pointerdown',e=>{
     if(!mob()||e.target.closest('input,button,select,a,label,.sug'))return;
-    id=e.pointerId;y0=e.clientY;h0=panel.getBoundingClientRect().height;moved=false;t0=performance.now();
+    id=e.pointerId;onTitle=!!e.target.closest('#ttl');y0=e.clientY;h0=panel.getBoundingClientRect().height;moved=false;t0=performance.now();
     panel.classList.add('drag');try{$('head').setPointerCapture(id)}catch(_){}
   });
   $('head').addEventListener('pointermove',e=>{
@@ -423,7 +426,7 @@ function setSheet(st){
   });
   const end=e=>{
     if(e.pointerId!==id)return;id=null;panel.classList.remove('drag');
-    if(!moved){if(e.target.closest('#ttl'))tapTitle();return}
+    if(!moved){if(onTitle)tapTitle();return}
     const sz=snaps(),h=panel.getBoundingClientRect().height,v=(e.clientY-y0)/Math.max(1,performance.now()-t0);
     let st;
     if(v>0.6)st=h<sz.half?'peek':'half';

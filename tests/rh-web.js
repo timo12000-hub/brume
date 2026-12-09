@@ -26,8 +26,8 @@ async function compare(pg) {
   const b = await chromium.launch();
   /* contrôle direct des deux serveurs d'itinéraires (depuis une page, donc avec les règles CORS du navigateur) */
   { const c = await b.newContext(); const p = await c.newPage(); await p.goto(URL);
-    const r = await p.evaluate(async () => { const o = {}; for (const [n, u] of [['osrm', 'https://router.project-osrm.org/route/v1/driving/6.14,46.20;6.97,45.79?overview=false'], ['fossgis', 'https://routing.openstreetmap.de/routed-car/route/v1/driving/6.14,46.20;6.97,45.79?overview=false'], ['fossgis-peage', 'https://routing.openstreetmap.de/routed-car/route/v1/driving/6.14,46.20;6.97,45.79?overview=false&exclude=toll'], ['osrm-peage', 'https://router.project-osrm.org/route/v1/driving/6.14,46.20;6.97,45.79?overview=false&exclude=toll']]) {
-      try { const x = await fetch(u); o[n] = x.status + ' ' + ((await x.json()).code || ''); } catch (e) { o[n] = 'bloqué : ' + e.message; } await new Promise(r => setTimeout(r, 1200)); } return o; });
+    const r = await p.evaluate(async () => { const o = {}; for (const [n, u] of [['osrm', 'https://router.project-osrm.org/route/v1/driving/6.14,46.20;6.97,45.79?overview=false'], ['fossgis', 'https://routing.openstreetmap.de/routed-car/route/v1/driving/6.14,46.20;6.97,45.79?overview=false'], ['fossgis-peage', 'https://routing.openstreetmap.de/routed-car/route/v1/driving/6.14,46.20;6.97,45.79?overview=false&exclude=toll'], ['osrm-peage', 'https://router.project-osrm.org/route/v1/driving/6.14,46.20;6.97,45.79?overview=false&exclude=toll'], ['valhalla-sans-peage', 'https://valhalla1.openstreetmap.de/route?json=' + encodeURIComponent(JSON.stringify({ locations: [{ lat: 46.2, lon: 6.14 }, { lat: 45.79, lon: 6.97 }], costing: 'auto', costing_options: { auto: { use_tolls: 0 } } }))], ['meteo-100-points', 'https://api.open-meteo.com/v1/forecast?latitude=' + Array(50).fill(46.2).join(',') + '&longitude=' + Array(50).fill(6.14).join(',') + '&hourly=temperature_2m&forecast_hours=1']]) {
+      try { const x = await fetch(u); const j = await x.json(); o[n] = x.status + ' ' + (j.code || (j.trip ? 'trajet ' + Math.round(j.trip.summary.length) + ' km' : '') || (Array.isArray(j) ? j.length + ' points' : j.reason || '')); } catch (e) { o[n] = 'bloqué : ' + e.message; } await new Promise(r => setTimeout(r, 1200)); } return o; });
     for (const k in r) console.log('     serveur ' + k + ' : ' + r[k]); await c.close(); }
   for (const dev of ['telephone', 'ordinateur']) {
     if (dev === 'ordinateur') await sleep(60000); // laisser souffler les serveurs publics entre les deux séries
@@ -35,7 +35,9 @@ async function compare(pg) {
     const ctx = await b.newContext(dev === 'telephone'
       ? { viewport: { width: 393, height: 851 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2, locale: 'fr-FR' }
       : { viewport: { width: 1280, height: 800 }, locale: 'fr-FR' });
-    const pg = await ctx.newPage(); const errs = [];
+    const pg = await ctx.newPage(); const errs = [], bad = [];
+    pg.on('requestfailed', r => bad.push('échec ' + r.url().slice(0, 70) + ' ' + (r.failure() || {}).errorText));
+    pg.on('response', r => { if (r.status() >= 400 && !/tile|arcgis/.test(r.url())) bad.push(r.status() + ' ' + r.url().slice(0, 70)); });
     pg.on('pageerror', e => errs.push(String(e)));
     pg.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
     await pg.goto(URL); await sleep(4000);
@@ -50,7 +52,7 @@ async function compare(pg) {
     let sec = await compare(pg);
     const n = await pg.locator('.card').count();
     check('itinéraires trouvés', n >= 1, n + ' itinéraires en ' + sec.toFixed(1) + ' s' + (n ? '' : ' / ' + (await pg.locator('#out').innerText()).slice(0, 150)));
-    if (!n) { await pg.screenshot({ path: `${OUT}/web-${dev}-echec.png` }); continue; }
+    if (!n) { await pg.screenshot({ path: `${OUT}/web-${dev}-echec.png` }); console.log('     requêtes en échec : ' + [...new Set(bad)].slice(0, 12).join(' || ')); console.log('     erreurs : ' + errs.slice(0, 5).join(' || ')); continue; }
     check('rapide (< 20 s)', sec < 20, sec.toFixed(1) + ' s');
     const c1 = n ? await pg.locator('.card').first().innerText() : '';
     console.log('     ' + c1.split('\n').slice(0, 4).join(' | '));
@@ -105,7 +107,7 @@ async function compare(pg) {
       const body = await pg.locator('#out').innerText();
       const ignored = /ne permet pas d'éviter les péages/.test(body);
       const km2 = +((body.match(/· (\d+) km ·/) || [])[1] || 0);
-      check('option éviter les péages', !/err/.test(await pg.locator('#out').innerHTML()) || ignored, ignored ? 'serveur sans cette option (message affiché)' : 'avec péages ' + km1 + ' km, sans péages ' + km2 + ' km');
+      check('option éviter les péages (Valhalla)', !ignored && km2 > 0, ignored ? 'service sans péages indisponible (message affiché)' : 'avec péages ' + km1 + ' km, sans péages ' + km2 + ' km');
       await pg.screenshot({ path: `${OUT}/web-${dev}-4-lyon-turin-sans-peage.png` });
       await pg.uncheck('#notoll');
     }

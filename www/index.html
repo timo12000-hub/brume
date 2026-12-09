@@ -145,7 +145,7 @@ let baseName='Sombre';try{const v=localStorage.getItem('rh.base');if(v&&bases[v]
 bases[baseName].addTo(map);
 L.control.layers(bases,null,{position:'topright'}).addTo(map);
 map.on('baselayerchange',e=>{try{localStorage.setItem('rh.base',e.name)}catch(_){}});
-map.attributionControl.addAttribution('Météo Open-Meteo · Radar RainViewer/LibreWXR · Itinéraires OSRM, FOSSGIS');
+map.attributionControl.addAttribution('Météo Open-Meteo · Radar RainViewer/LibreWXR · Itinéraires OSRM, FOSSGIS, Valhalla');
 let radarLayer=null;
 async function loadRadar(){
   try{
@@ -248,12 +248,21 @@ async function weather(pts){
   if(Date.now()-wCacheT>1800000){wCache.clear();wCacheT=Date.now()}
   const need=[...new Set(pts.map(gk))].filter(k=>!wCache.has(k));
   const chunks=[];for(let i=0;i<need.length;i+=50)chunks.push(need.slice(i,i+50));
-  await Promise.all(chunks.map(async ch=>{
+  /* deux paquets à la fois au plus */
+  const runChunk=async ch=>{
     const ll=ch.map(k=>k.split(','));
     const u='https://api.open-meteo.com/v1/forecast?latitude='+ll.map(x=>x[0]).join(',')+'&longitude='+ll.map(x=>x[1]).join(',')+'&hourly='+HV+'&past_hours=3&forecast_hours=24&timezone=auto';
-    const r=await fetch(u);if(!r.ok)throw new Error('Météo indisponible ('+r.status+')');
-    const j=await r.json();(Array.isArray(j)?j:[j]).forEach((x,i)=>wCache.set(ch[i],x));
-  }));
+    /* quota du service gratuit dépassé : il répond sans en-tête CORS (vu comme une coupure) ou en 429 */
+    let j=null;
+    for(let t=0;t<4&&!j;t++){
+      try{const r=await fetchT(u,20000);if(r.ok)j=await r.json();else if(r.status!==429&&r.status<500)throw new Error('Météo indisponible ('+r.status+')')}
+      catch(e){if(/Météo indisponible/.test(e.message))throw e}
+      if(!j)await sleep(4000*(t+1));
+    }
+    if(!j)throw new Error('Le service météo est saturé pour le moment. Réessaie dans une minute.');
+    (Array.isArray(j)?j:[j]).forEach((x,i)=>wCache.set(ch[i],x));
+  };
+  for(let i=0;i<chunks.length;i+=2)await Promise.all(chunks.slice(i,i+2).map(runChunk));
   return pts.map(p=>wCache.get(gk(p)));
 }
 /* h = index de l'heure de passage dans la série (past_hours=3 → index 3 = heure courante) */
@@ -294,7 +303,31 @@ let tollIgnored=false,osrmLast=0,osrmIdx=0;
 const OSRM=['https://router.project-osrm.org/route/v1/driving/','https://routing.openstreetmap.de/routed-car/route/v1/driving/'];
 /* file d'attente : une requête d'itinéraire par seconde au maximum */
 async function osrmSlot(){const now=Date.now(),at=Math.max(now,osrmLast+1050);osrmLast=at;if(at>now)await sleep(at-now)}
+/* Valhalla (FOSSGIS) : seul service gratuit qui sait éviter les péages */
+function decode6(str){const out=[];let i=0,lat=0,lon=0;
+  while(i<str.length){for(const k of [0,1]){let r=0,sh=0,b;do{b=str.charCodeAt(i++)-63;r|=(b&31)<<sh;sh+=5}while(b>=32);const d=r&1?~(r>>1):r>>1;if(k)lon+=d;else lat+=d}out.push([lat/1e6,lon/1e6])}
+  return out}
+async function valhalla(pts,alts){
+  const q={locations:pts.map(p=>({lat:+p.lat.toFixed(5),lon:+p.lon.toFixed(5)})),costing:'auto',costing_options:{auto:{use_tolls:0}},units:'kilometers',language:'fr-FR',alternates:alts?2:0};
+  await osrmSlot();
+  const r=await fetchT('https://valhalla1.openstreetmap.de/route?json='+encodeURIComponent(JSON.stringify(q)),20000);
+  if(!r.ok)throw new Error('valhalla '+r.status);
+  const j=await r.json();
+  const trips=[j.trip,...(j.alternates||[]).map(a=>a.trip)].filter(Boolean);
+  return trips.map(t=>{
+    const coords=[],tun=new Set(),spd=new Map();
+    for(const leg of t.legs){const sh=decode6(leg.shape);
+      for(const m of leg.maneuvers||[]){const isT=TUN.test((m.street_names||[]).join(' '))||m.tunnel;const v=m.time>0?m.length/m.time*3600:0;
+        for(let k=m.begin_shape_index;k<=m.end_shape_index&&k<sh.length;k++){const key=ck(sh[k]);spd.set(key,v);if(isT)tun.add(key)}}
+      for(const c of sh)if(!coords.length||ck(coords[coords.length-1])!==ck(c))coords.push(c)}
+    return {dist:t.summary.length,dur:t.summary.time/60,tun,spd,coords,noToll:true};
+  });
+}
 async function osrm(pts,alts){
+  if($('notoll').checked&&!tollIgnored){
+    try{const v=await valhalla(pts,alts);if(v.length)return v}catch(e){console.warn('Valhalla indisponible',e)}
+    tollIgnored=true;
+  }
   const path=pts.map(p=>p.lon.toFixed(5)+','+p.lat.toFixed(5)).join(';')+'?alternatives='+(alts?'3':'false')+'&overview=full&geometries=geojson&steps=true&continue_straight=true';
   const urlFor=()=>OSRM[osrmIdx%OSRM.length]+path;
   let noToll=$('notoll').checked&&!tollIgnored;
@@ -503,7 +536,7 @@ function render(){
       ${reasons.length?'<ul class="facts">'+reasons.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':''}
       <a class="gm" href="${gmaps(r)}" target="_blank" rel="noopener">Lancer dans Google Maps ↗</a>
       ${i===sel?details(r):''}
-    </div>`}).join('')+(tollIgnored?'<p class="msg">Le serveur d\'itinéraires ne permet pas d\'éviter les péages en ce moment : trajets avec péages affichés.</p>':'')+
+    </div>`}).join('')+(tollIgnored?'<p class="msg">Le service sans péages ne répond pas en ce moment : trajets avec péages affichés.</p>':'')+
   `<div class="links">Estimation à partir de la météo (Open-Meteo), pas des fermetures officielles. Cols et routes fermés : <a href="https://www.viasuisse.ch" target="_blank">Viasuisse</a> · <a href="https://www.bison-fute.gouv.fr" target="_blank">Bison Futé</a> · <a href="https://www.asfinag.at/verkehr-sicherheit/verkehrsinformation/" target="_blank">ASFINAG</a> · <a href="https://www.autostrade.it/it/viaggia/traffico-in-tempo-reale" target="_blank">Autostrade</a> · <a href="https://infocar.dgt.es/etraffic/" target="_blank">DGT</a> · <a href="https://www.adac.de/verkehr/verkehrsinformationen/" target="_blank">ADAC</a></div>`;
   $('re').onclick=()=>{wCache.clear();run()};
   const rs=routes[sel];

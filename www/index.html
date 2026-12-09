@@ -341,11 +341,32 @@ function evalAt(r,startH){
   const open=pts.filter(p=>!p.tunnel);
   return {pts,km,adj,score,minT:Math.min(...open.map(p=>p.T)),maxE:Math.max(...open.map(p=>p.elev||0))};
 }
+const elevCache=new Map();
+async function elevations(pts){
+  const need=pts.filter(p=>!elevCache.has(ck(p)));
+  for(let i=0;i<need.length;i+=100){const ch=need.slice(i,i+100);
+    try{const r=await fetchT('https://api.open-meteo.com/v1/elevation?latitude='+ch.map(p=>p[0].toFixed(5)).join(',')+'&longitude='+ch.map(p=>p[1].toFixed(5)).join(','),8000);
+      const j=await r.json();(j.elevation||[]).forEach((e,k)=>elevCache.set(ck(ch[k]),e))}catch(e){}}
+  return pts.map(p=>elevCache.get(ck(p)));
+}
+/* bosse suspecte (point bien plus haut que ses voisins) : profil au km près ;
+   une route ne monte jamais de 180 m en 1 km, le relief au-dessus d'un tunnel si */
+async function confirmTunnels(R){
+  const cand=[];
+  for(let j=1;j<R.S.length-1;j++)if(!R.tunnel[j]&&R.el[j]-Math.min(R.el[j-1],R.el[j+1])>250)cand.push(j);
+  for(const j of cand.slice(0,10)){
+    const fine=sample(R.coords,1).filter(s=>s.km>=R.S[j-1].km&&s.km<=R.S[j+1].km).map(s=>s.p);
+    if(fine.length<3)continue;
+    const e=await elevations(fine);if(e.some(v=>v==null))continue;
+    let steep=0;for(let k=1;k<e.length;k++)if(Math.abs(e[k]-e[k-1])>180)steep++;
+    if(steep>=1)R.tunnel[j]=true;
+  }
+}
 async function analyse(list,startH){
   const step=Math.max(6,Math.min(25,list[0].dist/40));
   const samples=list.map(r=>sample(r.coords,step));
   const ws=await weather(samples.flat().map(s=>s.p));let k=0;
-  return list.map((r,i)=>{
+  const out=list.map((r,i)=>{
     const S=samples[i],W=S.map(()=>ws[k++]);
     const el=W.map(w=>w.elevation||0);
     /* tunnel : nommé, ou route rapide passant 350 m sous le relief de part et d'autre */
@@ -354,9 +375,10 @@ async function analyse(list,startH){
       if(j===0||j===S.length-1)return false;
       return el[j]-Math.max(el[j-1],el[j+1])>350&&(r.spd&&r.spd.get(key)||0)>=60;
     });
-    const R={...r,S,W,el,tunnel,startH};
-    return Object.assign(R,evalAt(R,startH));
+    return {...r,S,W,el,tunnel,startH};
   });
+  await Promise.all(out.map(confirmTunnels));
+  return out.map(R=>Object.assign(R,evalAt(R,startH)));
 }
 /* meilleur moment pour partir : même trajet, départs décalés (prévisions sur 24 h) */
 function bestTimes(r){
@@ -400,7 +422,8 @@ async function run(){
     res.sort((x,y)=>x.score-y.score);
     routes=res.slice(0,4);routes[0].best=true;
     sel=0;lastRun=Date.now();panel.classList.add('done');panel.classList.remove('hid');render();setSheet('half');draw(true);
-  }catch(e){const m=e instanceof TypeError?'Connexion impossible, vérifie le réseau et réessaie.':(e.message||'Erreur réseau');out.innerHTML='<p class="msg err">'+esc(m)+'</p>'}
+  }catch(e){console.error(e);const net=e instanceof TypeError&&/fetch|network|load failed/i.test(e.message)||e.name==='AbortError';
+    const m=net?'Connexion impossible, vérifie le réseau et réessaie.':(e instanceof TypeError?'Erreur inattendue ('+e.message+'). Réessaie.':(e.message||'Erreur réseau'));out.innerHTML='<p class="msg err">'+esc(m)+'</p>'}
   btn.disabled=false;
 }
 let lastRun=0,cur=null;

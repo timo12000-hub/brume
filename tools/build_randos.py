@@ -60,7 +60,7 @@ def pick(d):
         if best is None or k < best[0]: best = (k, f, u, r)
     return best
 
-NAME_COLS = ["nom_itineraire", "nom_itiner", "nom_itin", "nom_circuit", "nom_boucle", "nom_parcours", "nom_rando", "nom_sentier", "nom_iti", "nomitineraire",
+NAME_COLS = ["nom_itineraire", "nom_itiner", "nom_itin", "name_fr", "titre_balade", "designatio", "sentier", "nom_circuit", "nom_boucle", "nom_parcours", "nom_rando", "nom_sentier", "nom_iti", "nomitineraire",
              "nom", "name", "libelle", "intitule", "titre", "nom_pr", "nom_du_circuit", "nom_de_l_itineraire", "designation", "lib_iti", "toponyme"]
 PRAT_COLS = ["pratique", "type_pratique", "pratiques", "type", "activite", "mode", "usage", "type_iti", "categorie"]
 DUR_COLS = ["duree", "durée", "duree_h", "temps", "duree_min"]
@@ -142,13 +142,18 @@ for d in seen.values():
     if SKIP_T.search(title) and not re.search(r"p[ée]destre|marche", title, re.I): continue
     if not re.search(r"randonn|pdipr|promenade|sentier|circuit|boucle|balade|itin[ée]raire|parcours|chemin|rando", title, re.I): continue
     b = pick(d)
-    if not b: continue
+    if not b:
+        P("aucun fichier lisible", title[:70], [(r.get("format"), (r.get("url") or "")[:90]) for r in d.get("resources", [])][:6]); continue
     _, f, url, res = b
     try:
         g = read_any(f, url)
     except Exception as e:
         P("ÉCHEC", title[:70], f, str(e)[:120]); continue
     try:
+        if not isinstance(g, gpd.GeoDataFrame) or g._geometry_column_name not in g.columns:
+            gc = [c for c in g.columns if str(g[c].dtype) == "geometry"]
+            if not gc: P("pas de géométrie", title[:70]); continue
+            g = gpd.GeoDataFrame(g, geometry=gc[0])
         if g.crs is None: g = g.set_crs(4326)
         g = g.to_crs(4326)
         g = g[g.geometry.notna() & g.geometry.geom_type.isin(["LineString", "MultiLineString"])]
@@ -182,7 +187,7 @@ for d in seen.values():
             pts = []
             for p in parts[:6]:
                 s = p.simplify(0.00018)
-                pts.append([[round(y, 5), round(x, 5)] for x, y in s.coords])
+                pts.append([[round(c[1], 5), round(c[0], 5)] for c in s.coords])
             st = pts[0][0]; en = pts[0][-1]
             loop = math.hypot((st[0]-en[0]) * 111320, (st[1]-en[1]) * 111320 * math.cos(math.radians(st[0]))) < 500 and len(parts) <= 2
             row = g.loc[idx[0]]

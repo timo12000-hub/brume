@@ -17,8 +17,10 @@ Tout est gratuit et libre (aucune clé d'API).
 - Courses : parcours de course, parcours sportifs, pistes d'athlétisme d'OpenStreetMap (aucun site de course n'a d'API ouverte), lien vers la page OSM.
 - Bouton Partager (menu Android) vers la page source. Tracé dessiné au-dessus de la brume.
 - Mode à deux (Réglages) : deux explorateurs côte à côte avec un cœur, coins mignons « ♥ » (catégorie love : belvédères, jardins, roseraies, ponts aux cadenas, pâtisseries/salons de thé/glaciers indépendants, pontons, phares, plages, manèges… via Overpass, fetchLove/ensureLove, zones areas.d).
-- Fluidité : brume à résolution 1×, index spatial par paquets de 8×8 cases (fogIndex), carte pixelRatio ≤ 2 ; relief 3D (Terrain Tiles) coupé automatiquement si < 10 images/s.
+- Fluidité : épingles jamais cachées par le relief (Marker._updateOpacity neutralisé : MapLibre faisait un readPixels par épingle toutes les 100 ms, gros ralentissement), aucune conversion écran→lieu avec relief (flatPoint) ; brume à résolution 1×, index spatial par paquets de 8×8 cases (fogIndex), carte pixelRatio ≤ 2 ; relief 3D (Terrain Tiles) coupé automatiquement si < 10 images/s.
 - Vue satellite (bouton satellite + Calques → Plan/Satellite) : IGN ortho (France), swisstopo SWISSIMAGE (Suisse), EOX Sentinel-2 cloudless 2016 ailleurs ; aplats masqués, routes estompées.
+- Défis du jour (Journées) : 3 défis tirés selon la date (surface, distance, lieux, pas ; 3 niveaux), 60 pts chacun (prefs.quests), toast à la réussite.
+- Aller voir ailleurs (loupe) : recherche Nominatim à la validation (pas d'autocomplétion), la carte s'y rend et charge randos et lieux.
 - Jeu : 18 succès (Carnet → Succès, toast au déblocage), série de jours (≥ 1 000 pas ou 700 m), flèche au bord de l'écran vers le lieu mystère le plus proche (< 3 km), gerbe de lumière à chaque découverte.
 - Neige au sol (Calques, optionnel) : NASA GIBS MODIS NDSI (Terra + Aqua, 4 derniers jours, nuages comblés), PNG indexés décodés (pngIndexed, NDSI_LUT). Zoom ≥ 8 : limite de la neige calculée par blocs ≈ 7 km contre le relief Terrain Tiles (snowZ8) puis neige dessinée au relief (snowTile, protocole « neige://dem »), zoom < 8 : satellite recoloré (« neige://sat »). Couleurs dans l'esprit du radar de pluie (bleu clair → violet selon la couverture), opacité 0,62, légende #snowbar ; « neige ici » (hauteur + chute prévue 12 h, Open-Meteo) dans la barre météo.
 - Météo (Calques → Pluie et neige en direct, optionnel) : radar EUMETNET OPERA via LibreWXR (CC BY 4.0, 1 h passée + 1 h de prévision), RainViewer en secours (zoom 7), animation + curseur, légende d'intensité (Universal Blue), « pluie ici » au quart d'heure sur 2 h (Open-Meteo minutely_15, 8 s) avec secours radar (pixel de l'image radar à notre position → dBZ → mm/h, maintenant + 1 h) ; brume atténuée quand la météo est affichée.
@@ -41,6 +43,7 @@ Tout est gratuit et libre (aucune clé d'API).
 - `app/src/main/java/fr/brume/app/MainActivity.kt` : WebView, GPS, boussole, podomètre, partage, pont `window.BrumeNative`.
 - `app/src/main/java/fr/brume/app/LocationService.kt` : exploration en arrière-plan.
 - `.github/workflows/build-apk.yml` : compile à chaque push sur `main`, publie `Brume.apk` (release `latest` + branche `apk`).
+- `.github/workflows/emu.yml` + `tests/emu-probe.sh/.js` : téléphone virtuel piloté par DevTools (APK compilé avec -PbrumeDevtools, jamais l'APK publié) : images/s, profil CPU, randos en France ; résultats sur la branche `emu-results`.
 - `.github/workflows/test.yml` : tests **uniquement sur demande** (navigateur + téléphone virtuel Android 14), résultats et captures sur la branche `test-results`.
 
 ## Préférences de l'utilisateur

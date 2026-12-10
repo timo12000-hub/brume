@@ -429,6 +429,7 @@ const shot = async n => { try { await p.evaluate(() => new Promise(r => { if (!w
 
   // statistiques par pays / region / commune (Nominatim simule : les machines de GitHub ne doivent pas charger le service public)
   await p.route(/nominatim/, route => { const u = new URL(route.request().url()), lon = +u.searchParams.get("lon");
+    if (u.pathname.includes("search")) return route.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify([{ lat: "45.8992", lon: "6.1294", display_name: "Annecy, Haute-Savoie, Auvergne-Rhône-Alpes, France", boundingbox: ["45.87", "45.93", "6.10", "6.16"] }]) });
     const a = lon > 5.5 ? { country: "Suisse", country_code: "ch", state: "Genève", city: "Genève" } : { country: "France", country_code: "fr", state: "Île-de-France", county: "Paris", city: "Paris" };
     route.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify({ address: a }) }); });
   const gs = await p.evaluate(async () => { const add = []; for (let i = 0; i < 40; i++) { const k = cellKey(46.2 + i * 0.0002, 6.14); if (!cells.has(k)) { cells.add(k); add.push(k); } }
@@ -441,6 +442,22 @@ const shot = async n => { try { await p.evaluate(() => new Promise(r => { if (!w
   await shot("07b-regions");
   allBad.push(...await overflowScan("regions"));
   await p.evaluate(() => { for (const k of window.__geoAdd) cells.delete(k); jFilter = "all"; closeSheets(); });
+  // aller voir ailleurs : recherche d'un lieu
+  await p.evaluate(() => document.getElementById("bFind").click()); await p.waitForTimeout(300);
+  await p.fill("#findQ", "Annecy"); await p.evaluate(() => document.getElementById("findForm").requestSubmit());
+  await p.waitForSelector(".findhit", { timeout: 8000 }).catch(() => {});
+  await shot("07c-recherche"); allBad.push(...await overflowScan("recherche"));
+  await p.evaluate(() => { const b = document.querySelector(".findhit"); if (b) b.click(); }); await p.waitForTimeout(3000);
+  const fc = await p.evaluate(() => { const c = map.getCenter(); return [+c.lat.toFixed(2), +c.lng.toFixed(2)]; });
+  check("recherche d'un lieu : la carte s'y rend", Math.abs(fc[0] - 45.9) < 0.05 && Math.abs(fc[1] - 6.13) < 0.05, fc);
+  await p.evaluate(() => { setFollow(true); });
+  // defis du jour
+  const qs = await p.evaluate(() => { const a = dailyQuests("2026-12-10"), b = dailyQuests("2026-12-10"), c = dailyQuests("2026-12-11");
+    document.getElementById("bDay").click(); const n = document.querySelectorAll("#sDay .quests .q").length;
+    return { memes: JSON.stringify(a) === JSON.stringify(b), autre_jour: JSON.stringify(a) !== JSON.stringify(c), lignes: n, textes: a.map(q => q.txt), distincts: new Set(a.map(q => q.id)).size }; });
+  check("defis du jour : 3 defis stables pour la journee", qs.memes && qs.lignes === 3 && qs.distincts === 3, qs);
+  await shot("07d-defis"); allBad.push(...await overflowScan("defis"));
+  await p.evaluate(() => closeSheets());
   await p.unroute(/nominatim/);
 
   // mode test : toucher la carte

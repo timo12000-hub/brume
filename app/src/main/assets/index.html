@@ -553,6 +553,11 @@ function cellKey(lat,lng){ const i = Math.round(lat/CELL); const c = Math.cos(i*
 function cellCenter(k){ const [i,j] = k.split(":").map(Number); const lat = i*CELL; return [lat, j*CELL/Math.cos(lat*Math.PI/180)]; }
 const startCenter = cells.size ? cellCenter([...cells][cells.size-1]) : [48.8566, 2.3522];
 if(!document.createElement("canvas").getContext("webgl")) showErr("ce téléphone ne gère pas la 3D (WebGL)");
+/* Fluidité : avec le relief, MapLibre relit la carte graphique (readPixels) pour chaque épingle toutes les 100 ms
+   afin de la cacher derrière les montagnes. Avec des dizaines d'épingles, ça bloque le téléphone : on garde les épingles visibles. */
+if(maplibregl.Marker && maplibregl.Marker.prototype._updateOpacity) maplibregl.Marker.prototype._updateOpacity = function(){ if(this._element && this._element.style.opacity !== this._opacity) this._element.style.opacity = this._opacity; };
+/* position à l'écran -> lieu, sans relire la carte graphique (sol plat : largement suffisant pour charger une zone) */
+const flatPoint = (x,y)=>map.transform.pointLocation(new maplibregl.Point(x,y));
 const map = new maplibregl.Map({
   container:"map",
   style:"https://tiles.openfreemap.org/styles/liberty",
@@ -1606,7 +1611,7 @@ function drawPois(){
     for(const p of Object.values(pois)){
       if(!poiVisible(p) || !inView(p.lat,p.lng)) continue;
       const q = map.project([p.lng,p.lat]), k = Math.floor(q.x/cell)+":"+Math.floor(q.y/cell);
-      let c = cells.get(k); if(!c){ c = {items:[], x:0, y:0}; cells.set(k, c); } c.items.push(p); c.x += q.x; c.y += q.y;
+      let c = cells.get(k); if(!c){ c = {items:[], x:0, y:0, la:0, lo:0}; cells.set(k, c); } c.items.push(p); c.x += q.x; c.y += q.y; c.la += p.lat; c.lo += p.lng;
     }
     const big = [...cells.values()].filter(c=>c.items.length >= (z < 13 ? 2 : 3));
     for(const c of big) for(const p of c.items) grouped.add(p.id);
@@ -1617,7 +1622,7 @@ function drawPois(){
       big.forEach((c,i)=>{
         const open = c.items.filter(p=>!p.found).length, d = el("div","pclu"+(open ? "" : " done"));
         d.append(document.createTextNode(open ? open+" ?" : "✓ "+c.items.length)); if(open && open < c.items.length) d.append(el("small",null,"+"+(c.items.length-open)+" ✓"));
-        const ll = map.unproject([c.x/c.items.length, c.y/c.items.length]);
+        const ll = {lng: c.lo/c.items.length, lat: c.la/c.items.length};
         d.addEventListener("click", ev=>{ ev.stopPropagation(); setFollow(false); map.easeTo({center:ll, zoom:Math.min(17, map.getZoom()+2), duration:700}); });
         clusterMarkers["c"+i] = new maplibregl.Marker({element:d}).setLngLat(ll).addTo(map);
       });
@@ -1879,7 +1884,7 @@ let viewT = 0, zoomHinted = false;
 function scanView(){
   const z = map.getZoom(); if(z < 10.5) return;
   const c = map.getCenter(), W = map.getContainer().clientWidth, H = map.getContainer().clientHeight;
-  const side = map.unproject([0, H/2]), far = map.unproject([W/2, H*0.3]);     // bord de l'écran, et loin devant quand la carte est inclinée
+  const side = flatPoint(0, H/2), far = flatPoint(W/2, Math.max(H*0.3, H/2 - map.transform.getHorizon() + 8));     // bord de l'écran, et loin devant quand la carte est inclinée
   const half = Math.max(dist([c.lat,c.lng],[side.lat,side.lng]), dist([c.lat,c.lng],[far.lat,far.lng])) * 1.2;
   ensureRoutes(c.lat, c.lng, Math.min(15000, Math.max(6000, half*1.6)));          // randos : même vue d'assez loin, n'importe où
   if(z < 12.5){ if(!zoomHinted){ zoomHinted = true; setStatus("Rapproche-toi pour révéler les secrets de cette zone"); } return; }
@@ -2214,7 +2219,7 @@ function drawRoutes(){
       d.append(el("span",null,label));
       d.addEventListener("click", ev=>{ ev.stopPropagation(); showPopup([first.start[1],first.start[0]], groupPopup(g.items)); });
     }
-    const ll = g.items.length > 1 ? map.unproject([g.x, g.y]) : {lng:first.start[1], lat:first.start[0]};
+    const ll = {lng: first.start[1], lat: first.start[0]};          // le groupe s'accroche au départ de sa première rando
     routeMarkers["g"+gi] = new maplibregl.Marker({element:d, anchor:"bottom"}).setLngLat([ll.lng, ll.lat]).addTo(map);
   });
 }

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0b1d15">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://s3.amazonaws.com https://gibs.earthdata.nasa.gov https://api.librewxr.net https://api.rainviewer.com https://tilecache.rainviewer.com https://data.geopf.fr https://wmts.geo.admin.ch https://tiles.maps.eox.at https://upload.wikimedia.org https://thumb.wikimedia.org https://hiking.waymarkedtrails.org https://tiles.openfreemap.org https://geotrek-admin.ecrins-parcnational.fr https://admin.rando-alpes-haute-provence.fr https://geotrek-admin.parc-livradois-forez.org https://geotrek-admin.cevennes-parcnational.net https://adminrando.vanoise.com https://admin-pnrgca.openig.org https://admin-geotrek.forets-parcnational.fr; connect-src 'self' https://nominatim.openstreetmap.org https://s3.amazonaws.com https://gibs.earthdata.nasa.gov https://api.librewxr.net https://api.rainviewer.com https://tilecache.rainviewer.com https://data.geopf.fr https://wmts.geo.admin.ch https://tiles.maps.eox.at https://tiles.openfreemap.org https://overpass-api.de https://overpass.kumi.systems https://overpass.private.coffee https://hiking.waymarkedtrails.org https://api.open-meteo.com https://commons.wikimedia.org https://*.wikipedia.org https://api3.geo.admin.ch https://geotrek-admin.ecrins-parcnational.fr https://admin.rando-alpes-haute-provence.fr https://geotrek-admin.parc-livradois-forez.org https://geotrek-admin.cevennes-parcnational.net https://adminrando.vanoise.com https://admin-pnrgca.openig.org https://admin-geotrek.forets-parcnational.fr; worker-src 'self' blob:; child-src blob:; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://s3.amazonaws.com https://gibs.earthdata.nasa.gov https://api.librewxr.net https://api.rainviewer.com https://tilecache.rainviewer.com https://data.geopf.fr https://wmts.geo.admin.ch https://tiles.maps.eox.at https://upload.wikimedia.org https://thumb.wikimedia.org https://hiking.waymarkedtrails.org https://tiles.openfreemap.org https://geotrek-admin.ecrins-parcnational.fr https://admin.rando-alpes-haute-provence.fr https://geotrek-admin.parc-livradois-forez.org https://geotrek-admin.cevennes-parcnational.net https://adminrando.vanoise.com https://admin-pnrgca.openig.org https://admin-geotrek.forets-parcnational.fr; connect-src 'self' https://raw.githubusercontent.com https://nominatim.openstreetmap.org https://s3.amazonaws.com https://gibs.earthdata.nasa.gov https://api.librewxr.net https://api.rainviewer.com https://tilecache.rainviewer.com https://data.geopf.fr https://wmts.geo.admin.ch https://tiles.maps.eox.at https://tiles.openfreemap.org https://overpass-api.de https://overpass.kumi.systems https://overpass.private.coffee https://hiking.waymarkedtrails.org https://api.open-meteo.com https://commons.wikimedia.org https://*.wikipedia.org https://api3.geo.admin.ch https://geotrek-admin.ecrins-parcnational.fr https://admin.rando-alpes-haute-provence.fr https://geotrek-admin.parc-livradois-forez.org https://geotrek-admin.cevennes-parcnational.net https://adminrando.vanoise.com https://admin-pnrgca.openig.org https://admin-geotrek.forets-parcnational.fr; worker-src 'self' blob:; child-src blob:; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <title>Brume</title>
 <link rel="stylesheet" href="lib/maplibre-gl.css">
@@ -1787,9 +1787,50 @@ async function fetchSwiss(lat,lng,radius){
 const GENERIC = /^(randonn[ée]es?|rando|sentiers?|boucles?|circuits?|promenades?|balades?|chemins?|itin[ée]raires?|parcours|liaisons?|variantes?|raccourcis?|wanderweg|wanderung|hiking( route| trail)?|trail|walk|pr|gr|gr ?p)( (p[ée]destres?|vtt|local|n°))?[\s\d°.\-–—()#]{0,8}$/i;
 const DEST = /\b(lac|lacs|col|mont|pointe|refuge|cascades?|aiguille|belv[ée]d[èe]re|sommet|pic|cr[êe]tes?|dent|glacier|gorges?|cirque|plateau|chalets?|alpages?|grottes?|ch[âa]teau|chapelle)\b/i;
 const goodName = (nm, ref)=>{ nm = String(nm||"").trim(); return nm.length >= 4 && !GENERIC.test(nm) && !/^[\d\s.\-–—#n°]+$/i.test(nm) && nm !== ref && !/^(PR|GR|GRP|SL|PL)\s*\d+[a-z]?$/i.test(nm); };
+/* Circuits officiels en données ouvertes (départements, parcs, communes, via data.gouv.fr), rassemblés chaque semaine
+   par tools/build_randos.py et rangés en tuiles de 0,5° sur la branche « randos » du dépôt. */
+const OD_BASE = "https://raw.githubusercontent.com/timo12000-hub/brume/randos/";
+let odIndex = null, odIndexAt = 0; const odTiles = new Map();
+async function odIdx(){
+  if(odIndex && Date.now() - odIndexAt < 6*3600e3) return odIndex;
+  try{ odIndex = (await getJSON(OD_BASE+"index.json", null, 15000)).tuiles || {}; odIndexAt = Date.now(); }catch(e){ odIndex = odIndex || {}; }
+  return odIndex;
+}
+function odDiff(t){ if(!t) return null; const v = String(t).toLowerCase();
+  const i = /tr[eè]s\s*difficile|expert|tr[eè]s\s*sportive?/.test(v) ? 3 : /difficile|sportive?|confirm/.test(v) ? 2 : /moyen|interm[ée]diaire|modéré|modere/.test(v) ? 1 : /facile|famil|tr[eè]s\s*facile|ais[ée]/.test(v) ? 0 : -1;
+  return i < 0 ? null : {label: String(t).slice(0,30), i, n:4}; }
+function odHours(t){ if(t == null) return null; const v = String(t).toLowerCase().replace(",", ".");
+  let m = v.match(/(\d+(?:\.\d+)?)\s*h\s*(\d{1,2})?/); if(m) return +m[1] + (m[2] ? +m[2]/60 : 0);
+  m = v.match(/(\d+)\s*(?:min|mn)/); if(m) return +m[1]/60;
+  m = v.match(/^(\d+(?:\.\d+)?)$/); if(m){ const x = +m[1]; return x > 15 ? x/60 : x; }
+  return null; }
+async function fetchOpenData(lat,lng,radius){
+  const idx = await odIdx(); if(!Object.keys(idx).length) return 0;
+  const dLa = radius/111320, dLo = dLa/Math.cos(lat*Math.PI/180), keys = [];
+  for(let i = Math.floor((lat-dLa)*2); i <= Math.floor((lat+dLa)*2); i++) for(let j = Math.floor((lng-dLo)*2); j <= Math.floor((lng+dLo)*2); j++) if(idx[i+"_"+j]) keys.push(i+"_"+j);
+  let n = 0;
+  await Promise.all(keys.map(async k=>{
+    if(!odTiles.has(k)) odTiles.set(k, getJSON(OD_BASE+"t/"+k+".json", null, 20000).catch(e=>{ odTiles.delete(k); throw e; }));
+    const list = await odTiles.get(k);
+    for(const x of list){
+      if(!x || typeof x.id !== "string" || !/^d[0-9a-f]{10}$/.test(x.id) || routes[x.id] || !Array.isArray(x.geom) || !Array.isArray(x.start)) continue;
+      if(dist([lat,lng], x.start) > radius) continue;
+      const line = chain(x.geom.filter(Array.isArray).map(l=>l.filter(p=>Array.isArray(p) && isFinite(p[0]) && isFinite(p[1])))); if(line.length < 2) continue;
+      const len = isFinite(x.len) ? x.len : lineLength(line);
+      if(Object.values(routes).some(o=>o.kind==="hike" && o.id[0] !== "w" && dist(o.start, line[0]) < 400 && Math.abs(o.len-len) < len*0.2)) continue;
+      const href = typeof x.url === "string" && x.url.startsWith("https://") ? x.url : typeof x.page === "string" && x.page.startsWith("https://www.data.gouv.fr/") ? x.page : null;
+      routes[x.id] = { id:x.id, kind:"hike", name: clean(x.name).slice(0,110), desc: x.desc ? clean(x.desc).slice(0,280) : null, start: line[0], geom: simplify(line, 140), len,
+        loop: !!x.loop, gtHours: odHours(x.dur), diff: odDiff(x.dif), url: href, source: clean(x.src||"Données ouvertes").slice(0,60)+" (data.gouv.fr)" };
+      n++;
+    }
+  }));
+  // une boucle OSM déjà affichée au même endroit fait doublon avec la fiche officielle : on la retire
+  for(const o of Object.values(routes)) if(o.id[0] === "w" && Object.values(routes).some(d=>d.id[0] === "d" && dist(d.start, o.start) < 400 && Math.abs(d.len-o.len) < o.len*0.2)) delete routes[o.id];
+  return n;
+}
 async function fetchHikes(lat,lng,radius){
   const R = radius||ROUTE_RADIUS;
-  const off = await Promise.allSettled([fetchGeotrek(lat,lng,R), fetchSwiss(lat,lng,R)]);      // fiches officielles d'abord (pour éviter les doublons)
+  const off = await Promise.allSettled([fetchGeotrek(lat,lng,R), fetchSwiss(lat,lng,R), fetchOpenData(lat,lng,R)]);      // fiches officielles d'abord (pour éviter les doublons)
   const wm = await Promise.allSettled([fetchWaymarked(lat,lng,R)]);
   const all = off.concat(wm);
   if(all.every(x=>x.status === "rejected")) throw wm[0].reason;
@@ -1828,7 +1869,7 @@ async function fetchWaymarked(lat,lng,radius){
         // hors fiches officielles : les boucles, ou les allers vers un vrai but (lac, col, sommet, refuge…)
         if(!isLoop && !(DEST.test(name) && len <= 20000)) return;
         // déjà présente en fiche officielle ? on garde la fiche
-        if(Object.values(routes).some(o=>o.kind==="hike" && (o.id[0]==="g" || o.id[0]==="s") && dist(o.start,line[0]) < 400 && Math.abs(o.len-len) < len*0.2)) return;
+        if(Object.values(routes).some(o=>o.kind==="hike" && (o.id[0]==="g" || o.id[0]==="s" || o.id[0]==="d") && dist(o.start,line[0]) < 400 && Math.abs(o.len-len) < len*0.2)) return;
         routes["w"+item.id] = {
           id:"w"+item.id, kind:"hike", name, ref: item.ref || t.ref || null, net: {lwn:"locale", rwn:"régionale", nwn:"nationale"}[t.network] || null,
           colour: COLOUR_FR[String(t["osmc:symbol"]||"").split(":")[0].toLowerCase()] || COLOUR_FR[String(t.colour||"").toLowerCase()] || null, osmDesc: t["description:fr"] || t.description ? clean(t["description:fr"] || t.description).slice(0,260) : null,

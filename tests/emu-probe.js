@@ -80,7 +80,7 @@ const shot = n => { try { fs.writeFileSync(`${OUT}/${n}.png`, execSync('adb exec
   log('sauvegarde', await p.evaluate(() => { const t = performance.now(); saveAll(true); return Math.round(performance.now() - t) + ' ms'; }));
 
   // C. randos en France
-  const spots = [['Annecy', 45.90, 6.13], ['Fontainebleau', 48.40, 2.70], ['Monts d Or (Lyon)', 45.83, 4.80], ['Crozon', 48.25, -4.49], ['Gerardmer', 48.07, 6.88], ['Cauterets', 42.89, -0.11], ['Paris', 48.85, 2.35], ['Vercors (Villard)', 45.07, 5.55], ['Etretat', 49.71, 0.20], ['Chamonix', 45.92, 6.87]];
+  const spots = [['Nevers', 46.99, 3.16], ['Chateau-Chinon (Morvan)', 47.06, 3.93], ['Perigueux', 45.18, 0.72], ['Annecy', 45.90, 6.13], ['Fontainebleau', 48.40, 2.70], ['Monts d Or (Lyon)', 45.83, 4.80], ['Crozon', 48.25, -4.49], ['Gerardmer', 48.07, 6.88], ['Cauterets', 42.89, -0.11], ['Paris', 48.85, 2.35], ['Vercors (Villard)', 45.07, 5.55], ['Etretat', 49.71, 0.20], ['Chamonix', 45.92, 6.87]];
   for (const [nm, la, lo] of spots) {
     const r = await p.evaluate(async ([la, lo]) => {
       const t0 = performance.now(), before = new Set(Object.keys(routes)), err = [];

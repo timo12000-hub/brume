@@ -131,6 +131,15 @@ a{color:var(--lime)}
 .georow .gbar{height:4px;border-radius:4px;background:var(--line);margin-top:6px;overflow:hidden}.georow .gbar i{display:block;height:100%;background:var(--leaf);border-radius:4px}
 .geosub{padding-left:14px;border-left:2px solid var(--line);margin-left:16px}.georow.d1 .gn span,.georow.d2 .gn span,.georow.d3 .gn span{font-weight:500;font-size:13px}
 .geosrc{font-size:10.5px;margin-top:10px}
+.quests{background:var(--line);border-radius:16px;padding:11px 12px 6px;margin:10px 0 12px}
+.quests .qt{font:700 14px var(--display)}.quests .qs{display:block;color:var(--muted);font-size:11px;margin:1px 0 6px}
+.quests .q{padding:6px 0}.quests .qtop{display:flex;justify-content:space-between;gap:8px;font-size:13px}.quests .qtop span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.quests .qtop b{flex:none;font-weight:600;color:var(--muted);font-size:12px}.quests .q.done .qtop b{color:var(--leaf)}
+.quests .qbar{height:5px;border-radius:5px;background:rgba(0,0,0,.25);margin-top:5px;overflow:hidden}.quests .qbar i{display:block;height:100%;background:var(--leaf);border-radius:5px}
+.findrow{display:flex;gap:8px;margin:10px 0}.findrow input{flex:1;min-width:0;height:44px;border-radius:14px;border:1px solid var(--line);background:rgba(0,0,0,.25);color:var(--ink);padding:0 12px;font:15px var(--body)}
+.findrow .btn{flex:none;position:static}
+.findhit{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);color:var(--ink);padding:10px 2px;cursor:pointer}
+.findhit b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.findhit small{color:var(--muted);font-size:12px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .chip.on{background:var(--leaf);color:var(--night);border-color:transparent}
 .opt{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--line)}
 .opt small{display:block;color:var(--muted)}
@@ -346,6 +355,7 @@ select{background:var(--panel-solid);color:var(--ink);border:1px solid var(--lin
   <button class="round glass" id="bNorth" title="Remettre le nord en haut" aria-label="Remettre le nord en haut"><svg viewBox="0 0 24 24" id="compass"><path d="M12 2l4 10h-8z" fill="#c8f169"/><path d="M12 22l-4-10h8z" fill="#9dbfaa"/></svg></button>
   <button class="round glass" id="bSat" title="Vue satellite" aria-label="Basculer la vue satellite"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M13 7l4 4-6 6-4-4z"/><path d="M9.5 4.5l3 3M4.5 9.5l3 3M16.5 11.5l3 3M11.5 16.5l3 3"/><path d="M17 17c1.5 0 3 1.5 3 3"/></svg></button>
   <button class="round glass" id="bLayers" title="Choisir ce qui s'affiche" aria-label="Calques"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg></button>
+  <button class="round glass" id="bFind" title="Aller voir ailleurs" aria-label="Chercher un lieu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg></button>
   <button class="round glass" id="bTrails" title="Randos et courses autour de moi" aria-label="Randos et courses autour de moi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20l5-9 4 5 3-4 6 8z"/><circle cx="16" cy="5" r="2"/></svg></button>
 </div>
 
@@ -368,6 +378,14 @@ select{background:var(--panel-solid);color:var(--ink);border:1px solid var(--lin
   <button id="bMenu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Réglages</button>
 </nav>
 
+<div class="sheet" id="sFind" hidden>
+  <div class="grab"></div><button class="close" data-close>Fermer</button>
+  <h2>Aller voir ailleurs</h2>
+  <div class="sub">Une ville, un massif, un lac… La carte s'y rend et charge les randos et les lieux du coin.</div>
+  <form id="findForm" class="findrow"><input id="findQ" type="search" enterkeyhint="search" autocomplete="off" maxlength="120" placeholder="Annecy, Vercors, Étretat…"><button class="btn main" type="submit">Chercher</button></form>
+  <div id="findRes"></div>
+  <p class="sub geosrc">Recherche : © contributeurs OpenStreetMap (Nominatim).</p>
+</div>
 <div class="sheet" id="sDay" hidden></div>
 <div class="sheet" id="sJournal" hidden></div>
 <div class="sheet" id="sLayers" hidden>
@@ -2334,7 +2352,41 @@ function fmtArea(m2){
 }
 function fmtDist(m){ return m >= 10000 ? Math.round(m/1000).toLocaleString("fr-FR")+" km" : m >= 1000 ? (m/1000).toFixed(1).replace(".",",")+" km" : Math.round(m)+" m"; }
 function fmtN(n){ return n.toLocaleString("fr-FR"); }
-function score(){ let s = cells.size - halfCells.size/2; for(const p of Object.values(pois)) if(p.found) s += CAT[p.cat].pts * (p.half ? .5 : 1); return Math.round(s); }
+/* ===== Défis du jour : trois défis tirés selon la date (les mêmes toute la journée), 60 points chacun ===== */
+const QUESTS = {
+  area:  {lv:[1500,3000,6000], txt:n=>"Dévoile "+fmtArea(n)+" de brume", val:d=>d.cells*CELL_M2, fmt:v=>fmtArea(v)},
+  dist:  {lv:[2000,4000,7000], txt:n=>"Marche "+fmtDist(n), val:d=>d.dist, fmt:v=>fmtDist(v)},
+  poi:   {lv:[1,2,3], txt:n=>n > 1 ? "Découvre "+n+" lieux mystère" : "Découvre un lieu mystère", val:d=>(d.pois||[]).length, fmt:v=>String(v)},
+  steps: {lv:[5000,8000,12000], txt:n=>"Fais "+fmtN(n)+" pas", val:d=>stepsOf(d), fmt:v=>fmtN(v)}
+};
+const QUEST_PTS = 60;
+function dailyQuests(k){
+  k = k || todayKey(); let h = 2166136261; for(const c of k) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0;
+  const rnd = ()=>((h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0) / 4294967296);
+  const ids = Object.keys(QUESTS).sort((a,b)=>rnd()-0.5).slice(0,3);
+  return ids.map(id=>{ const q = QUESTS[id], n = q.lv[Math.floor(rnd()*3)]; return {id, n, txt:q.txt(n)}; });
+}
+function questProgress(k){ const d = days[k || todayKey()] || {cells:0,dist:0,pois:[],steps:0,estSteps:0}; return dailyQuests(k).map(q=>Object.assign(q, {v:QUESTS[q.id].val(d), done:QUESTS[q.id].val(d) >= q.n})); }
+function questBonus(){ let n = 0; for(const v of Object.values(prefs.quests||{})) n += v.length; return n*QUEST_PTS; }
+function checkQuests(){
+  const k = todayKey(); prefs.quests = prefs.quests || {}; const got = prefs.quests[k] || [];
+  for(const q of questProgress(k)) if(q.done && !got.includes(q.id)){
+    got.push(q.id); prefs.quests[k] = got; save("prefs", prefs);
+    if(mode !== "vehicle" && mode !== "train") toast("✓", got.length === 3 ? "Tous les défis du jour réussis" : "Défi réussi", q.txt+" · +"+QUEST_PTS+" pts");
+  }
+}
+function questCard(){
+  const c = el("div","quests"), list = questProgress(), n = list.filter(q=>q.done).length;
+  c.append(el("div","qt", "Défis du jour"), el("small","qs", n+" sur 3 · "+QUEST_PTS+" pts chacun · nouveaux défis à minuit"));
+  for(const q of list){
+    const r = el("div","q"+(q.done?" done":"")), bar = el("div","qbar"), i = el("i");
+    i.style.width = Math.min(100, q.v/q.n*100)+"%"; bar.append(i);
+    const top = el("div","qtop"); top.append(el("span",null,q.txt), el("b",null, q.done ? "réussi" : QUESTS[q.id].fmt(Math.min(q.v,q.n))+" / "+QUESTS[q.id].fmt(q.n)));
+    r.append(top, bar); c.append(r);
+  }
+  return c;
+}
+function score(){ let s = cells.size - halfCells.size/2 + questBonus(); for(const p of Object.values(pois)) if(p.found) s += CAT[p.cat].pts * (p.half ? .5 : 1); return Math.round(s); }
 function level(s){ return Math.floor(Math.sqrt(s/60))+1; }
 function updateHud(){
   const t = today(), steps = stepsOf(t), pct = Math.min(1, steps/prefs.goal);
@@ -2348,7 +2400,7 @@ function updateHud(){
   document.getElementById("hLvl").textContent = L;
   document.getElementById("hPts").textContent = s+" pts";
   document.getElementById("lvlFill").style.width = ((s-lo)/(hi-lo)*100)+"%";
-  checkAchievements(!prefs.ach);
+  checkAchievements(!prefs.ach); checkQuests();
   if(L > (prefs.lvl||1)){ if(prefs.lvl && mode !== "vehicle" && mode !== "train") setTimeout(()=>toast("★","Niveau "+L+" atteint","Continue comme ça"), 1200); prefs.lvl = L; }
 }
 let statusT;
@@ -2473,6 +2525,7 @@ function renderDays(){
   const st = streak();
   const src = hasSensor ? "pas mesurés par le capteur du téléphone" : "pas estimés d'après la distance marchée";
   head(s, "Mes journées", st >= 2 ? st+" jours de suite · "+src : src[0].toUpperCase()+src.slice(1));
+  s.append(questCard());
   const week = [];
   for(let i=6;i>=0;i--){ const d = new Date(); d.setDate(d.getDate()-i); const k = todayKey(d); week.push([d, days[k] ? stepsOf(days[k]) : 0]); }
   const max = Math.max(prefs.goal*1.15, ...week.map(x=>x[1])), best = Math.max(...week.map(x=>x[1]));
@@ -2686,6 +2739,34 @@ function renderLayers(){
 function hikeLenOk(r){ const v = prefs.hikeLen || "all"; if(r.kind !== "hike" || v === "all") return true; const km = r.len/1000; return v === "s" ? km < 8 : v === "m" ? km >= 8 && km <= 15 : km > 15; }
 function openLayers(){ renderLayers(); openSheet("sLayers"); }
 document.getElementById("bLayers").onclick = openLayers;
+/* ===== Aller voir ailleurs : recherche d'un lieu (Nominatim, seulement quand on valide : pas d'autocomplétion) ===== */
+document.getElementById("bFind").onclick = ()=>{ openSheet("sFind"); setTimeout(()=>document.getElementById("findQ").focus(), 150); };
+document.getElementById("findForm").onsubmit = async e=>{
+  e.preventDefault();
+  const q = document.getElementById("findQ").value.trim(), box = document.getElementById("findRes");
+  if(q.length < 2) return;
+  box.replaceChildren(el("p","sub","Recherche…"));
+  try{
+    const r = await fetch("https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&accept-language=fr&q="+encodeURIComponent(q), {credentials:"omit", signal: AbortSignal.timeout(12000)});
+    if(!r.ok) throw new Error("HTTP "+r.status);
+    const list = (await r.json()).filter(x=>isFinite(+x.lat) && isFinite(+x.lon));
+    box.replaceChildren();
+    if(!list.length){ box.append(el("p","sub","Rien trouvé pour « "+q.slice(0,40)+" ».")); return; }
+    for(const x of list){
+      const [nm, ...rest] = String(x.display_name||"").split(", ");
+      const b = el("button","findhit"); b.type = "button";
+      b.append(el("b",null,nm.slice(0,80)), el("small",null,rest.slice(-3).join(", ").slice(0,90)));
+      b.onclick = ()=>{
+        closeSheets(); setFollow(false);
+        const bb = (x.boundingbox||[]).map(Number), big = bb.length === 4 && (bb[1]-bb[0] > 0.15 || bb[3]-bb[2] > 0.2);
+        map.flyTo({center:[+x.lon, +x.lat], zoom: big ? 11 : 13.5, pitch: 40, duration: 2200, essential:true});
+        setStatus("Randos et lieux de « "+nm.slice(0,30)+" » en chargement…");
+      };
+      box.append(b);
+    }
+  }catch(err){ box.replaceChildren(el("p","sub", navigator.onLine ? "La recherche ne répond pas, réessaie dans un instant." : "Pas de réseau.")); }
+};
+
 document.getElementById("bLayers2").onclick = openLayers;
 if(NATIVE){
   document.getElementById("optBgRow").hidden = false;

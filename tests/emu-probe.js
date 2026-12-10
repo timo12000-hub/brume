@@ -1,21 +1,34 @@
 // Scenario dans le vrai WebView Android (telephone virtuel) : fluidite, profil CPU, randos en France
-const { chromium } = require('playwright');
+const WebSocket = require('ws');
 const fs = require('fs'), { execSync } = require('child_process');
 const OUT = process.argv[2] || 'out';
 const log = (...a) => console.log(...a.map(x => typeof x === 'string' ? x : JSON.stringify(x)));
 const shot = n => { try { fs.writeFileSync(`${OUT}/${n}.png`, execSync('adb exec-out screencap -p', { maxBuffer: 6e7 })); } catch (e) { log('shot ' + n + ' ' + e.message); } };
 
 (async () => {
-  const b = await chromium.connectOverCDP('http://127.0.0.1:9222');
-  const ctx = b.contexts()[0], p = ctx.pages()[0];
-  log('page', p.url());
-  p.on('console', m => { const t = m.text(); if (/error|BRUME|uncaught/i.test(t)) log('console: ' + t.slice(0, 300)); });
-  p.on('pageerror', e => log('pageerror: ' + e.message));
+  const list = await (await fetch('http://127.0.0.1:9222/json/list')).json();
+  const tg = list.find(t => t.type === 'page' && /appassets/.test(t.url)) || list[0];
+  log('cible', tg && tg.url);
+  const ws = new WebSocket(tg.webSocketDebuggerUrl, { perMessageDeflate: false, maxPayload: 512 * 1024 * 1024 });
+  await new Promise((r, j) => { ws.on('open', r); ws.on('error', j); });
+  let seq = 0; const waiting = {};
+  ws.on('message', m => { const d = JSON.parse(m); if (d.id && waiting[d.id]) { const w = waiting[d.id]; delete waiting[d.id]; d.error ? w[1](new Error(JSON.stringify(d.error))) : w[0](d.result); }
+    else if (d.method === 'Runtime.consoleAPICalled') { const t = d.params.args.map(a => a.value ?? a.description ?? '').join(' '); if (/error|BRUME|uncaught/i.test(t)) log('console: ' + t.slice(0, 300)); }
+    else if (d.method === 'Runtime.exceptionThrown') log('exception: ' + JSON.stringify(d.params.exceptionDetails).slice(0, 400)); });
+  const send = (method, params) => new Promise((r, j) => { const id = ++seq; waiting[id] = [r, j]; ws.send(JSON.stringify({ id, method, params: params || {} })); });
+  await send('Runtime.enable');
+  const cdp = { send };
+  await new Promise(r => setTimeout(r, 1));
+  const p = {
+    evaluate: async (fn, arg) => { const r = await send('Runtime.evaluate', { expression: '(' + fn.toString() + ')(' + JSON.stringify(arg === undefined ? null : arg) + ')', awaitPromise: true, returnByValue: true, timeout: 600000 });
+      if (r.exceptionDetails) throw new Error(JSON.stringify(r.exceptionDetails).slice(0, 500)); return r.result.value; },
+    waitForTimeout: ms => new Promise(r => setTimeout(r, ms)),
+    waitForFunction: async (fn, _a, o) => { const t0 = Date.now(); while (Date.now() - t0 < (o && o.timeout || 30000)) { try { if (await p.evaluate(fn)) return; } catch (e) {} await new Promise(r => setTimeout(r, 1000)); } throw new Error('attente trop longue'); }
+  };
   await p.waitForFunction(() => typeof map !== 'undefined' && map.loaded() && mapReady, null, { timeout: 90000 });
   await p.evaluate(() => { const n = document.querySelector('#splash'); if (n) n.remove(); document.querySelectorAll('.sheet').forEach(s => s.hidden = true); });
-  log('carte prete', await p.evaluate(() => ({ cells: cells.size, pois: Object.keys(pois).length, routes: Object.keys(routes).length, dpr: devicePixelRatio, w: innerWidth, h: innerHeight, ua: navigator.userAgent.slice(0, 120) })));
-  const cdp = await ctx.newCDPSession(p);
-  await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', { interval: 500 });
+  log('carte prete', await p.evaluate(() => ({ cells: cells.size, pois: Object.keys(pois).length, routes: Object.keys(routes).length, dpr: devicePixelRatio, w: innerWidth, h: innerHeight })));
+  await send('Profiler.enable'); await send('Profiler.setSamplingInterval', { interval: 500 });
 
   async function perf(name, secs, zoom) {
     await cdp.send('Profiler.start');

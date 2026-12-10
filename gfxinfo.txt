@@ -1,0 +1,60 @@
+Applications Graphics Acceleration Info:
+Uptime: 243932 Realtime: 243932
+
+** Graphics info for pid 3531 [fr.brume.app] **
+
+Stats since: 40196885094ns
+Total frames rendered: 328
+Janky frames: 328 (100.00%)
+Janky frames (legacy): 328 (100.00%)
+50th percentile: 250ms
+90th percentile: 1650ms
+95th percentile: 2250ms
+99th percentile: 4000ms
+Number Missed Vsync: 137
+Number High input latency: 0
+Number Slow UI thread: 128
+Number Slow bitmap uploads: 17
+Number Slow issue draw commands: 327
+Number Frame deadline missed: 328
+Number Frame deadline missed (legacy): 328
+HISTOGRAM: 5ms=0 6ms=0 7ms=0 8ms=0 9ms=0 10ms=0 11ms=0 12ms=0 13ms=0 14ms=0 15ms=0 16ms=0 17ms=0 18ms=0 19ms=0 20ms=0 21ms=0 22ms=0 23ms=0 24ms=0 25ms=0 26ms=0 27ms=0 28ms=0 29ms=0 30ms=0 31ms=0 32ms=0 34ms=0 36ms=0 38ms=0 40ms=0 42ms=1 44ms=1 46ms=3 48ms=16 53ms=7 57ms=3 61ms=2 65ms=32 69ms=3 73ms=0 77ms=1 81ms=8 85ms=4 89ms=2 93ms=2 97ms=3 101ms=3 105ms=2 109ms=1 113ms=0 117ms=3 121ms=1 125ms=0 129ms=1 133ms=4 150ms=33 200ms=25 250ms=25 300ms=19 350ms=5 400ms=10 450ms=4 500ms=6 550ms=4 600ms=7 650ms=6 700ms=5 750ms=5 800ms=4 850ms=2 900ms=2 950ms=1 1000ms=1 1050ms=3 1100ms=1 1150ms=5 1200ms=3 1250ms=2 1300ms=1 1350ms=1 1400ms=2 1450ms=5 1500ms=1 1550ms=2 1600ms=0 1650ms=3 1700ms=1 1750ms=0 1800ms=0 1850ms=0 1900ms=0 1950ms=4 2000ms=3 2050ms=2 2100ms=2 2150ms=1 2200ms=1 2250ms=3 2300ms=0 2350ms=3 2400ms=0 2450ms=0 2500ms=0 2550ms=0 2600ms=0 2650ms=1 2700ms=1 2750ms=1 2800ms=0 2850ms=0 2900ms=0 2950ms=0 3000ms=1 3050ms=1 3100ms=0 3150ms=1 3200ms=0 3250ms=1 3300ms=0 3350ms=1 3400ms=0 3450ms=0 3500ms=0 3550ms=0 3600ms=0 3650ms=0 3700ms=0 3750ms=0 3800ms=0 3850ms=0 3900ms=0 3950ms=0 4000ms=1 4050ms=0 4100ms=0 4150ms=0 4200ms=1 4250ms=0 4300ms=0 4350ms=0 4400ms=1 4450ms=0 4500ms=0 4550ms=0 4600ms=0 4650ms=0 4700ms=0 4750ms=0 4800ms=0 4850ms=0 4900ms=0 4950ms=1
+50th gpu percentile: 24ms
+90th gpu percentile: 4950ms
+95th gpu percentile: 4950ms
+99th gpu percentile: 4950ms
+GPU HISTOGRAM: 1ms=0 2ms=6 3ms=6 4ms=7 5ms=7 6ms=8 7ms=5 8ms=6 9ms=5 10ms=8 11ms=5 12ms=8 13ms=8 14ms=6 15ms=10 16ms=7 17ms=7 18ms=6 19ms=10 20ms=10 21ms=10 22ms=7 23ms=10 24ms=5 25ms=4 4950ms=157
+
+Pipeline=Skia (OpenGL)
+Memory policy:
+  Max surface area: 2592000
+  Max resource usage: 124.42MB (x48)
+  Background retention: 50% (altUiHidden = true)
+  GPU Context timeout: 10
+Contexts: 1 (stopped = 0)
+CPU Caches:
+  Glyph Cache: 0.00 bytes (1 entry)
+  Glyph Count: 0 
+Total CPU memory usage:
+  0 bytes, 0.00 bytes (0.00 bytes is purgeable)
+GPU Caches:
+  Other:
+    Other: 0.00 bytes (1 entry)
+  Scratch:
+    Buffer Object: 80.00 KB (2 entries)
+Total GPU memory usage:
+  81920 bytes, 80.00 KB (32.00 KB is purgeable)
+
+Profile data in ms:
+
+	fr.brume.app/fr.brume.app.MainActivity/android.view.ViewRootImpl@90af3eb (visibility=0)
+View hierarchy:
+
+  fr.brume.app/fr.brume.app.MainActivity/android.view.ViewRootImpl@90af3eb
+  7 views, 15.00 kB of render nodes
+
+
+Total ViewRootImpl   : 1
+Total attached Views : 7
+Total RenderNode     : 15.00 kB (used) / 50.53 kB (capacity)
+

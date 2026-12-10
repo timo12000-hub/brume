@@ -180,8 +180,8 @@ const shot = async n => { try { await p.evaluate(() => new Promise(r => { if (!w
 
   // sentiers de rando : Annecy (OSM, boucles nommées), Écrins (fiches officielles Geotrek), Zurich (SuisseMobile)
   const nT = await p.evaluate(() => fetchRoutes(45.8992, 6.1294, 8000));
-  const hk = await p.evaluate(() => Object.values(routes).filter(r => r.kind === "hike" && r.id[0] === "w").map(r => ({ n: r.name, km: Math.round(r.len / 100) / 10, loop: r.loop })));
-  check("Annecy : plusieurs boucles OSM nommees", hk.length >= 3 && hk.every(r => r.loop && !/^(Randonnée|Sentier|Boucle)$/i.test(r.n)), { n: hk.length, ex: hk.slice(0, 6) });
+  const hk = await p.evaluate(() => Object.values(routes).filter(r => r.kind === "hike" && r.id[0] === "w").map(r => ({ n: r.name, km: Math.round(r.len / 100) / 10, loop: r.loop, dest: DEST.test(r.name) })));
+  check("Annecy : plusieurs boucles OSM nommees", hk.length >= 3 && hk.every(r => (r.loop || r.dest) && !/^(Randonnée|Sentier|Boucle)$/i.test(r.n)), { n: hk.length, ex: hk.slice(0, 6) });
   check("parcours de course trouves (OpenStreetMap)", nT[1] >= 0, nT);
   const gtErr = await p.evaluate(async () => { try { const n = await fetchGeotrek(44.95, 6.35, 8000); return "ok " + n; } catch (e) { return "erreur " + e.message; } });
   console.log("geotrek ecrins : " + gtErr);

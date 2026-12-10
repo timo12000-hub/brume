@@ -85,7 +85,11 @@ def col(df, names):
     return None
 def nice(s):
     s = re.sub(r"\s+", " ", str(s)).strip(" -–_")
-    if s.isupper() and len(s) > 4: s = s.capitalize()
+    if s.isupper() and len(s) > 4:                     # « L-ETANG DE VILLEMENANT » -> « L'Etang de Villemenant »
+        small = {"de", "du", "des", "la", "le", "les", "et", "en", "au", "aux", "sur", "sous", "par", "a", "à", "d", "l", "un", "une"}
+        w = re.split(r"(\s+|-|')", s.lower())
+        s = "".join(x if (x in small and i > 0) or not x.strip() or x in "-'" else x[:1].upper() + x[1:] for i, x in enumerate(w))
+        s = re.sub(r"\b([LDld])-(?=\w)", r"\1'", s)
     return s[:110]
 
 def from_records(data):

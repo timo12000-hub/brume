@@ -1,0 +1,173 @@
+jeux trouvés 148
+ÉCHEC Circuits de randonnée pédestre zip rien de lisible dans le zip
+ÉCHEC Itineraires Randonnée pedestre PDESI CD76 20210510 geojson HTTP Error 500: Internal Server Error
+ÉCHEC Itineraires Randonnees pedestres PDESI CD76 juin2023 geojson HTTP Error 400: Bad Request
+ÉCHEC Tracés des circuits Randonnées pédestres - Tours Métropole json '/tmp/tmpf8mfu1_g/f.geojson' not recognized as being in a supported file format. It might help to specify the correct dr
+pas de nom Itinéraires de randonnée pédestre de Lannion-Trégor Communauté ['type', 'geometry']
+pas de lignes Circuits de randonnée pédestre en Eure-et-Loir
+pas de nom Sentier de Grandes randonnées pedestre en 2019 en Aveyron ['Identifian', 'Ref_digit', 'Duree', 'Longueur_K', 'Difficulte', 'Denivelle', 'Situation', 'Balisage', 'geometry']
+ok 27 | Les circuits de randonnées pédestres sur le territoire de m2A | Mulhouse Alsace Agglomération | json
+ÉCHEC Localisation des chemins de randonnée pédestre inscrits au PDIPR du Lo shp HTTP Error 404: Not Found
+ÉCHEC Itineraires Rando pedestre PDESI CD76 decembre 2023 geojson HTTP Error 500: Internal Server Error
+ok 14 | Itinéraires pédestres du Parc national de Port-Cros | Parc national de Port-Cros | geojson
+ok 45 | Itinéraires pédestres, VTT et cyclotouristiques de randovosgesdunord.f | Parc naturel régional des Vosges du Nord | zip
+pas de lignes Points d'intérêt (POI) des itinéraires pédestres, VTT et cyclotouristi
+pas de nom Circuits pédestres - CCPOP ['nom_circui', 'duree', 'distance_k', 'geometry']
+pas de nom Plan Départemental des itinéraires de promenades et de randonnées - Dé ['geo_point_2d', 'gestionnaire_code_siren', 'gestionnaire_nom', 'id', 'geometry']
+   lecture PDIPR_CD03_2019.shp Can only use .dt accessor with datetimelike values
+ÉCHEC Plan départemental des itinéraires de promenades et de randonnées du d zip rien de lisible dans le zip
+   lecture pdipr.shp Can only use .dt accessor with datetimelike values
+ÉCHEC Plan départemental des itinéraires de promenades et de randonnées du d zip rien de lisible dans le zip
+ok 13 | Plan Départemental des Itinéraires de Promenades et de Randonnées - PD | Département du Gard | geojson
+pas de lignes Plan Départemental des Itinéraires de Promenades et de Randonnées (PDI
+aucun fichier lisible Le plan départemental des itinéraires de promenade et de randonnées (P [('www:download-1.0-http--download', 'https://webcarto.infogeo54.fr/index.php/lizmap/service/?repository=opendata&project=openda'), ('www:download-1.0-http--download', 'https://webcarto.infogeo54.fr/index.php/lizmap/service/?repository=opendata&project=openda'), ('www:download-1.0-http--download', 'https://webcarto.infogeo54.fr/index.php/lizmap/service/?repository=opendata&project=openda'), ('ogc:wms', 'https://webcarto.infogeo54.fr/index.php/lizmap/service/?repository=opendata&project=openda'), ('ogc:wfs', 'https://webcarto.infogeo54.fr/index.php/lizmap/service/?repository=opendata&project=openda'), ('www:link-1.0-http--link', 'http://meurthe-et-moselle.fr/actions/routes/circuler-en-hiver')]
+ok 14 | Itinéraires de randonnées du Plan Départemental des Itinéraires de Pro | Collectivité Territoriale de Guyane | zip
+ok 279 | Département de la Nièvre - Randonnées | Conseil départemental de la Nièvre | json
+pas de nom Itinéraires de petites randonnées du PDIPR - Département du Loiret ['ITINERAIRE', 'SHAPE_LEN', 'geometry']
+ÉCHEC Plan départemental des itinéraires de promenades et de randonnées (PDI kmz <urlopen error [Errno -2] Name or service not known>
+ÉCHEC Plan départemental des itinéraires de promenades et de randonnées (PDI kmz <urlopen error [Errno -2] Name or service not known>
+aucun fichier lisible Réseau départemental de randonnées de Saône-et-Loire (Balades vertes) []
+ÉCHEC Plan départemental des itinéraires de promenades et de randonnées (PDI kmz <urlopen error [Errno -2] Name or service not known>
+   lecture PDIPR_CD03_2019.shp Can only use .dt accessor with datetimelike values
+ÉCHEC Plan départemental des itinéraires de promenades et de randonnées - Al zip rien de lisible dans le zip
+ok 3 | LES CHEMINS DE GRANDES RANDONNEES DU DEPARTEMENT DU LOT (FORMAT SHP) | Communauté d'Agglomération du Grand Caho | zip
+ok 83 | Parcours de randonnée du Plan Départemental des Itinéraires de Promena | Département des Alpes de Haute-Provence | zip
+ok 0 | Itinéraires de randonnée inscrits au Plan Départemental des Itinéraire | Département du Gers | json
+ok 755 | Boucles de randonnée inscrites au Plan Départemental des Itinéraires d | Conseil départemental de la Dordogne | json
+ok 36 | Randonnée - Itinéraires | Le Havre Seine Métropole | json
+aucun fichier lisible Signalisation randonnée (OSM) []
+aucun fichier lisible Randonnées IVV (manifestations) [('', 'https://wms.geoportail.lu/public_map_layers/service'), ('', 'https://map.geoportail.lu/theme/tourisme?bgLayer=blank&version=3&zoom=11&X=694569&Y=639402'), ('', 'https://data.public.lu/fr/datasets/sentiers-de-randonnee-randonnees-ivv-manifestations/')]
+ok 438 | Itinéraires de randonnée | Département du Doubs | json
+ÉCHEC Circuits de randonnée geojson HTTP Error 500: Internal Server Error
+aucun fichier lisible Circuits qualité randonnée [('web page', 'https://opendata-aln.hub.arcgis.com/documents/a511f8649f9448e69083ea98d3689260')]
+ok 14 | Sentiers de randonnée | Communauté d'agglomération du Val de Fen | zip
+ok 0 | Itinéraire de randonnées | Communauté de Communes Maurienne-Galibie | geojson
+ÉCHEC Circuits de randonnées gpx rien de lisible dans le zip
+aucun fichier lisible Signalisation randonnée (OSM) []
+pas de lignes Boucles de randonnées
+aucun fichier lisible Sentiers de randonnée confort [('', 'https://wms.geoportail.lu/public_map_layers/service'), ('', 'https://map.geoportail.lu/theme/tourisme?bgLayer=blank&version=3&zoom=11&X=701142&Y=638864'), ('', 'https://data.public.lu/fr/datasets/sentiers-de-randonnee-sentiers-de-randonnee-confort/')]
+aucun fichier lisible Circuits non qualité de randonnée [('web page', 'https://opendata-aln.hub.arcgis.com/documents/5747b1b42c9941b3853b81c9286fa74e')]
+aucun fichier lisible Se mettre au vert - randonnees [('web page', 'https://opendata-aln.hub.arcgis.com/documents/ade8db5d23b44e738eea6d34cbbcb7c1')]
+ÉCHEC Ballades et randonnées en Albigeois shp File is not a zip file
+ok 8 | Randonnées Ceyrando - Ville de Ceyrat | Clermont Auvergne Métropole | geojson
+   colonnes OSM ['id', 'osm_id', 'route', 'type', 'name', 'short_name', 'osmc-symbol', 'symbol', 'ref', 'operator', 'network', 'highway', 'to', 'from', 'description', 'foot', 'sac_scale', 'surface', 'tracktype', 'distance', 'duration', 'roundtrip', 'complete', 'colour', 'website']
+ok 13153 | Itinéraires de randonnée dans OpenStreetMap  | magellium | json
+ÉCHEC Chemins de randonnée du Douaisis zip rien de lisible dans le zip
+ÉCHEC Circuits de randonnée Brest métropole shp <urlopen error [Errno 110] Connection timed out>
+ok 56 | PDIPR - chemin de petite randonnée (PR) | Département du Gard | geojson
+ok 9 | Sentiers de randonnées dans le Frontonnais | Communuaté de Communes du Frontonnais | zip
+ok 176 | Randonnées du Parc national des Écrins | Parc national des Écrins | geojson
+ok 19 | Liste des randonnées de l’Escapad’ | Clermont Auvergne Métropole | json
+ÉCHEC Itinéraires touristiques de randonnée d'intérêt régional shp HTTP Error 404: Not Found
+ÉCHEC Chemins de randonnée de Lorient Agglomération zip File is not a zip file
+ok 83 | Chemins de randonnées - CA Grand Châtellerault | CAGC | gpkg
+ok 0 | Via Garona Chemin de Grande Randonnée GR861 | Conseil départemental de la Haute-Garonn | json
+ok 6 | SENTIERS DE RANDONNEES PDIPR SUR L'AGGLOMERATION D'ANNEMASSE | Communauté d'Agglomération Annemasse - l | zip
+aucun fichier lisible 50 itinéraires de randonnées dans les Alpes [('xlsx', 'https://static.data.gouv.fr/resources/50-itineraires-de-randonnees-dans-les-alpes/20250515')]
+   lecture CA_VICHY_2025_circuit_rando.shp Can only use .dt accessor with datetimelike values
+ÉCHEC Itinéraires de randonnées - CA Vichy Communauté - 2025 zip rien de lisible dans le zip
+aucun fichier lisible Itinéraires de randonnée de Lannion Trégor Communauté [('url', 'https://datarmor.cotesdarmor.fr/datasets/itineraires-de-randonnee-de-lannion-tregor-commun'), ('url', 'https://datarmor.cotesdarmor.fr/datasets/itineraires-de-randonnee-de-lannion-tregor-commun'), ('csv', 'https://datarmor.cotesdarmor.fr/data-fair/api/v1/datasets/itineraires-de-randonnee-de-lann')]
+ÉCHEC Itinéraires de randonnée (circuits qualité) – Département du Calvados geojson <urlopen error [Errno 110] Connection timed out>
+pas de géométrie Itinéraires de randonnée sur le Parc du Vercors
+ok 316 | Itinéraires de randonnée du Parc national des Cévennes | Parc national des Cévennes | json
+aucun fichier lisible Sentiers de randonnée de chemin de fer CFL [('', 'https://wms.geoportail.lu/public_map_layers/service'), ('', 'https://map.geoportail.lu/theme/tourisme?bgLayer=blank&version=3&zoom=11&X=687689&Y=640554'), ('', 'https://data.public.lu/fr/datasets/sentiers-de-randonnee-sentiers-de-randonnee-de-chemin-d')]
+ok 4 | PDIPR - chemin de grande randonnée de pays (GRP) | Département du Gard | geojson
+ok 20 | 21 Circuits de randonnée « la Métro en balade » | Clermont Auvergne Métropole | geojson
+pas de lignes Patrimoines des randonnées du Parc national des Écrins
+aucun fichier lisible Itinéraires de randonnée tous modes - CD76 - mai 2021 [('web page', 'https://www.opendata76.fr/apps/seine-maritime::itinéraires-de-randonnée-tous-modes-cd76-ma'), ('arcgis geoservices rest api', 'https://seine-maritime.maps.arcgis.com/apps/webappviewer/index.html?id=ace667fbd8f44f05a96')]
+ok 49 | Circuits de randonnées pour le territoire de Cap Atlantique | CapAtlantique La Baule-Guérande Agglo | json
+aucun fichier lisible Itinéraires de Grande Randonnée (GR®) sur Lannion-Trégor Communauté [('url', 'https://datarmor.cotesdarmor.fr/datasets/itineraires-de-grande-randonnee-grr-sur-lannion-t')]
+ok 54 | Boucles communales de randonnée de la Métropole de Lyon | Métropole de Lyon | geojson
+ok 0 | Itinéraires PDIPR (sentiers de randonnée) de la Haute-Savoie |  | zip
+aucun fichier lisible Itinéaires de randonnées terrestres et nautiques de Guyane (2019) []
+ok 54 | Boucles communales de randonnée de la Métropole de Lyon | Métropole de Lyon | geojson
+ok 17 | Circuits de randonnées sur le territoire de Saint-Nazaire Agglo | Saint-Nazaire agglo - La CARENE | json
+ok 116 | Plan départemental des itinéraires de promenade et de randonnée (PDIPR | Conseil départemental de la Haute-Garonn | json
+aucun fichier lisible Carte des itinéraires de randonnée tous modes - CD76 - mai 2021 [('web page', 'https://www.opendata76.fr/maps/seine-maritime::carte-des-itinéraires-de-randonnée-tous-mod')]
+ok 0 | Itinéraires PDIPR (sentiers de randonnée) de la Haute-Savoie 2023 | Conseil Départemental de la Haute-Savoie | zip
+pas de nom Plan départemental des itinéraires de promenade et de randonnée (PDIPR ['communes', 'commune_2', 'numero_vo', 'noms_voies', 'insee', 'epci', 'cantons', 'arrond', 'numero', 'identifian', 'pnr_perche', 'propageacc', 'statut', 'proprieta', 'propriete']
+ok 0 | PDIPR73 - Plan Départemental des Itinéraires de Promenade et de Randon | DEPARTEMENT DE LA SAVOIE | kml
+ÉCHEC PDIPR73 - Plan Départemental des Itinéraires de Promenade et de Randon shp File is not a zip file
+aucun fichier lisible Itinéraire de randonnées sur l'Agglomération de la Région de Compiègne []
+pas de nom Plan Départemental des Itinéraires de Promenade et de Randonnée (PDIPR ['departement', 'pdipr_pieton', 'pdipr_cyclable', 'pdipr_cavalier', 'pr1', 'pr2', 'pr3', 'pr4', 'pr5', 'pr6', 'pr7', 'pr8', 'pr9', 'pr10', 'pr11']
+ok 1176 | Archives _ Sentiers de randonnée PDIPR de Haute Savoie _2017-2020 | Conseil Départemental de la Haute-Savoie | zip
+aucun fichier lisible PDIPR - Sentier de Petite Randonnée (PR) sur le Gard (source Géotrek) [('html', 'https://ckan.openig.org/dataset/pdipr-chemin-de-petite-randonnee-pr')]
+aucun fichier lisible PLUi-OD-Plan départemental des itinéraires de promenade et de randonné [('ogc api features', 'https://data.lillemetropole.fr/geoserver/ogc/features/v1/collections/mel_plu:od_pdipr/item'), ('ogc:wms', 'https://data.lillemetropole.fr/geoserver/ows')]
+aucun fichier lisible Itinéraires de randonnée inscrits au PDIPR du Département des Côtes d' [('url', 'https://datarmor.cotesdarmor.fr/datasets/itineraires-de-randonnee-inscrits-au-pdipr-du-dep'), ('url', 'https://datarmor.cotesdarmor.fr/datasets/itineraires-de-randonnee-inscrits-au-pdipr-du-dep'), ('csv', 'https://datarmor.cotesdarmor.fr/data-fair/api/v1/datasets/itineraires-de-randonnee-inscrit')]
+ÉCHEC Plan départemental des itinéraires de promenade et de randonnée de la  gpkg <urlopen error [Errno 110] Connection timed out>
+aucun fichier lisible Carte des itinéraires de randonnée tous modes en Seine-Maritime - juil [('web page', 'https://www.opendata76.fr/maps/seine-maritime::carte-des-itinéraires-de-randonnée-tous-mod')]
+aucun fichier lisible Plan départemental des itinéraires de promenade et de randonnée du Fin []
+ÉCHEC Itinéraire de randonnées sur la Communauté de Communes des Lisières de gpkg <urlopen error [Errno 110] Connection timed out>
+ok 29 | LES CHEMINS DE PETITES RANDONNEES DU TERRITOIRE DU GRAND CAHORS (FORMA | Communauté d'Agglomération du Grand Caho | zip
+aucun fichier lisible PDIPR - Sentiers de Grande Randonnée de Pays (GRP) sur le Gard (source [('html', 'https://ckan.openig.org/dataset/pdipr-chemin-de-grande-randonnee-de-pays-grp')]
+ÉCHEC Plan Départemental des Itinéraires de Promenade et de Randonnée (PDIPR geojson <urlopen error [Errno 110] Connection timed out>
+aucun fichier lisible Plan Départemental des Itinéraires de Promenade et de Randonnée des Ha []
+aucun fichier lisible Plan départemental des itinéraires de promenade et de randonnée de Saô []
+ok 1605 | Plan Départemental des Itinéraires de Promenade et de Randonnée des Al | Département des Alpes de Haute-Provence | zip
+pas de nom Tronçons du plan départemental et métropolitain des itinéraires de pro ['id', 'gid', 'identifiant', 'longueur', 'datemaj', 'geometry']
+pas de nom Tronçons du plan départemental et métropolitain des itinéraires de pro ['id', 'gid', 'identifiant', 'longueur', 'datemaj', 'geometry']
+ok 405 | Les circuits inscrits au Plan Départemental des Itinéraires de Promena | Clermont Auvergne Métropole | json
+ok 465 | PDIPR itineraire | Département de l'Ain | geojson
+ok 0 | Sentiers inscrits au PDIPR | Département du Doubs | json
+pas de nom Chemins ruraux inscrits au PDIPR - Département du Loiret ['OBJECTID_1', 'ID', 'NATURE', 'NUMERO', 'NUMERO_OLD', 'CR_NUMERO', 'CR_NOM', 'AJOUT_CR', 'CREATION', 'NOM_COMMUN', 'CODE_INSEE', 'LONGUEUR', 'RETOUR_COM', 'COMPLEMENT', 'SESSION_']
+aucun fichier lisible Chemins ruraux inscrits au PDIPR du Département des Côtes d’armor [('url', 'https://datarmor.cotesdarmor.fr/datasets/chemins-ruraux-inscrits-au-pdipr-du-departement-d'), ('url', 'https://datarmor.cotesdarmor.fr/datasets/chemins-ruraux-inscrits-au-pdipr-du-departement-d'), ('csv', 'https://datarmor.cotesdarmor.fr/data-fair/api/v1/datasets/chemins-ruraux-inscrits-au-pdipr')]
+pas de nom Plan départemental des itinéraires de promenade et de randonnée (PDIPR ['gencomm', 'carac', 'difficulte', 'duree', 'lineaire', 'commune_nom', 'type_ffrp', 'classe', 'usag_ped', 'usag_equ', 'usag_vtt', 'usage_pmr', 'geo_point_2d', 'itidistance', 'nomoffre']
+aucun fichier lisible Balades Vertes [('html', 'http://opendata71interactive.cloudapp.net/DataBrowser/data/BaladesVertes')]
+ok 0 | Tracés des balades Chlorophylle | Ville de Saint-Malo | zip
+ÉCHEC Balades fluviales en Loire-Atlantique json HTTP Error 404: Not Found
+ok 6 | Itinéraires des balades sur Toulouse Métropole | Toulouse métropole | json
+ÉCHEC Balades dans les massifs autour de Grenoble json '/tmp/tmpxgughnrc/f.geojson' not recognized as being in a supported file format. It might help to specify the correct dr
+ok 12 | Paris autrement - Balades dans les arrondissements périphériques - Par | Ville de Paris | json
+pas de lignes Paris autrement - Balades dans les arrondissements périphériques - POI
+ÉCHEC Activités nautiques et balades en mer en Loire-Atlantique json HTTP Error 404: Not Found
+aucun fichier lisible Délibération convention partenariat avec CDA Enghien pour Balades Géol [('web page', 'https://portail-agglo-plainevallee.opendata.arcgis.com/documents/agglo-plainevallee::délib'), ('web page', 'https://portail-agglo-plainevallee.opendata.arcgis.com/documents/a77bb411a69f401c9bc8f65c0')]
+aucun fichier lisible Sentiers pédestres [('file:///srv/udata/ftype/html', 'https://data-thionvillefensch.hub.arcgis.com/datasets/ThionvilleFensch::sentiers-pédestres'), ('file:///srv/udata/ftype/json', 'https://services-eu1.arcgis.com/RtFM1rJsHVpO5bie/arcgis/rest/services/Sentiers_p%C3%A9dest'), ('file:///srv/udata/ftype/csv', 'https://data-thionvillefensch.hub.arcgis.com/api/download/v1/items/f7256c4f46a54c09a5d5d0f'), ('file:///srv/udata/ftype/zip', 'https://data-thionvillefensch.hub.arcgis.com/api/download/v1/items/f7256c4f46a54c09a5d5d0f'), ('file:///srv/udata/ftype/geojson', 'https://data-thionvillefensch.hub.arcgis.com/api/download/v1/items/f7256c4f46a54c09a5d5d0f'), ('file:///srv/udata/ftype/kml', 'https://data-thionvillefensch.hub.arcgis.com/api/download/v1/items/f7256c4f46a54c09a5d5d0f')]
+aucun fichier lisible Sentiers pédestres nationaux [('', 'https://wms.geoportail.lu/public_map_layers/service'), ('', 'https://map.geoportail.lu/theme/tourisme?bgLayer=blank&version=3&zoom=10&X=689753&Y=641910'), ('', 'https://data.public.lu/fr/datasets/sentiers-de-randonnee-sentiers-pedestres-nationaux/')]
+aucun fichier lisible Sentiers autopédestres [('', 'https://wms.geoportail.lu/public_map_layers/service'), ('', 'https://data.public.lu/fr/datasets/tourisme-geoportail-lu-autopedestres/'), ('', 'https://map.geoportail.lu/theme/main?version=3&zoom=8&X=667917&Y=6394482&lang=fr&layers=17')]
+aucun fichier lisible Réseaux locaux d'espaces sites et itinéraires (RLESI) sous MO EPCI (so [('html', 'https://ckan.openig.org/dataset/plan-departemental-des-itineraires-de-promenades-et-de-ran')]
+ok 0 | Parcours pédestres communaux | Ville de Vandœuvre-lès-Nancy | geojson
+TOTAL 19145 randos dans 326 tuiles, depuis 35 jeux de données
+   (13153, 'Itinéraires de randonnée dans OpenStreetMap ', 'magellium', 'json')
+   (1605, 'Plan Départemental des Itinéraires de Promenade et de Randonnée des Al', 'Département des Alpes de Haute-Provence', 'zip')
+   (1176, 'Archives _ Sentiers de randonnée PDIPR de Haute Savoie _2017-2020', 'Conseil Départemental de la Haute-Savoie', 'zip')
+   (755, 'Boucles de randonnée inscrites au Plan Départemental des Itinéraires d', 'Conseil départemental de la Dordogne', 'json')
+   (465, 'PDIPR itineraire', "Département de l'Ain", 'geojson')
+   (438, 'Itinéraires de randonnée', 'Département du Doubs', 'json')
+   (405, 'Les circuits inscrits au Plan Départemental des Itinéraires de Promena', 'Clermont Auvergne Métropole', 'json')
+   (316, 'Itinéraires de randonnée du Parc national des Cévennes', 'Parc national des Cévennes', 'json')
+   (279, 'Département de la Nièvre - Randonnées', 'Conseil départemental de la Nièvre', 'json')
+   (176, 'Randonnées du Parc national des Écrins', 'Parc national des Écrins', 'geojson')
+   (116, 'Plan départemental des itinéraires de promenade et de randonnée (PDIPR', 'Conseil départemental de la Haute-Garonn', 'json')
+   (83, 'Parcours de randonnée du Plan Départemental des Itinéraires de Promena', 'Département des Alpes de Haute-Provence', 'zip')
+   (83, 'Chemins de randonnées - CA Grand Châtellerault', 'CAGC', 'gpkg')
+   (56, 'PDIPR - chemin de petite randonnée (PR)', 'Département du Gard', 'geojson')
+   (54, 'Boucles communales de randonnée de la Métropole de Lyon', 'Métropole de Lyon', 'geojson')
+   (54, 'Boucles communales de randonnée de la Métropole de Lyon', 'Métropole de Lyon', 'geojson')
+   (49, 'Circuits de randonnées pour le territoire de Cap Atlantique', 'CapAtlantique La Baule-Guérande Agglo', 'json')
+   (45, 'Itinéraires pédestres, VTT et cyclotouristiques de randovosgesdunord.f', 'Parc naturel régional des Vosges du Nord', 'zip')
+   (36, 'Randonnée - Itinéraires', 'Le Havre Seine Métropole', 'json')
+   (29, 'LES CHEMINS DE PETITES RANDONNEES DU TERRITOIRE DU GRAND CAHORS (FORMA', "Communauté d'Agglomération du Grand Caho", 'zip')
+   (27, 'Les circuits de randonnées pédestres sur le territoire de m2A', 'Mulhouse Alsace Agglomération', 'json')
+   (20, '21 Circuits de randonnée « la Métro en balade »', 'Clermont Auvergne Métropole', 'geojson')
+   (19, 'Liste des randonnées de l’Escapad’', 'Clermont Auvergne Métropole', 'json')
+   (17, 'Circuits de randonnées sur le territoire de Saint-Nazaire Agglo', 'Saint-Nazaire agglo - La CARENE', 'json')
+   (14, 'Sentiers de randonnée', "Communauté d'agglomération du Val de Fen", 'zip')
+   (14, 'Itinéraires pédestres du Parc national de Port-Cros', 'Parc national de Port-Cros', 'geojson')
+   (14, 'Itinéraires de randonnées du Plan Départemental des Itinéraires de Pro', 'Collectivité Territoriale de Guyane', 'zip')
+   (13, 'Plan Départemental des Itinéraires de Promenades et de Randonnées - PD', 'Département du Gard', 'geojson')
+   (12, 'Paris autrement - Balades dans les arrondissements périphériques - Par', 'Ville de Paris', 'json')
+   (9, 'Sentiers de randonnées dans le Frontonnais', 'Communuaté de Communes du Frontonnais', 'zip')
+   (8, 'Randonnées Ceyrando - Ville de Ceyrat', 'Clermont Auvergne Métropole', 'geojson')
+   (6, "SENTIERS DE RANDONNEES PDIPR SUR L'AGGLOMERATION D'ANNEMASSE", "Communauté d'Agglomération Annemasse - l", 'zip')
+   (6, 'Itinéraires des balades sur Toulouse Métropole', 'Toulouse métropole', 'json')
+   (4, 'PDIPR - chemin de grande randonnée de pays (GRP)', 'Département du Gard', 'geojson')
+   (3, 'LES CHEMINS DE GRANDES RANDONNEES DU DEPARTEMENT DU LOT (FORMAT SHP)', "Communauté d'Agglomération du Grand Caho", 'zip')
+   (0, 'Via Garona Chemin de Grande Randonnée GR861', 'Conseil départemental de la Haute-Garonn', 'json')
+   (0, 'Tracés des balades Chlorophylle', 'Ville de Saint-Malo', 'zip')
+   (0, 'Sentiers inscrits au PDIPR', 'Département du Doubs', 'json')
+   (0, 'Parcours pédestres communaux', 'Ville de Vandœuvre-lès-Nancy', 'geojson')
+   (0, 'PDIPR73 - Plan Départemental des Itinéraires de Promenade et de Randon', 'DEPARTEMENT DE LA SAVOIE', 'kml')
+   (0, 'Itinéraires de randonnée inscrits au Plan Départemental des Itinéraire', 'Département du Gers', 'json')
+   (0, 'Itinéraires PDIPR (sentiers de randonnée) de la Haute-Savoie 2023', 'Conseil Départemental de la Haute-Savoie', 'zip')
+   (0, 'Itinéraires PDIPR (sentiers de randonnée) de la Haute-Savoie', '', 'zip')
+   (0, 'Itinéraire de randonnées', 'Communauté de Communes Maurienne-Galibie', 'geojson')

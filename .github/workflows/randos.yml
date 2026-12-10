@@ -1,0 +1,32 @@
+name: Randos en donnees ouvertes
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 3 * * 1"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: randos
+  cancel-in-progress: true
+
+jobs:
+  randos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Outils
+        run: pip install -q geopandas==1.0.1 pyogrio==0.10.0 shapely==2.0.6 pandas
+      - name: Rassembler les circuits
+        run: python tools/build_randos.py randos-out
+      - name: Publier sur la branche randos
+        run: |
+          cd randos-out
+          git init -q && git checkout -q -b randos
+          git add -A && git -c user.name=ci -c user.email=ci@local commit -qm "Randos ${GITHUB_SHA::7}"
+          git push -qf https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }} randos

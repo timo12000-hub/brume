@@ -1816,16 +1816,23 @@ async function fetchOpenData(lat,lng,radius){
       if(!x || typeof x.id !== "string" || !/^d[0-9a-f]{10}$/.test(x.id) || routes[x.id] || !Array.isArray(x.geom) || !Array.isArray(x.start)) continue;
       if(dist([lat,lng], x.start) > radius) continue;
       const line = chain(x.geom.filter(Array.isArray).map(l=>l.filter(p=>Array.isArray(p) && isFinite(p[0]) && isFinite(p[1])))); if(line.length < 2) continue;
-      const len = isFinite(x.len) ? x.len : lineLength(line);
-      if(Object.values(routes).some(o=>o.kind==="hike" && o.id[0] !== "w" && dist(o.start, line[0]) < 400 && Math.abs(o.len-len) < len*0.2)) continue;
+      const len = isFinite(x.len) ? x.len : lineLength(line), nm = clean(x.name).slice(0,110);
+      if(x.src === "OpenStreetMap"){                                   // copie d'OpenStreetMap : mêmes règles que Waymarked
+        if(/^(nwn|iwn)$/.test(x.net||"") || !goodName(nm) || /\b(étape|etappe|sec\.|section|tronçon|variante)\b|\s[-–]\s.*,|, .* [-–] /i.test(nm)) continue;
+        if(len < (x.loop ? 1500 : 3000) || len > 25000 || !(x.loop || (DEST.test(nm) && len <= 20000))) continue;
+      } else if(len < 1500 || len > 30000) continue;
+      const key = nm.toLowerCase().replace(/[^a-z0-9àâäéèêëîïôöùûüç]+/g,"");
+      if(Object.values(routes).some(o=>o.kind==="hike" && ((o.id[0] !== "w" && dist(o.start, line[0]) < 400 && Math.abs(o.len-len) < len*0.2) ||
+         (String(o.name).toLowerCase().replace(/[^a-z0-9àâäéèêëîïôöùûüç]+/g,"") === key && dist(o.start, line[0]) < 3000)))) continue;
       const href = typeof x.url === "string" && x.url.startsWith("https://") ? x.url : typeof x.page === "string" && x.page.startsWith("https://www.data.gouv.fr/") ? x.page : null;
-      routes[x.id] = { id:x.id, kind:"hike", name: clean(x.name).slice(0,110), desc: x.desc ? clean(x.desc).slice(0,280) : null, start: line[0], geom: simplify(line, 140), len,
+      routes[x.id] = { id:x.id, kind:"hike", name: nm, desc: x.desc ? clean(x.desc).slice(0,280) : null, start: line[0], geom: simplify(line, 140), len,
         loop: !!x.loop, gtHours: odHours(x.dur), diff: odDiff(x.dif), url: href, source: x.src === "OpenStreetMap" ? "OpenStreetMap" : clean(x.src||"Données ouvertes").slice(0,60)+" (data.gouv.fr)" };
       n++;
     }
   }));
   // une boucle OSM déjà affichée au même endroit fait doublon avec la fiche officielle : on la retire
-  for(const o of Object.values(routes)) if(o.id[0] === "w" && Object.values(routes).some(d=>d.id[0] === "d" && dist(d.start, o.start) < 400 && Math.abs(d.len-o.len) < o.len*0.2)) delete routes[o.id];
+  const nk = t=>String(t).toLowerCase().replace(/[^a-z0-9àâäéèêëîïôöùûüç]+/g,"");
+  for(const o of Object.values(routes)) if(o.id[0] === "w" && Object.values(routes).some(d=>d.id[0] === "d" && ((dist(d.start, o.start) < 400 && Math.abs(d.len-o.len) < o.len*0.2) || (nk(d.name) === nk(o.name) && dist(d.start, o.start) < 3000)))) delete routes[o.id];
   return n;
 }
 async function fetchHikes(lat,lng,radius){

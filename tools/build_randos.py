@@ -22,7 +22,7 @@ def get(u, t=90):
 # 1. jeux de données candidats
 QUERIES = ["randonnée pédestre", "rando", "itinéraires pédestres", "circuits pédestres", "département randonnées", "randonnée", "randonnées", "PDIPR", "itinéraires de randonnée", "circuits de randonnée", "sentiers de randonnée",
            "boucles de randonnée", "promenade et randonnée", "petite randonnée", "chemins de randonnée", "balades", "sentiers pédestres", "geotrek"]
-SKIP_T = re.compile(r"vtt|v[ée]lo|cyclo|[ée]questre|cheval|signal[ée]tique|poteaux?|balisage|points? d.int[ée]r[êe]t|d[ée]parts?|parkings?|panneaux|trail running|canoe|cano[ëe]|kayak|ski|raquette|motoris|4x4|quad|grande randonn[ée]e internationa", re.I)
+SKIP_T = re.compile(r"vtt|v[ée]lo|cyclo|[ée]questre|cheval|signal[ée]tique|poteaux?|balisage|points? d.int[ée]r[êe]t|\bd[ée]parts?\b|parkings?|panneaux|trail running|canoe|cano[ëe]|kayak|ski|raquette|motoris|4x4|quad|grande randonn[ée]e internationa", re.I)
 seen = {}
 for q in QUERIES:
     for page in range(1, 6):
@@ -198,6 +198,9 @@ for d in seen.values():
                 return str(v)[:300]
             rid = "d" + hashlib.sha1((d["id"] + nm).encode()).hexdigest()[:10]
             r = {"id": rid, "name": nm, "len": round(ln), "loop": loop, "start": st, "geom": pts, "src": "OpenStreetMap" if is_osm else (org or title[:60]), "page": page}
+            if is_osm:
+                nw = col(g, ["network"]); 
+                if nw and val(nw): r["net"] = val(nw)[:4]
             if is_osm and oc:
                 ov = re.sub(r"\D", "", str(row[oc]))
                 if ov: r["url"] = "https://www.openstreetmap.org/relation/" + ov

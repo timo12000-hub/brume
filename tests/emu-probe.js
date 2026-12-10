@@ -12,7 +12,7 @@ const shot = n => { try { fs.writeFileSync(`${OUT}/${n}.png`, execSync('adb exec
   p.on('console', m => { const t = m.text(); if (/error|BRUME|uncaught/i.test(t)) log('console: ' + t.slice(0, 300)); });
   p.on('pageerror', e => log('pageerror: ' + e.message));
   await p.waitForFunction(() => typeof map !== 'undefined' && map.loaded() && mapReady, null, { timeout: 90000 });
-  await p.evaluate(() => { const n = document.querySelector('#intro'); if (n) n.remove(); document.querySelectorAll('.sheet').forEach(s => s.hidden = true); });
+  await p.evaluate(() => { const n = document.querySelector('#splash'); if (n) n.remove(); document.querySelectorAll('.sheet').forEach(s => s.hidden = true); });
   log('carte prete', await p.evaluate(() => ({ cells: cells.size, pois: Object.keys(pois).length, routes: Object.keys(routes).length, dpr: devicePixelRatio, w: innerWidth, h: innerHeight, ua: navigator.userAgent.slice(0, 120) })));
   const cdp = await ctx.newCDPSession(p);
   await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', { interval: 500 });

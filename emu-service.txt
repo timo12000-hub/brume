@@ -1,0 +1,59 @@
+ACTIVITY MANAGER SERVICES (dumpsys activity services)
+  User 0 active services:
+  * ServiceRecord{deb8bd6 u0 fr.brume.app/.LocationService}
+    intent={cmp=fr.brume.app/.LocationService}
+    packageName=fr.brume.app
+    processName=fr.brume.app
+    baseDir=/data/app/~~20lCMUuJsxiVlljFbdOI2g==/fr.brume.app-ftwnuaqC_IyZ9_jJtGg2Gw==/base.apk
+    dataDir=/data/user/0/fr.brume.app
+    app=ProcessRecord{e0a7f9 3255:fr.brume.app/u0a192}
+    mAllowWhileInUsePermissionInFgsReason=PROC_STATE_TOP
+    allowUiJobScheduling=true
+    recentCallingPackage=fr.brume.app
+    recentCallingUid=10192
+    allowStartForeground=PROC_STATE_TOP
+    startForegroundCount=1
+    infoAllowStartForeground=[callingPackage: fr.brume.app; callingUid: 10192; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { cmp=fr.brume.app/.LocationService }; code:PROC_STATE_TOP; tempAllowListReason:<null>; targetSdkVersion:34; callerTargetSdkVersion:34; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+    isForeground=true foregroundId=42 types=00000008 foregroundNoti=Notification(channel=brume_exploration shortcut=null contentView=null vibrate=null sound=null defaults=0x0 flags=0x62 color=0x00000000 actions=1 vis=PRIVATE)
+    createTime=-1m29s378ms startingBgTimeout=--
+    lastActivity=-1m29s378ms restartTime=-1m29s378ms createdFromFg=true
+    startRequested=true delayedStop=false stopIfKilled=false callStart=true lastStartId=1
+ startCommandResult=1
+
+  * ServiceRecord{71e29e4 u0 fr.brume.app/org.chromium.content.app.SandboxedProcessService0:0}
+    intent={cmp=fr.brume.app/org.chromium.content.app.SandboxedProcessService0:0}
+    packageName=fr.brume.app
+    processName=com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0
+    baseDir=/data/app/~~Wgp79UOsBi7Frlza0VO0CA==/com.google.android.webview-BpBJwc5FkHS_R-4na7FVyQ==/WebViewGoogle.apk
+    dataDir=/data/user/0/com.google.android.webview
+    app=ProcessRecord{31c5d69 3440:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0a192i0}
+    isolationHostProc=ProcessRecord{31c5d69 3440:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0a192i0}
+    mAllowWhileInUsePermissionInFgsReason=PROC_STATE_TOP
+    allowUiJobScheduling=false
+    recentCallingPackage=fr.brume.app
+    recentCallingUid=10192
+    allowStartForeground=PROC_STATE_TOP
+    startForegroundCount=0
+    infoAllowStartForeground=[callingPackage: fr.brume.app; callingUid: 10192; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { cmp=fr.brume.app/org.chromium.content.app.SandboxedProcessService0:0 (has extras) }; code:PROC_STATE_TOP; tempAllowListReason:<null>; targetSdkVersion:34; callerTargetSdkVersion:34; startForegroundCount:0; bindFromPackage:null: isBindService:true]
+    createTime=-1m31s178ms startingBgTimeout=--
+    lastActivity=-1m29s340ms restartTime=-1m30s231ms createdFromFg=true
+    Bindings:
+    * IntentBindRecord{5c6b322 CREATE}:
+      intent={cmp=fr.brume.app/org.chromium.content.app.SandboxedProcessService0:0}
+      binder=android.os.BinderProxy@e7ad1b3
+      requested=true received=true hasBound=true doRebind=false
+      * Client AppBindRecord{9a20370 ProcessRecord{e0a7f9 3255:fr.brume.app/u0a192}}
+        Per-process Connections:
+          ConnectionRecord{1820b61 u0 CR IMP fr.brume.app/org.chromium.content.app.SandboxedProcessService0:0:@c512ec8 flags=0x80000041}
+          ConnectionRecord{9cfa3e4 u0 CR WPRI fr.brume.app/org.chromium.content.app.SandboxedProcessService0:0:@e999b77 flags=0x80000021}
+    All Connections:
+      ConnectionRecord{1820b61 u0 CR IMP fr.brume.app/org.chromium.content.app.SandboxedProcessService0:0:@c512ec8 flags=0x80000041}
+      ConnectionRecord{9cfa3e4 u0 CR WPRI fr.brume.app/org.chromium.content.app.SandboxedProcessService0:0:@e999b77 flags=0x80000021}
+
+  Connection bindings to services:
+  * ConnectionRecord{1820b61 u0 CR IMP fr.brume.app/org.chromium.content.app.SandboxedProcessService0:0:@c512ec8 flags=0x80000041}
+    binding=AppBindRecord{9a20370 fr.brume.app/org.chromium.content.app.SandboxedProcessService0:0:fr.brume.app}
+    conn=android.os.BinderProxy@c512ec8 flags=0x80000041
+  * ConnectionRecord{9cfa3e4 u0 CR WPRI fr.brume.app/org.chromium.content.app.SandboxedProcessService0:0:@e999b77 flags=0x80000021}
+    binding=AppBindRecord{9a20370 fr.brume.app/org.chromium.content.app.SandboxedProcessService0:0:fr.brume.app}
+    conn=android.os.BinderProxy@e999b77 flags=0x80000021

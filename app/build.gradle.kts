@@ -13,6 +13,8 @@ android {
         targetSdk = 34
         versionCode = 1
         versionName = "1.0"
+        // inspection du WebView : uniquement pour les tests sur téléphone virtuel (gradle -PbrumeDevtools), jamais dans l'APK publié
+        resValue("bool", "devtools", if (project.hasProperty("brumeDevtools")) "true" else "false")
     }
     // Signature : clé fournie par la CI (secrets GitHub), jamais stockée dans le dépôt
     val ks = System.getenv("BRUME_KEYSTORE_FILE")

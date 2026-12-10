@@ -105,7 +105,7 @@ class MainActivity : Activity(), SensorEventListener {
         web = WebView(this)
         web.setBackgroundColor(0xFF0B1D15.toInt())
         setContentView(web)
-        WebView.setWebContentsDebuggingEnabled(false)
+        WebView.setWebContentsDebuggingEnabled(resources.getBoolean(R.bool.devtools))
         web.settings.apply {
             javaScriptEnabled = true
             domStorageEnabled = true

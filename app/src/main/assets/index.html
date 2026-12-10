@@ -1777,9 +1777,9 @@ async function fetchWaymarked(lat,lng,radius){
         const t = d.tags||{}, len = d.route?.length || lineLength(line);
         if(len < 3000 || len > 25000) return;                           // une vraie rando à la journée
         const isLoop = dist(line[0], line[line.length-1]) < 500;
+        const name = String(d.name || item.name).slice(0,120);
         // hors fiches officielles : les boucles, ou les allers vers un vrai but (lac, col, sommet, refuge…)
         if(!isLoop && !(DEST.test(name) && len <= 20000)) return;
-        const name = String(d.name || item.name).slice(0,120);
         // déjà présente en fiche officielle ? on garde la fiche
         if(Object.values(routes).some(o=>o.kind==="hike" && (o.id[0]==="g" || o.id[0]==="s") && dist(o.start,line[0]) < 400 && Math.abs(o.len-len) < len*0.2)) return;
         routes["w"+item.id] = {

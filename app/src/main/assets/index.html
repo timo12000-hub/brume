@@ -1061,16 +1061,21 @@ function drawFog(){
   const drawSet = (idx)=>{
     for(const g of idx){
       if(g.n < S || g.s > N || g.e < W || g.w > E) continue;
-      const p0 = map.project([g.cx, g.cy]), q0 = map.project([g.cx + kLng/Math.cos(g.cy*Math.PI/180), g.cy]);
-      const r = Math.max(1.5, Math.hypot(q0.x-p0.x, q0.y-p0.y)), m = 150 + r;
+      // un paquet fait ~180 m : de loin, on projette 3 points et on place les autres par interpolation (bien moins de calculs de relief)
+      const dLo = kLng/Math.cos(g.cy*Math.PI/180), p0 = map.project([g.cx, g.cy]), q0 = map.project([g.cx + dLo, g.cy]), q1 = map.project([g.cx, g.cy + kLng]);
+      const ax = (q0.x-p0.x)/dLo, ay = (q0.y-p0.y)/dLo, bx = (q1.x-p0.x)/kLng, by = (q1.y-p0.y)/kLng;
+      const r = Math.max(1.5, Math.hypot(q0.x-p0.x, q0.y-p0.y)), m = 150 + r, d = r*2, small = r < 2.6;
       const pts = g.pts;
       for(let i=0;i<pts.length;i+=2){
-        const p = map.project([pts[i+1], pts[i]]);
-        if(p.x < -m || p.y < -m || p.x > fogW+m || p.y > fogH+m) continue;
-        ctx.drawImage(brush, p.x-r, p.y-r, r*2, r*2);
+        let x, y;
+        if(r < 7){ const u = pts[i+1]-g.cx, v = pts[i]-g.cy; x = p0.x + u*ax + v*bx; y = p0.y + u*ay + v*by; }   // vue éloignée : interpolation
+        else { const q = map.project([pts[i+1], pts[i]]); x = q.x; y = q.y; }                                   // vue proche : exact, relief compris
+        if(x < -m || y < -m || x > fogW+m || y > fogH+m) continue;
+        if(small) ctx.fillRect(x-r, y-r, d, d); else ctx.drawImage(brush, x-r, y-r, d, d);
       }
     }
   };
+  ctx.fillStyle = "#000";
   drawSet(fogIndex().full);
   const L = fogIndex().light;
   if(L.length){ ctx.globalAlpha = .45; drawSet(L); ctx.globalAlpha = 1; }
@@ -1783,8 +1788,17 @@ async function fetchHikes(lat,lng,radius){
 async function fetchWaymarked(lat,lng,radius){
   const dLa = radius/111320, dLo = dLa/Math.cos(lat*Math.PI/180);
   const a = toMerc(lat-dLa, lng-dLo), b = toMerc(lat+dLa, lng+dLo);
-  const j = await getJSON(`${WMT}/list/by_area?bbox=${Math.round(a[0])},${Math.round(a[1])},${Math.round(b[0])},${Math.round(b[1])}&limit=100`);
-  const list = (j.results||[]).filter(x=>Number.isInteger(x.id) && x.group!=="INT" && x.group!=="NAT" && !routes["w"+x.id] && goodName(x.name, x.ref)).slice(0,60);
+  const box = (x0,y0,x1,y1)=>getJSON(`${WMT}/list/by_area?bbox=${Math.round(x0)},${Math.round(y0)},${Math.round(x1)},${Math.round(y1)}&limit=100`);
+  const j = await box(a[0],a[1],b[0],b[1]);
+  let res = j.results||[];
+  // zone dense (liste tronquée à 100, souvent par des chemins sans nom) : on la redécoupe en 4 pour ne rater aucune boucle
+  if(res.length >= 100){
+    const mx = (a[0]+b[0])/2, my = (a[1]+b[1])/2;
+    const parts = await Promise.allSettled([box(a[0],a[1],mx,my), box(mx,a[1],b[0],my), box(a[0],my,mx,b[1]), box(mx,my,b[0],b[1])]);
+    const seen = new Set(res.map(x=>x.id));
+    for(const pr of parts) if(pr.status === "fulfilled") for(const x of pr.value.results||[]) if(!seen.has(x.id)){ seen.add(x.id); res.push(x); }
+  }
+  const list = res.filter(x=>Number.isInteger(x.id) && x.group!=="INT" && x.group!=="NAT" && !routes["w"+x.id] && goodName(x.name, x.ref)).slice(0,90);
   let n = 0;
   for(let i=0;i<list.length;i+=6){
     await Promise.all(list.slice(i,i+6).map(async item=>{

@@ -48,6 +48,7 @@ def pick(d):
     best = None
     for r in d.get("resources", []):
         f = (r.get("format") or "").lower().strip(".")
+        if "shape" in f or f in ("shp zip", "zip shp"): f = "zip"
         u = r.get("url") or ""
         if f not in FMT_RANK:
             ext = u.split("?")[0].rsplit(".", 1)[-1].lower()
@@ -88,20 +89,37 @@ def nice(s):
     return s[:110]
 
 def from_records(data):
-    """JSON « enregistrements » (Opendatasoft, listes d'objets) -> GeoDataFrame"""
-    j = json.loads(data.decode("utf-8-sig", "replace"))
-    if isinstance(j, dict): j = j.get("results") or j.get("records") or j.get("features") or j.get("data") or []
-    feats = []
+    """JSON « enregistrements » (Opendatasoft, listes d'objets, géométrie GeoJSON ou WKB hexadécimal) -> GeoDataFrame"""
+    try: txt = data.decode("utf-8-sig")
+    except UnicodeDecodeError: txt = data.decode("latin-1")
+    j = json.loads(txt)
+    if isinstance(j, dict):
+        j = j.get("results") or j.get("records") or j.get("features") or j.get("data") or next((v for v in j.values() if isinstance(v, list) and v and isinstance(v[0], dict)), [])
+    from shapely import wkb
+    from shapely.geometry import shape
+    feats, srid = [], None
     for o in j if isinstance(j, list) else []:
         if not isinstance(o, dict): continue
         o = o.get("fields", o)
-        geo = o.get("geo_shape") or o.get("geometry") or o.get("geom") or o.get("shape")
+        geo = o.get("geo_shape") or o.get("geometry") or o.get("geom") or o.get("shape") or o.get("the_geom")
         if isinstance(geo, dict) and geo.get("type") == "Feature": geo = geo.get("geometry")
-        if not isinstance(geo, dict) or "type" not in geo: continue
-        props = {k: v for k, v in o.items() if not isinstance(v, (dict, list))}
-        feats.append({"type": "Feature", "geometry": geo, "properties": props})
+        shp = None
+        if isinstance(geo, dict) and "type" in geo:
+            try: shp = shape(geo)
+            except Exception: shp = None
+        elif isinstance(geo, str) and re.fullmatch(r"[0-9A-Fa-f]{20,}", geo):
+            try:
+                b = bytes.fromhex(geo)
+                if len(b) > 9 and (int.from_bytes(b[1:5], "little" if b[0] == 1 else "big") & 0x20000000):
+                    srid = int.from_bytes(b[5:9], "little" if b[0] == 1 else "big")
+                shp = wkb.loads(b)
+            except Exception: shp = None
+        if shp is None: continue
+        props = {k: v for k, v in o.items() if not isinstance(v, (dict, list)) and k not in ("geometry", "geo_shape", "geom", "shape", "the_geom")}
+        props["geometry"] = shp
+        feats.append(props)
     if not feats: raise Exception("json sans géométrie")
-    return gpd.GeoDataFrame.from_features(feats, crs=4326)
+    return gpd.GeoDataFrame(feats, geometry="geometry", crs=srid or 4326)
 
 def read_any(f, url):
     if "/exports/json" in url: url = url.replace("/exports/json", "/exports/geojson"); f = "geojson"

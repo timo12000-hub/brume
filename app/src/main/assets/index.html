@@ -1820,7 +1820,7 @@ async function fetchOpenData(lat,lng,radius){
       if(Object.values(routes).some(o=>o.kind==="hike" && o.id[0] !== "w" && dist(o.start, line[0]) < 400 && Math.abs(o.len-len) < len*0.2)) continue;
       const href = typeof x.url === "string" && x.url.startsWith("https://") ? x.url : typeof x.page === "string" && x.page.startsWith("https://www.data.gouv.fr/") ? x.page : null;
       routes[x.id] = { id:x.id, kind:"hike", name: clean(x.name).slice(0,110), desc: x.desc ? clean(x.desc).slice(0,280) : null, start: line[0], geom: simplify(line, 140), len,
-        loop: !!x.loop, gtHours: odHours(x.dur), diff: odDiff(x.dif), url: href, source: clean(x.src||"Données ouvertes").slice(0,60)+" (data.gouv.fr)" };
+        loop: !!x.loop, gtHours: odHours(x.dur), diff: odDiff(x.dif), url: href, source: x.src === "OpenStreetMap" ? "OpenStreetMap" : clean(x.src||"Données ouvertes").slice(0,60)+" (data.gouv.fr)" };
       n++;
     }
   }));

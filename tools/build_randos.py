@@ -16,10 +16,11 @@ def P(*a):
     s = " ".join(str(x) for x in a); print(s); log.write(s + "\n"); log.flush()
 
 def get(u, t=90):
+    u = urllib.parse.quote(u, safe=":/?&=%#+,;@!$'()*[]~")      # adresses avec accents
     return urllib.request.urlopen(urllib.request.Request(u, headers=UA), timeout=t).read()
 
 # 1. jeux de données candidats
-QUERIES = ["randonnée", "randonnées", "PDIPR", "itinéraires de randonnée", "circuits de randonnée", "sentiers de randonnée",
+QUERIES = ["randonnée pédestre", "rando", "itinéraires pédestres", "circuits pédestres", "département randonnées", "randonnée", "randonnées", "PDIPR", "itinéraires de randonnée", "circuits de randonnée", "sentiers de randonnée",
            "boucles de randonnée", "promenade et randonnée", "petite randonnée", "chemins de randonnée", "balades", "sentiers pédestres", "geotrek"]
 SKIP_T = re.compile(r"vtt|v[ée]lo|cyclo|[ée]questre|cheval|signal[ée]tique|poteaux?|balisage|points? d.int[ée]r[êe]t|d[ée]parts?|parkings?|panneaux|trail running|canoe|cano[ëe]|kayak|ski|raquette|motoris|4x4|quad|grande randonn[ée]e internationa", re.I)
 seen = {}
@@ -36,6 +37,10 @@ try:
     j = json.loads(get(API + "?schema=PnX-SI/schema_randonnee&page_size=100"))
     for d in j.get("data", []): seen[d["id"]] = d
 except Exception as e: P("schema", e)
+for slug in ["departement-de-la-nievre-randonnees"]:
+    try:
+        d = json.loads(get(API + slug + "/")); seen[d["id"]] = d
+    except Exception as e: P("jeu", slug, e)
 P("jeux trouvés", len(seen))
 
 FMT_RANK = {"geojson": 0, "json": 1, "gpkg": 2, "zip": 3, "shp": 3, "kml": 4, "kmz": 5, "gpx": 6}
@@ -55,7 +60,7 @@ def pick(d):
         if best is None or k < best[0]: best = (k, f, u, r)
     return best
 
-NAME_COLS = ["nom_itineraire", "nom_itin", "nom_circuit", "nom_boucle", "nom_parcours", "nom_rando", "nom_sentier", "nom_iti", "nomitineraire",
+NAME_COLS = ["nom_itineraire", "nom_itiner", "nom_itin", "nom_circuit", "nom_boucle", "nom_parcours", "nom_rando", "nom_sentier", "nom_iti", "nomitineraire",
              "nom", "name", "libelle", "intitule", "titre", "nom_pr", "nom_du_circuit", "nom_de_l_itineraire", "designation", "lib_iti", "toponyme"]
 PRAT_COLS = ["pratique", "type_pratique", "pratiques", "type", "activite", "mode", "usage", "type_iti", "categorie"]
 DUR_COLS = ["duree", "durée", "duree_h", "temps", "duree_min"]
@@ -70,16 +75,36 @@ def col(df, names):
     low = {norm(c): c for c in df.columns}
     for n in names:
         if norm(n) in low: return low[norm(n)]
-    for n in names[:9]:
+    for n in names[:10]:
         for k, c in low.items():
             if k.startswith(norm(n)) and df[c].dtype == object: return c
+    if names is NAME_COLS:
+        for k, c in low.items():
+            if k.startswith("nom") and not k.startswith(("nomcom", "nomdep", "nomepci", "nomreg")) and df[c].dtype == object: return c
     return None
 def nice(s):
     s = re.sub(r"\s+", " ", str(s)).strip(" -–_")
     if s.isupper() and len(s) > 4: s = s.capitalize()
     return s[:110]
 
+def from_records(data):
+    """JSON « enregistrements » (Opendatasoft, listes d'objets) -> GeoDataFrame"""
+    j = json.loads(data.decode("utf-8-sig", "replace"))
+    if isinstance(j, dict): j = j.get("results") or j.get("records") or j.get("features") or j.get("data") or []
+    feats = []
+    for o in j if isinstance(j, list) else []:
+        if not isinstance(o, dict): continue
+        o = o.get("fields", o)
+        geo = o.get("geo_shape") or o.get("geometry") or o.get("geom") or o.get("shape")
+        if isinstance(geo, dict) and geo.get("type") == "Feature": geo = geo.get("geometry")
+        if not isinstance(geo, dict) or "type" not in geo: continue
+        props = {k: v for k, v in o.items() if not isinstance(v, (dict, list))}
+        feats.append({"type": "Feature", "geometry": geo, "properties": props})
+    if not feats: raise Exception("json sans géométrie")
+    return gpd.GeoDataFrame.from_features(feats, crs=4326)
+
 def read_any(f, url):
+    if "/exports/json" in url: url = url.replace("/exports/json", "/exports/geojson"); f = "geojson"
     data = get(url, 240)
     tmp = tempfile.mkdtemp()
     if f in ("zip", "shp", "kmz") or data[:2] == b"PK":
@@ -93,13 +118,21 @@ def read_any(f, url):
         for c in cands:
             if SKIP_T.search(os.path.basename(c)) and not re.search(r"pedestre|p[ée]destre", os.path.basename(c), re.I): continue
             try: frames.append(gpd.read_file(c))
-            except Exception as e: P("   lecture", os.path.basename(c), e)
+            except Exception:
+                try: frames.append(gpd.read_file(c, encoding="latin1"))
+                except Exception as e: P("   lecture", os.path.basename(c), str(e)[:100])
         if not frames: raise Exception("rien de lisible dans le zip")
         import pandas as pd
         return gpd.GeoDataFrame(pd.concat([fr.to_crs(4326) if fr.crs else fr for fr in frames], ignore_index=True), crs=4326)
-    path = os.path.join(tmp, "f." + ("json" if f == "geojson" else f))
+    path = os.path.join(tmp, "f." + ("geojson" if f in ("geojson", "json") else f))
     open(path, "wb").write(data)
-    return gpd.read_file(path)
+    try: return gpd.read_file(path)
+    except Exception as e:
+        if f in ("json", "geojson"):
+            try: return from_records(data)
+            except Exception: pass
+        try: return gpd.read_file(path, encoding="latin1")
+        except Exception: raise e
 
 routes = []
 stats = []
@@ -133,6 +166,9 @@ for d in seen.values():
             groups[nice(nm)].append(i)
         n0 = 0
         page = "https://www.data.gouv.fr/datasets/" + d.get("slug", d["id"])
+        is_osm = "openstreetmap" in title.lower()
+        oc = col(g, ["osm_id", "id_osm", "osmid", "relation_id", "@id", "id"]) if is_osm else None
+        if is_osm: P("   colonnes OSM", list(g.columns)[:25])
         for nm, idx in groups.items():
             if len(nm) < 4 or GENERIC.match(nm) or re.fullmatch(r"[\d\s.\-–—#n°]+", nm): continue
             geo = unary_union(list(g.loc[idx].geometry))
@@ -156,7 +192,10 @@ for d in seen.values():
                 if v is None or (isinstance(v, float) and math.isnan(v)): return None
                 return str(v)[:300]
             rid = "d" + hashlib.sha1((d["id"] + nm).encode()).hexdigest()[:10]
-            r = {"id": rid, "name": nm, "len": round(ln), "loop": loop, "start": st, "geom": pts, "src": org or title[:60], "page": page}
+            r = {"id": rid, "name": nm, "len": round(ln), "loop": loop, "start": st, "geom": pts, "src": "OpenStreetMap" if is_osm else (org or title[:60]), "page": page}
+            if is_osm and oc:
+                ov = re.sub(r"\D", "", str(row[oc]))
+                if ov: r["url"] = "https://www.openstreetmap.org/relation/" + ov
             u = val(uc)
             if u and u.startswith("https://"): r["url"] = u
             if val(dc): r["dur"] = val(dc)[:30]

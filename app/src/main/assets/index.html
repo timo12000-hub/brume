@@ -140,6 +140,7 @@ a{color:var(--lime)}
 .findrow .btn{flex:none;position:static}
 .findhit{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);color:var(--ink);padding:10px 2px;cursor:pointer}
 .findhit b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.findhit small{color:var(--muted);font-size:12px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.btn.fav svg{width:16px;height:16px}.btn.fav.on{color:var(--leaf);border-color:var(--leaf)}
 .chip.on{background:var(--leaf);color:var(--night);border-color:transparent}
 .opt{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--line)}
 .opt small{display:block;color:var(--muted)}
@@ -555,7 +556,7 @@ const startCenter = cells.size ? cellCenter([...cells][cells.size-1]) : [48.8566
 if(!document.createElement("canvas").getContext("webgl")) showErr("ce téléphone ne gère pas la 3D (WebGL)");
 /* Fluidité : avec le relief, MapLibre relit la carte graphique (readPixels) pour chaque épingle toutes les 100 ms
    afin de la cacher derrière les montagnes. Avec des dizaines d'épingles, ça bloque le téléphone : on garde les épingles visibles. */
-if(maplibregl.Marker && maplibregl.Marker.prototype._updateOpacity) maplibregl.Marker.prototype._updateOpacity = function(){ if(this._element && this._element.style.opacity !== this._opacity) this._element.style.opacity = this._opacity; };
+if(maplibregl.Marker && maplibregl.Marker.prototype._updateOpacity) maplibregl.Marker.prototype.__uoMaplibre = maplibregl.Marker.prototype._updateOpacity, maplibregl.Marker.prototype._updateOpacity = function(){ if(this._element && this._element.style.opacity !== this._opacity) this._element.style.opacity = this._opacity; };
 /* position à l'écran -> lieu, sans relire la carte graphique (sol plat : largement suffisant pour charger une zone) */
 const flatPoint = (x,y)=>map.transform.pointLocation(new maplibregl.Point(x,y));
 const map = new maplibregl.Map({
@@ -2180,9 +2181,30 @@ function routePopup(r){
   const row = el("div","row");
   const fiche = el("a","btn","Fiche ↗"); fiche.href = r.url; fiche.target = "_blank"; fiche.style.textDecoration = "none";
   const sh = el("button","btn"); sh.innerHTML = ICON_SHARE; sh.append(" Partager"); sh.onclick = ()=>share(r.name, r.url);
-  row.append(fiche, navBtn(r.start[0], r.start[1]), sh); box.append(row);
+  const fv = el("button","btn fav"+(isFav(r.id)?" on":""));
+  const favTxt = ()=>{ fv.innerHTML = ICON_STAR; fv.append(isFav(r.id) ? " Gardée" : " À faire"); fv.classList.toggle("on", isFav(r.id)); };
+  favTxt(); fv.onclick = ()=>{ toggleFav(r); favTxt(); };
+  row.append(fiche, navBtn(r.start[0], r.start[1]), fv, sh); box.append(row);
+  const done = hikeDone(r); if(done >= 0.15) box.append(el("div","src", "Déjà parcourue à "+Math.round(done*100)+" % (d'après ta brume)"));
   box.append(el("div","src","Source : "+r.source));
   return box;
+}
+/* ===== Randos « à faire » : gardées sur le téléphone avec leur tracé, et part déjà parcourue d'après la brume ===== */
+const ICON_STAR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>';
+const isFav = id=>!!(prefs.fav && prefs.fav[id]);
+function toggleFav(r){
+  prefs.fav = prefs.fav || {};
+  if(prefs.fav[r.id]) delete prefs.fav[r.id];
+  else { const o = {}; for(const k of ["id","kind","name","len","loop","start","geom","url","source","dplus","hours","ref","net","from","to"]) if(r[k] != null) o[k] = r[k]; o.saved = Date.now(); prefs.fav[r.id] = o; toast("★","Rando gardée","Retrouve-la dans Carnet → À faire"); }
+  saveAll();
+}
+function hikeDone(r){
+  const g = r.geom || []; if(g.length < 2) return 0;
+  let n = 0, hit = 0, last = null;
+  for(const p of g){ if(last && dist(last,p) < 60) continue; last = p; n++;
+    const k = cellKey(p[0],p[1]), [i,j] = k.split(":").map(Number);
+    if(cells.has(k) || cells.has((i+1)+":"+j) || cells.has((i-1)+":"+j) || cells.has(i+":"+(j+1)) || cells.has(i+":"+(j-1))) hit++; }
+  return n ? hit/n : 0;
 }
 /* la fiche se pose en bas de l'écran et le tracé est cadré dans l'espace libre au-dessus : jamais caché */
 const rcard = document.getElementById("rcard");
@@ -2641,9 +2663,9 @@ function renderJournal(){
   head(s, "Carnet", found.length+" découverts sur "+all.length+" repérés · "+score()+" points");
   const f = el("div","filters");
   const rs = Object.values(routes);
-  const chips = [["ach","Succès"],["geo","Régions"],["all","Tout"],["hist","Histoire"],["land","Paysage"],["cult","Culture"]].concat(prefs.duo || found.some(p=>p.cat==="love") ? [["love","À deux"]] : [], [["hike","Randos"],["run","Courses"]]);
+  const chips = [["ach","Succès"],["geo","Régions"],["all","Tout"],["hist","Histoire"],["land","Paysage"],["cult","Culture"]].concat(prefs.duo || found.some(p=>p.cat==="love") ? [["love","À deux"]] : [], [["hike","Randos"],["run","Courses"],["fav","À faire"]]);
   for(const [k,label] of chips){
-    const n = k==="geo" ? geoCountries() : k==="ach" ? Object.keys(prefs.ach||{}).length+"/"+ACH.length : k==="all" ? found.length : (k==="hike"||k==="run") ? rs.filter(r=>r.kind===k).length : found.filter(p=>p.cat===k).length;
+    const n = k==="fav" ? Object.keys(prefs.fav||{}).length : k==="geo" ? geoCountries() : k==="ach" ? Object.keys(prefs.ach||{}).length+"/"+ACH.length : k==="all" ? found.length : (k==="hike"||k==="run") ? rs.filter(r=>r.kind===k).length : found.filter(p=>p.cat===k).length;
     const b = el("button", "chip"+(jFilter===k?" on":""), label+" "+n); b.onclick = ()=>{ jFilter = k; renderJournal(); }; f.append(b);
   }
   s.append(f);
@@ -2659,6 +2681,18 @@ function renderJournal(){
       g.append(b);
     }
     s.append(g);
+    openSheet("sJournal"); document.getElementById("bJournal").classList.add("on"); return;
+  }
+  if(jFilter === "fav"){
+    const list = Object.values(prefs.fav||{}).sort((a,b)=>b.saved-a.saved);
+    for(const r of list){
+      const pct = Math.round(hikeDone(r)*100), row = el("div","poi"), ic = el("div","ic"); ic.innerHTML = ICON_STAR; ic.style.background = pct >= 80 ? "var(--leaf)" : "var(--hike)"; ic.firstChild.style.width = "18px";
+      const tx = el("div"); tx.append(el("div",null,r.name), el("small",null,(r.len/1000).toFixed(1).replace(".",",")+" km"+(me?" · à "+fmtDist(dist(me,r.start)):"")+(pct >= 5 ? " · parcourue à "+pct+" %" : "")));
+      row.append(ic, tx);
+      row.onclick = ()=>{ if(!routes[r.id]) routes[r.id] = Object.assign({}, r); setFollow(false); closeSheets(); map.flyTo({center:[r.start[1],r.start[0]], zoom:14, pitch:45, duration:1600}); setTimeout(()=>openRoute(r.id), 1650); };
+      s.append(row);
+    }
+    if(!list.length) s.append(el("p","sub","Ouvre une rando et touche « À faire » pour la garder ici, même loin de chez toi."));
     openSheet("sJournal"); document.getElementById("bJournal").classList.add("on"); return;
   }
   if(jFilter === "hike" || jFilter === "run"){

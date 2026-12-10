@@ -451,6 +451,13 @@ const shot = async n => { try { await p.evaluate(() => new Promise(r => { if (!w
   const fc = await p.evaluate(() => { const c = map.getCenter(); return [+c.lat.toFixed(2), +c.lng.toFixed(2)]; });
   check("recherche d'un lieu : la carte s'y rend", Math.abs(fc[0] - 45.9) < 0.05 && Math.abs(fc[1] - 6.13) < 0.05, fc);
   await p.evaluate(() => { setFollow(true); });
+  // randos « a faire »
+  const fv = await p.evaluate(async () => { const r = Object.values(routes).find(x => x.kind === "hike"); if (!r) return { aucune: true };
+    openRoute(r.id); await new Promise(q => setTimeout(q, 400)); const b = document.querySelector("#rcard .btn.fav"); b.click();
+    const gard = isFav(r.id), txt = b.textContent.trim(); closeRoute(); jFilter = "fav"; renderJournal();
+    const rows = document.querySelectorAll("#sJournal .poi").length; delete prefs.fav[r.id]; closeSheets(); jFilter = "all";
+    return { gardee: gard, bouton: txt, lignes: rows, parcourue: Math.round(hikeDone(r) * 100) }; });
+  check("rando a faire : gardee et listee dans le carnet", fv.aucune || (fv.gardee && fv.lignes >= 1 && fv.bouton === "Gardée"), fv);
   // defis du jour
   const qs = await p.evaluate(() => { const a = dailyQuests("2026-12-10"), b = dailyQuests("2026-12-10"), c = dailyQuests("2026-12-11");
     document.getElementById("bDay").click(); const n = document.querySelectorAll("#sDay .quests .q").length;

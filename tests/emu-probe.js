@@ -56,8 +56,15 @@ const shot = n => { try { fs.writeFileSync(`${OUT}/${n}.png`, execSync('adb exec
   // A. tel quel
   await p.evaluate(() => { setFollow(false); map.jumpTo({ center: [2.2945, 48.8584], zoom: 16, pitch: 50 }); });
   await p.waitForTimeout(4000); shot('01-carte');
-  await perf('A carte normale z16', 12, 16);
-  await perf('A2 vue large z12', 10, 12);
+  // meme scenario, meme machine : 40 epingles, relief actif, avec et sans la correction
+  log('epingles', await p.evaluate(() => { if (!map.getTerrain() && map.getSource('relief')) map.setTerrain({ source: 'relief', exaggeration: 1.35 }); const c = map.getCenter(); window.__pins = []; for (let i = 0; i < 40; i++) { const d = document.createElement('div'); d.className = 'pin unknown'; d.textContent = '?'; window.__pins.push(new maplibregl.Marker({ element: d }).setLngLat([c.lng + (Math.random() - .5) * 0.01, c.lat + (Math.random() - .5) * 0.006]).addTo(map)); } return { relief: !!map.getTerrain(), epingles: document.querySelectorAll('.maplibregl-marker').length }; }));
+  await p.evaluate(() => { const P = maplibregl.Marker.prototype; window.__fix = P._updateOpacity; P._updateOpacity = P.__uoMaplibre; });
+  await perf('A0 SANS correction (MapLibre d origine)', 10, 16);
+  await p.evaluate(() => { maplibregl.Marker.prototype._updateOpacity = window.__fix; });
+  await perf('A1 AVEC correction', 10, 16);
+  await p.evaluate(() => { map.setTerrain(null); });
+  await perf('A2 sans relief', 10, 16);
+  await p.evaluate(() => { map.setTerrain({ source: 'relief', exaggeration: 1.35 }); window.__pins.forEach(m => m.remove()); });
 
   // B. gros explorateur : ~120 000 cases devoilees (des centaines de km de chemins)
   log('injection', await p.evaluate(() => {

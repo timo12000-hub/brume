@@ -395,8 +395,9 @@ select{background:var(--panel-solid);color:var(--ink);border:1px solid var(--lin
   <div class="sub">Coche ce que tu veux voir sur la carte.</div>
   <div class="seg" id="baseSeg"><button data-b="plan">Plan</button><button data-b="sat">Satellite</button></div>
   <div class="opt wxopt"><div>Pluie et neige en direct<small>Radar des précipitations et de leur intensité : la dernière heure et l'heure qui vient</small></div><input type="checkbox" class="switch" id="optWx"></div>
-  <div class="opt wxopt"><div>Neige au sol<small>Vue par satellite (NASA, la veille) : plus c'est blanc, plus la neige couvre le sol. Les nuages cachent parfois des zones</small></div><input type="checkbox" class="switch" id="optSnow"></div>
+  <div class="opt wxopt"><div>Neige au sol<small>Satellites de la NASA (4 derniers jours), dessinée sur le relief : du bleu clair (clairsemée) au violet (couverte)</small></div><input type="checkbox" class="switch" id="optSnow"></div>
   <div id="layerList"></div>
+  <div class="opt"><div>Pas de lieux ici ?<small>Recherche à nouveau les lieux mystère et les randos de la zone affichée</small></div><button class="btn" id="bReload">Rechercher</button></div>
 </div>
 <div class="sheet" id="sAvatar" hidden>
   <div class="grab"></div><button class="close" data-close>Fermer</button>
@@ -1354,7 +1355,10 @@ let opBest = load("opBest", null);
 async function overpass(q){
   const list = [...new Set([opBest, ...OVERPASS].filter(u=>OVERPASS.includes(u)))];
   const ask = u=>getJSON(u,{method:"POST",body:"data="+encodeURIComponent(q),headers:{"Content-Type":"application/x-www-form-urlencoded"}}, 15000)
-    .then(j=>{ if(!Array.isArray(j.elements)) throw new Error("réponse invalide"); opBest = u; save("opBest",u); return j; });
+    .then(j=>{ if(!Array.isArray(j.elements)) throw new Error("réponse invalide");
+      // serveur saturé : il répond « 200 » mais vide, avec une remarque d'erreur -> on essaie un autre serveur
+      if(!j.elements.length && /error|timed out|timeout|out of memory|rate_limited/i.test(String(j.remark||""))) throw new Error("Overpass : "+String(j.remark).slice(0,80));
+      opBest = u; save("opBest",u); return j; });
   let err;
   for(let i=0;i<list.length;i+=2){
     try{ return await Promise.any(list.slice(i,i+2).map(ask)); }catch(e){ err = e; }
@@ -1531,7 +1535,7 @@ async function fetchPoisWiki(lat,lng,radius,max){
     const c = pg.coordinates[0];
     const g = {pageid: pg.pageid, title: pg.title, lat: c.lat, lon: c.lon, desc: String(pg.description||"").slice(0,160)};
     if(!Number.isInteger(g.pageid) || !isFinite(g.lat) || !isFinite(g.lon)) continue;
-    const title = String(g.title||"").slice(0,120); if(!title || /^(Liste|Gare|Station|Rue|Avenue|Boulevard|Place|Quartier|Arrondissement|Lycée|Collège|École|Hôtel)\b/i.test(title)) continue;
+    const title = String(g.title||"").slice(0,120); if(!title || /^(Liste|Gare|Station|Rue|Avenue|Boulevard|Place|Quartier|Arrondissement|Lycée|Collège|Hôtel)\b/i.test(title) || /^École (maternelle|primaire|élémentaire)/i.test(title)) continue;
     const id = "wp"+g.pageid; if(pois[id]) continue;
     const tl = title.toLowerCase();
     const near = Object.values(pois).some(p=>dist([p.lat,p.lng],[g.lat,g.lon]) < 150 && (p.name.toLowerCase() === tl || tl.includes(p.name.toLowerCase()) || p.name.toLowerCase().includes(tl))); if(near) continue;
@@ -1937,11 +1941,18 @@ const areas = Object.assign({p:[], r:[], d:[]}, load("areas", {}));
 const covered = (list,lat,lng,r)=>list.some(a=>dist([a[0],a[1]],[lat,lng]) + r <= a[2]*1.05);
 function remember(list,lat,lng,r){ list.push([+lat.toFixed(5), +lng.toFixed(5), Math.round(r)]); if(list.length > 400) list.shift(); save("areas", areas); }
 const busy = {p:false, r:false}, queued = {p:null, r:null};
+const poiEmpty = [];
 async function ensurePois(lat,lng,r){
   if(covered(areas.p,lat,lng,r) || Date.now() < poiRetryAt) return;
+  if(poiEmpty.some(a=>Date.now()-a[3] < 600000 && dist([a[0],a[1]],[lat,lng]) + r <= a[2]*1.05)) return;
   if(busy.p){ queued.p = [lat,lng,r]; return; }
   busy.p = true;
-  try{ if(await fetchPois(lat,lng,r)) remember(areas.p,lat,lng,r); }
+  try{
+    const ok = await fetchPois(lat,lng,r);
+    // zone vide : peut-être un serveur en difficulté -> on ne la marque pas comme faite, nouvel essai dans 10 min
+    if(ok && Object.values(pois).some(p=>dist([p.lat,p.lng],[lat,lng]) <= r)) remember(areas.p,lat,lng,r);
+    else if(ok) poiEmpty.push([lat,lng,r,Date.now()]);
+  }
   finally{ busy.p = false; if(queued.p){ const q = queued.p; queued.p = null; ensurePois(...q); } }
 }
 async function ensureRoutes(lat,lng,r){
@@ -2849,6 +2860,11 @@ function renderLayers(){
 function hikeLenOk(r){ const v = prefs.hikeLen || "all"; if(r.kind !== "hike" || v === "all") return true; const km = r.len/1000; return v === "s" ? km < 8 : v === "m" ? km >= 8 && km <= 15 : km > 15; }
 function openLayers(){ renderLayers(); openSheet("sLayers"); }
 document.getElementById("bLayers").onclick = openLayers;
+document.getElementById("bReload").onclick = ()=>{
+  const c = map.getCenter(), here = a=>dist([a[0],a[1]],[c.lat,c.lng]) < a[2] + 3000;
+  areas.p = areas.p.filter(a=>!here(a)); areas.r = areas.r.filter(a=>!here(a)); poiEmpty.length = 0; poiRetryAt = 0; routeRetryAt = 0; save("areas", areas);
+  closeSheets(); if(map.getZoom() < 13) map.easeTo({zoom:14}); setTimeout(scanView, 700);
+};
 /* ===== Aller voir ailleurs : recherche d'un lieu (Nominatim, seulement quand on valide : pas d'autocomplétion) ===== */
 document.getElementById("bFind").onclick = ()=>{ openSheet("sFind"); setTimeout(()=>document.getElementById("findQ").focus(), 150); };
 document.getElementById("findForm").onsubmit = async e=>{

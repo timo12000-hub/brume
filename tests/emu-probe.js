@@ -78,7 +78,12 @@ const shot = n => { try { fs.writeFileSync(`${OUT}/${n}.png`, execSync('adb exec
   await perf('B 120k cases z16', 12, 16);
   await perf('B2 120k cases z13', 10, 13);
   await perf('B3 120k cases z11 (dezoom)', 10, 11);
+  log('apres B3', await p.evaluate(() => ({ relief: !!map.getTerrain(), gare: reliefParked, zoom: +map.getZoom().toFixed(1) })));
   await perf('B4 120k cases z9 (tres large)', 8, 9);
+  log('apres B4', await p.evaluate(() => ({ relief: !!map.getTerrain(), gare: reliefParked, zoom: +map.getZoom().toFixed(1) })));
+  await p.evaluate(() => { map.jumpTo({ zoom: 9 }); map.setTerrain({ source: 'relief', exaggeration: 1.35 }); reliefParked = true; });
+  await perf('B5 z9 relief FORCE (comparaison)', 8, 9);
+  await p.evaluate(() => { map.setTerrain(null); });
   log('sauvegarde', await p.evaluate(() => { const t = performance.now(); saveAll(true); return Math.round(performance.now() - t) + ' ms'; }));
 
   // C. randos en France

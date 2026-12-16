@@ -1160,12 +1160,12 @@ map.on("render", drawGuide);
 document.getElementById("guide").onclick = ()=>{ const p = guideTarget; if(!p) return; setFollow(false); map.flyTo({center:[p.lng,p.lat], zoom:Math.max(map.getZoom(),16), duration:1300}); setTimeout(()=>showPopup([p.lng,p.lat], popupContent(p)), 1350); };
 map.on("moveend", ()=>{ drawPois(); drawRoutes(); clearTimeout(viewT); viewT = setTimeout(scanView, 900); });
 map.on("zoomend", ()=>{ routeGroupsKey = ""; lowZoomRelief(); });
-/* vue large (zoom < 10) : le relief ne se voit plus mais coûte cher (des dizaines de tuiles d'altitude) -> coupé, puis remis en se rapprochant */
+/* vue large (zoom < 11) : le relief se voit à peine mais coûte cher (des dizaines de tuiles d'altitude) -> coupé, puis remis en se rapprochant */
 let reliefParked = false;
 function lowZoomRelief(){
   const z = map.getZoom();
-  if(!reliefParked && z < 10 && map.getTerrain()){ reliefParked = true; map.setTerrain(null); }
-  else if(reliefParked && z > 10.6){ reliefParked = false; if(prefs.b3d && !prefs.slowRelief && map.getSource("relief")) map.setTerrain({source:"relief", exaggeration:1.35}); }
+  if(!reliefParked && z < 11 && map.getTerrain()){ reliefParked = true; map.setTerrain(null); }
+  else if(reliefParked && z > 11.6){ reliefParked = false; if(prefs.b3d && !prefs.slowRelief && map.getSource("relief")) map.setTerrain({source:"relief", exaggeration:1.35}); }
 }
 /* sans réseau : message clair, puis reprise automatique au retour de la connexion */
 let netWarned = false;

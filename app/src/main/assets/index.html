@@ -1048,20 +1048,24 @@ function resizeFog(){
 /* paquets de 8 × 8 cases (≈ 180 m), reconstruits seulement quand de nouvelles cases sont dévoilées */
 let fogIdx = null, fogIdxKey = "";
 function fogIndex(){
+  // index tenu à jour au fil des pas : seules les nouvelles cases sont rangées (avant : tout était refait à chaque case)
   const key = cells.size+":"+lightCells.size;
   if(fogIdx && key === fogIdxKey) return fogIdx;
-  const build = (set, skip)=>{
-    const m = new Map();
-    for(const k of set){
-      if(skip && skip.has(k)) continue;
-      const c = k.indexOf(":"), i = +k.slice(0,c), j = +k.slice(c+1), bk = (i>>3)+":"+(j>>3);
-      const la = i*CELL, ln = j*CELL/Math.cos(la*Math.PI/180);
-      let g = m.get(bk); if(!g){ g = {pts:[], s:la, n:la, w:ln, e:ln}; m.set(bk, g); }
-      g.pts.push(la, ln); if(la < g.s) g.s = la; if(la > g.n) g.n = la; if(ln < g.w) g.w = ln; if(ln > g.e) g.e = ln;
-    }
-    const out = [...m.values()]; for(const g of out){ g.cy = (g.s+g.n)/2; g.cx = (g.w+g.e)/2; } return out;
+  const add = (st, k)=>{
+    const c = k.indexOf(":"), i = +k.slice(0,c), j = +k.slice(c+1), bk = (i>>3)+":"+(j>>3);
+    const la = i*CELL, ln = j*CELL/Math.cos(la*Math.PI/180);
+    let g = st.m.get(bk); if(!g){ g = {pts:[], s:la, n:la, w:ln, e:ln, cx:ln, cy:la}; st.m.set(bk, g); st.list.push(g); }
+    g.pts.push(la, ln); if(la < g.s) g.s = la; if(la > g.n) g.n = la; if(ln < g.w) g.w = ln; if(ln > g.e) g.e = ln;
+    g.cy = (g.s+g.n)/2; g.cx = (g.w+g.e)/2;
   };
-  fogIdx = {full: build(cells), light: lightCells.size ? build(lightCells, cells) : []}; fogIdxKey = key;
+  const sync = (st, set, skip)=>{
+    if(!st || set.size < st.done){ st = {m:new Map(), list:[], done:0}; }
+    if(set.size > st.done){ let i = 0; for(const k of set){ if(i++ < st.done) continue; if(!(skip && skip.has(k))) add(st, k); } st.done = set.size; }
+    return st;
+  };
+  fogIdx = fogIdx || {};
+  fogIdx._f = sync(fogIdx._f, cells); fogIdx._l = sync(fogIdx._l, lightCells, cells);
+  fogIdx.full = fogIdx._f.list; fogIdx.light = fogIdx._l.list; fogIdxKey = key;
   return fogIdx;
 }
 function drawFog(){
@@ -1075,10 +1079,24 @@ function drawFog(){
   const b = map.getBounds(), padLa = (b.getNorth()-b.getSouth())*.15+CELL, padLo = (b.getEast()-b.getWest())*.15+CELL;
   const S = b.getSouth()-padLa, N = b.getNorth()+padLa, W = b.getWest()-padLo, E = b.getEast()+padLo;
   const kLng = REVEAL_M*1.15/111320;
+  // échelle au centre de l'écran (pixels par degré) : sert au mode « vue très éloignée »
+  const cc = map.getCenter(), c0 = map.project(cc), dd = 0.01, cA = map.project([cc.lng + dd, cc.lat]), cB = map.project([cc.lng, cc.lat + dd]);
+  const fA = {x:(cA.x-c0.x)/dd, y:(cA.y-c0.y)/dd}, fB = {x:(cB.x-c0.x)/dd, y:(cB.y-c0.y)/dd};
+  const far = Math.hypot(fA.x, fA.y) * kLng/Math.cos(cc.lat*Math.PI/180) < 1.5;
   // index spatial : seuls les paquets de cases visibles sont parcourus, et la taille du pinceau est calculée une fois par paquet
-  const drawSet = (idx)=>{
+  const drawSet = (idx, base = 1)=>{
     for(const g of idx){
       if(g.n < S || g.s > N || g.e < W || g.w > E) continue;
+      // vue très éloignée (case < 1,5 px) : un seul carré par paquet, plus ou moins effacé selon la part dévoilée
+      if(far){
+        const p0 = map.project([g.cx, g.cy]); if(p0.x < -40 || p0.y < -40 || p0.x > fogW+40 || p0.y > fogH+40) continue;
+        const hw = (g.e-g.w)/2 + kLng/Math.cos(g.cy*Math.PI/180), hh = (g.n-g.s)/2 + kLng;
+        ctx.globalAlpha = base * Math.min(1, g.pts.length/128*1.6 + 0.15);
+        ctx.beginPath();
+        ctx.moveTo(p0.x - hw*fA.x - hh*fB.x, p0.y - hw*fA.y - hh*fB.y); ctx.lineTo(p0.x + hw*fA.x - hh*fB.x, p0.y + hw*fA.y - hh*fB.y);
+        ctx.lineTo(p0.x + hw*fA.x + hh*fB.x, p0.y + hw*fA.y + hh*fB.y); ctx.lineTo(p0.x - hw*fA.x + hh*fB.x, p0.y - hw*fA.y + hh*fB.y);
+        ctx.fill(); continue;
+      }
       // un paquet fait ~180 m : de loin, on projette 3 points et on place les autres par interpolation (bien moins de calculs de relief)
       const dLo = kLng/Math.cos(g.cy*Math.PI/180), p0 = map.project([g.cx, g.cy]), q0 = map.project([g.cx + dLo, g.cy]), q1 = map.project([g.cx, g.cy + kLng]);
       const ax = (q0.x-p0.x)/dLo, ay = (q0.y-p0.y)/dLo, bx = (q1.x-p0.x)/kLng, by = (q1.y-p0.y)/kLng;
@@ -1094,9 +1112,9 @@ function drawFog(){
     }
   };
   ctx.fillStyle = "#000";
-  drawSet(fogIndex().full);
+  drawSet(fogIndex().full); ctx.globalAlpha = 1;
   const L = fogIndex().light;
-  if(L.length){ ctx.globalAlpha = .45; drawSet(L); ctx.globalAlpha = 1; }
+  if(L.length){ ctx.globalAlpha = .45; drawSet(L, .45); ctx.globalAlpha = 1; }
   ctx.globalCompositeOperation = "source-over";
   // tracé choisi, au-dessus de la brume
   if(selRoute){
@@ -1135,7 +1153,14 @@ function drawGuide(){
 map.on("render", drawGuide);
 document.getElementById("guide").onclick = ()=>{ const p = guideTarget; if(!p) return; setFollow(false); map.flyTo({center:[p.lng,p.lat], zoom:Math.max(map.getZoom(),16), duration:1300}); setTimeout(()=>showPopup([p.lng,p.lat], popupContent(p)), 1350); };
 map.on("moveend", ()=>{ drawPois(); drawRoutes(); clearTimeout(viewT); viewT = setTimeout(scanView, 900); });
-map.on("zoomend", ()=>{ routeGroupsKey = ""; });
+map.on("zoomend", ()=>{ routeGroupsKey = ""; lowZoomRelief(); });
+/* vue large (zoom < 10) : le relief ne se voit plus mais coûte cher (des dizaines de tuiles d'altitude) -> coupé, puis remis en se rapprochant */
+let reliefParked = false;
+function lowZoomRelief(){
+  const z = map.getZoom();
+  if(!reliefParked && z < 10 && map.getTerrain()){ reliefParked = true; map.setTerrain(null); }
+  else if(reliefParked && z > 10.6){ reliefParked = false; if(prefs.b3d && !prefs.slowRelief && map.getSource("relief")) map.setTerrain({source:"relief", exaggeration:1.35}); }
+}
 /* sans réseau : message clair, puis reprise automatique au retour de la connexion */
 let netWarned = false;
 map.on("error", e=>{ if(!navigator.onLine && !netWarned){ netWarned = true; setStatus("Pas de connexion : la carte s'affichera dès que le réseau revient", true); } });
@@ -2315,11 +2340,14 @@ const ICON_RUN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" str
 let routeGroupsKey = "";
 function drawRoutes(){
   const vis = Object.values(routes).filter(r=>prefs.layers[r.kind] && hikeLenOk(r) && inBounds(r.start[0],r.start[1]));
-  const groups = [];
+  const groups = [], grid = new Map(), W = map.getContainer().clientWidth, H = map.getContainer().clientHeight;
   for(const r of vis){
     const pt = map.project([r.start[1],r.start[0]]);
-    const g = groups.find(g=>Math.hypot(g.x-pt.x, g.y-pt.y) < 54);
-    if(g) g.items.push(r); else groups.push({x:pt.x, y:pt.y, items:[r]});
+    if(pt.x < -60 || pt.y < -60 || pt.x > W+60 || pt.y > H+60) continue;           // hors écran (vue inclinée)
+    const gx = Math.floor(pt.x/54), gy = Math.floor(pt.y/54); let g = null;
+    for(let dx=-1; dx<=1 && !g; dx++) for(let dy=-1; dy<=1 && !g; dy++){ const c = grid.get((gx+dx)+":"+(gy+dy)); if(c) g = c.find(q=>Math.hypot(q.x-pt.x, q.y-pt.y) < 54) || null; }
+    if(g) g.items.push(r);
+    else { g = {x:pt.x, y:pt.y, items:[r]}; groups.push(g); const k = gx+":"+gy; (grid.get(k) || grid.set(k, []).get(k)).push(g); }
   }
   const key = groups.map(g=>g.items.map(r=>r.id).join("+")).join("|");
   if(key === routeGroupsKey) return;               // rien n'a changé

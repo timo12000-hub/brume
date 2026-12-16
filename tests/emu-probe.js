@@ -77,6 +77,8 @@ const shot = n => { try { fs.writeFileSync(`${OUT}/${n}.png`, execSync('adb exec
   await p.waitForTimeout(2000); shot('02-beaucoup-de-brume');
   await perf('B 120k cases z16', 12, 16);
   await perf('B2 120k cases z13', 10, 13);
+  await perf('B3 120k cases z11 (dezoom)', 10, 11);
+  await perf('B4 120k cases z9 (tres large)', 8, 9);
   log('sauvegarde', await p.evaluate(() => { const t = performance.now(); saveAll(true); return Math.round(performance.now() - t) + ' ms'; }));
 
   // C. randos en France

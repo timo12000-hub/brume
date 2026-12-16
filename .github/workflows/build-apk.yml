@@ -39,25 +39,13 @@ jobs:
             for w in 600 800; do echo "@font-face{font-family:'Bricolage Grotesque';font-weight:$w;font-style:normal;font-display:swap;src:url(fonts/bricolage-grotesque-latin-$w-normal.woff2) format('woff2')}"; done
           } > $L/fonts.css
           ls -la $L $L/fonts
-      - name: Compiler (version release signee si la cle est configuree)
-        env:
-          BRUME_KEYSTORE: ${{ secrets.BRUME_KEYSTORE }}
-          BRUME_KEY_PASSWORD: ${{ secrets.BRUME_KEY_PASSWORD }}
+      - name: Compiler (version release, toujours signee avec app/brume.keystore)
         run: |
           # date de compilation dans le jeu (sert à proposer les mises à jour) ; numéro de version croissant pour Android
           sed -i "s/__BRUME_BUILD__/$(date -u +%s)/" app/src/main/assets/index.html
           export BRUME_VERSION_CODE=${{ github.run_number }}
-          if [ -n "$BRUME_KEYSTORE" ]; then
-            echo "$BRUME_KEYSTORE" | base64 -d > $RUNNER_TEMP/brume.jks
-            export BRUME_KEYSTORE_FILE=$RUNNER_TEMP/brume.jks
-            gradle assembleRelease --no-daemon
-            cp app/build/outputs/apk/release/app-release.apk app/build/outputs/apk/Brume.apk
-            rm -f $RUNNER_TEMP/brume.jks
-          else
-            echo "::warning::Cle de signature absente : APK de debogage"
-            gradle assembleDebug --no-daemon
-            cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/Brume.apk
-          fi
+          gradle assembleRelease --no-daemon
+          cp app/build/outputs/apk/release/app-release.apk app/build/outputs/apk/Brume.apk
       - uses: actions/upload-artifact@v4
         with:
           name: Brume-apk

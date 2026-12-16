@@ -453,6 +453,7 @@ select{background:var(--panel-solid);color:var(--ink);border:1px solid var(--lin
 window.__errs = [];
 function showErr(msg){
   window.__errs.push(msg);
+  if(/invert matrix/i.test(String(msg))) return;           // caméra provisoirement invalide (taille d'écran nulle) : sans conséquence
   var s = document.getElementById("status"); if(s){ s.textContent = "Erreur : " + msg; s.classList.add("warn"); s.style.whiteSpace = "normal"; }
 }
 window.addEventListener("error", function(e){ showErr((e.message || "script") + (e.lineno ? " (ligne " + e.lineno + ")" : "")); });
@@ -568,6 +569,19 @@ const map = new maplibregl.Map({
   attributionControl:{compact:true}
 });
 map.touchPitch.enable();
+/* « failed to invert matrix » : au retour de l'arrière-plan, Android donne parfois une taille d'écran nulle (ou le relief une altitude
+   non valide) et MapLibre plante en recalculant sa caméra. On garde alors la dernière caméra valide au lieu de planter. */
+(function(){
+  const T = Object.getPrototypeOf(map.transform), calc = T._calcMatrices;
+  if(typeof calc !== "function") return;
+  T._calcMatrices = function(){
+    if(!isFinite(this._elevation)) this._elevation = 0;
+    if(this.pixelMatrixInverse && (!(this.width >= 1 && this.height >= 1) || !isFinite(this._zoom) || !isFinite(this._pitch) || !isFinite(this.angle) || !this._center || !isFinite(this._center.lng) || !isFinite(this._center.lat))) return;
+    try{ calc.call(this); }catch(e){ if(!/invert matrix/.test(String(e && e.message))) throw e; console.log("BRUME_MATRIX évité"); }
+  };
+})();
+/* au retour à l'écran : on remet la carte à la bonne taille une fois l'écran stabilisé */
+document.addEventListener("visibilitychange", ()=>{ if(!document.hidden) setTimeout(()=>{ try{ const c = map.getContainer(); if(c.clientWidth > 0 && c.clientHeight > 0) map.resize(); }catch(e){} }, 400); });
 map.on("load", ()=>{
   for(const l of map.getStyle().layers){
     try{

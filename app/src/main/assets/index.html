@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0b1d15">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://s3.amazonaws.com https://gibs.earthdata.nasa.gov https://api.librewxr.net https://api.rainviewer.com https://tilecache.rainviewer.com https://data.geopf.fr https://wmts.geo.admin.ch https://tiles.maps.eox.at https://upload.wikimedia.org https://thumb.wikimedia.org https://hiking.waymarkedtrails.org https://tiles.openfreemap.org https://geotrek-admin.ecrins-parcnational.fr https://admin.rando-alpes-haute-provence.fr https://geotrek-admin.parc-livradois-forez.org https://geotrek-admin.cevennes-parcnational.net https://adminrando.vanoise.com https://admin-pnrgca.openig.org https://admin-geotrek.forets-parcnational.fr; connect-src 'self' https://raw.githubusercontent.com https://nominatim.openstreetmap.org https://s3.amazonaws.com https://gibs.earthdata.nasa.gov https://api.librewxr.net https://api.rainviewer.com https://tilecache.rainviewer.com https://data.geopf.fr https://wmts.geo.admin.ch https://tiles.maps.eox.at https://tiles.openfreemap.org https://overpass-api.de https://overpass.kumi.systems https://overpass.private.coffee https://hiking.waymarkedtrails.org https://api.open-meteo.com https://commons.wikimedia.org https://*.wikipedia.org https://api3.geo.admin.ch https://geotrek-admin.ecrins-parcnational.fr https://admin.rando-alpes-haute-provence.fr https://geotrek-admin.parc-livradois-forez.org https://geotrek-admin.cevennes-parcnational.net https://adminrando.vanoise.com https://admin-pnrgca.openig.org https://admin-geotrek.forets-parcnational.fr; worker-src 'self' blob:; child-src blob:; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://s3.amazonaws.com https://gibs.earthdata.nasa.gov https://api.librewxr.net https://api.rainviewer.com https://tilecache.rainviewer.com https://data.geopf.fr https://wmts.geo.admin.ch https://tiles.maps.eox.at https://upload.wikimedia.org https://thumb.wikimedia.org https://hiking.waymarkedtrails.org https://tiles.openfreemap.org https://geotrek-admin.ecrins-parcnational.fr https://admin.rando-alpes-haute-provence.fr https://geotrek-admin.parc-livradois-forez.org https://geotrek-admin.cevennes-parcnational.net https://adminrando.vanoise.com https://admin-pnrgca.openig.org https://admin-geotrek.forets-parcnational.fr; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://nominatim.openstreetmap.org https://s3.amazonaws.com https://gibs.earthdata.nasa.gov https://api.librewxr.net https://api.rainviewer.com https://tilecache.rainviewer.com https://data.geopf.fr https://wmts.geo.admin.ch https://tiles.maps.eox.at https://tiles.openfreemap.org https://overpass-api.de https://overpass.kumi.systems https://overpass.private.coffee https://hiking.waymarkedtrails.org https://api.open-meteo.com https://commons.wikimedia.org https://*.wikipedia.org https://api3.geo.admin.ch https://geotrek-admin.ecrins-parcnational.fr https://admin.rando-alpes-haute-provence.fr https://geotrek-admin.parc-livradois-forez.org https://geotrek-admin.cevennes-parcnational.net https://adminrando.vanoise.com https://admin-pnrgca.openig.org https://admin-geotrek.forets-parcnational.fr; worker-src 'self' blob:; child-src blob:; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <title>Brume</title>
 <link rel="stylesheet" href="lib/maplibre-gl.css">
@@ -152,7 +152,11 @@ a{color:var(--lime)}
 .btn.main{background:var(--leaf);color:var(--night);border-color:transparent}
 .btn.danger{color:#ffb4a8}
 .row{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
-select{background:var(--panel-solid);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px}
+select{background:var(--panel-solid);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:9px 30px 9px 12px;font:500 13.5px var(--body);
+  -webkit-appearance:none;appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);
+  background-position:calc(100% - 16px) 52%,calc(100% - 11px) 52%;background-size:5px 5px,5px 5px;background-repeat:no-repeat}
+.btn.ico{padding:0;width:42px;height:42px;justify-content:center}.btn.ico svg{width:17px;height:17px}
+a.wl{display:inline-block;margin-top:4px;font-size:11.5px;font-weight:600;color:var(--leaf);text-decoration:none;padding:2px 9px;border-radius:20px;background:rgba(127,224,166,.12)}
 
 /* ---- calques ---- */
 .layer{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--line);cursor:pointer}
@@ -430,6 +434,8 @@ select{background:var(--panel-solid);color:var(--ink);border:1px solid var(--lin
     <button class="btn danger" id="bReset">Tout effacer</button>
   </div>
   <p class="sub" style="margin-top:-4px">La sauvegarde est un petit fichier que tu ranges où tu veux (Téléchargements, Drive…). <a href="#" id="bImportPaste">Coller un texte de sauvegarde</a></p>
+  <p class="sub" id="autoInfo">Sauvegarde automatique : Téléchargements › Brume › brume-auto.json, mise à jour toutes les 6 h. Elle reste même si l'appli est désinstallée.</p>
+  <p class="sub" id="verInfo"></p>
   <div id="importBox" class="card" hidden>
     Colle ici le texte d'une ancienne sauvegarde :
     <textarea id="importText" rows="4" style="width:100%;margin-top:8px;background:var(--panel-solid);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px;font:12px var(--body)"></textarea>
@@ -2287,7 +2293,7 @@ function routePopup(r){
   });
   const row = el("div","row");
   const fiche = el("a","btn","Fiche ↗"); fiche.href = r.url; fiche.target = "_blank"; fiche.style.textDecoration = "none";
-  const sh = el("button","btn"); sh.innerHTML = ICON_SHARE; sh.append(" Partager"); sh.onclick = ()=>share(r.name, r.url);
+  const sh = el("button","btn ico"); sh.innerHTML = ICON_SHARE; sh.title = "Partager"; sh.setAttribute("aria-label","Partager"); sh.onclick = ()=>share(r.name, r.url);
   const fv = el("button","btn fav"+(isFav(r.id)?" on":""));
   const favTxt = ()=>{ fv.innerHTML = ICON_STAR; fv.append(isFav(r.id) ? " Gardée" : " À faire"); fv.classList.toggle("on", isFav(r.id)); };
   favTxt(); fv.onclick = ()=>{ toggleFav(r); favTxt(); };
@@ -2560,11 +2566,12 @@ function setStatus(s, warn){
   clearTimeout(statusT); if(!warn) statusT = setTimeout(()=>e.classList.add("hide"), 4000);
 }
 let toastT;
-function toast(letter, title, sub, color){
+function toast(letter, title, sub, color, ms){
   document.querySelectorAll(".toast").forEach(e=>e.remove());
   const d = el("div","toast"+(document.querySelector(".sheet:not([hidden])") ? " high" : "")), ic = el("div","ic",letter); if(color) ic.style.background = color;
   const tx = el("div",null,title); tx.append(el("small",null,sub));
-  d.append(ic, tx); document.body.append(d); clearTimeout(toastT); toastT = setTimeout(()=>d.remove(), 4500);
+  d.append(ic, tx); document.body.append(d); clearTimeout(toastT); toastT = setTimeout(()=>d.remove(), ms || 4500);
+  return d;
 }
 function discovery(p){
   const c = CAT[p.cat]; toast(c.letter, p.name, c.label+" découvert · +"+(p.half ? c.pts/2 : c.pts)+" pts"+(p.half ? " (à vélo)" : ""), c.color);
@@ -2821,7 +2828,7 @@ function renderJournal(){
     for(const p of list){
       const row = el("div","poi"), ic = el("div","ic",CAT[p.cat].letter); ic.style.background = CAT[p.cat].color;
       const tx = el("div"); tx.append(el("div",null,p.name), el("small",null, CAT[p.cat].label+" · "+new Date(p.found).toLocaleDateString("fr-FR")));
-      if(p.wiki){ const a = el("a",null,"Wikipédia"); a.href = p.wiki; a.target = "_blank"; a.onclick = e=>e.stopPropagation(); tx.append(a); }
+      if(p.wiki){ const a = el("a","wl","Wikipédia ↗"); a.href = p.wiki; a.target = "_blank"; a.onclick = e=>e.stopPropagation(); tx.append(a); }
       row.append(ic, tx);
       row.onclick = ()=>{ setFollow(false); closeSheets(); map.flyTo({center:[p.lng,p.lat], zoom:18, pitch:65, duration:1800}); map.once("moveend", ()=>showPopup([p.lng,p.lat], popupContent(p))); };
       s.append(row);
@@ -2999,6 +3006,42 @@ document.getElementById("bExport").onclick = ()=>{
   window.brumeSaved(true);
 };
 
+
+/* ===== Sauvegarde automatique (Téléchargements/Brume/brume-auto.json) : rien n'est perdu, même après une désinstallation ===== */
+const BUILD = "__BRUME_BUILD__", BUILD_AT = /^\d+$/.test(BUILD) ? +BUILD : 0;
+window.brumeAutoSaved = ok=>{ if(ok){ prefs.autoAt = Date.now(); saveAll(); } };
+function autoBackup(force){
+  if(!NATIVE || !NATIVE.autoBackup || (!cells.size && !Object.values(pois).some(p=>p.found))) return;
+  if(!force && Date.now() - (prefs.autoAt||0) < 6*3600e3) return;
+  try{ NATIVE.autoBackup(backupJSON()); }catch(e){}
+}
+document.addEventListener("visibilitychange", ()=>{ if(document.hidden) autoBackup(); });
+setTimeout(()=>autoBackup(), 60000);
+/* nouvelle installation (rien de sauvegardé ici) : proposer de reprendre la progression */
+if(!cells.size && !prefs.restoreAsked){
+  prefs.restoreAsked = true; saveAll();
+  setTimeout(()=>{
+    const t = toast("↺","Tu avais déjà joué ?","Touche ici pour reprendre ta progression : Téléchargements › Brume › brume-auto.json", null, 14000);
+    if(t) t.onclick = ()=>document.getElementById("bImport").click();
+  }, 5000);
+}
+/* ===== Mise à jour : une nouvelle version publiée sur GitHub ? (au plus une vérification toutes les 12 h) ===== */
+const APK_URL = "https://github.com/timo12000-hub/brume/releases/download/latest/Brume.apk";
+async function checkUpdate(){
+  const v = document.getElementById("verInfo");
+  if(v) v.textContent = BUILD_AT ? "Version du "+new Date(BUILD_AT*1000).toLocaleDateString("fr-FR", {day:"numeric", month:"long", year:"numeric"})+" à "+new Date(BUILD_AT*1000).toLocaleTimeString("fr-FR", {hour:"2-digit", minute:"2-digit"}) : "";
+  if(!BUILD_AT || !navigator.onLine || Date.now() - (prefs.updAt||0) < 12*3600e3) return;
+  try{
+    const j = await getJSON("https://api.github.com/repos/timo12000-hub/brume/releases/tags/latest", null, 15000);
+    prefs.updAt = Date.now(); saveAll();
+    const a = (j.assets||[]).find(x=>x.name === "Brume.apk"), at = a ? Date.parse(a.updated_at)/1000 : 0;
+    if(at > BUILD_AT + 900){
+      const t = toast("↓","Nouvelle version de Brume","Touche ici pour la télécharger, puis ouvre le fichier : ta progression est gardée", null, 14000);
+      if(t) t.onclick = ()=>{ const l = document.createElement("a"); l.href = APK_URL; l.rel = "noopener"; document.body.append(l); l.click(); l.remove(); };
+    }
+  }catch(e){}
+}
+setTimeout(checkUpdate, 8000);
 /* conseil discret, une seule fois */
 function coach(){
   if(prefs.coached) return;

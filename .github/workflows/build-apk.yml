@@ -44,6 +44,9 @@ jobs:
           BRUME_KEYSTORE: ${{ secrets.BRUME_KEYSTORE }}
           BRUME_KEY_PASSWORD: ${{ secrets.BRUME_KEY_PASSWORD }}
         run: |
+          # date de compilation dans le jeu (sert à proposer les mises à jour) ; numéro de version croissant pour Android
+          sed -i "s/__BRUME_BUILD__/$(date -u +%s)/" app/src/main/assets/index.html
+          export BRUME_VERSION_CODE=${{ github.run_number }}
           if [ -n "$BRUME_KEYSTORE" ]; then
             echo "$BRUME_KEYSTORE" | base64 -d > $RUNNER_TEMP/brume.jks
             export BRUME_KEYSTORE_FILE=$RUNNER_TEMP/brume.jks

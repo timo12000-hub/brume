@@ -11,8 +11,9 @@ android {
         applicationId = "fr.brume.app"
         minSdk = 24
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0"
+        // numéro croissant à chaque compilation (GitHub) : Android installe la nouvelle version par-dessus, données gardées
+        versionCode = (System.getenv("BRUME_VERSION_CODE") ?: "1").toIntOrNull() ?: 1
+        versionName = "1." + (System.getenv("BRUME_VERSION_CODE") ?: "0")
         // inspection du WebView : uniquement pour les tests sur téléphone virtuel (gradle -PbrumeDevtools), jamais dans l'APK publié
         resValue("bool", "devtools", if (project.hasProperty("brumeDevtools")) "true" else "false")
     }

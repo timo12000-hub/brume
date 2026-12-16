@@ -85,9 +85,34 @@ class MainActivity : Activity(), SensorEventListener {
             if (!onOwnPage) return
             runOnUiThread {
                 val i = Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
+                if (Build.VERSION.SDK_INT >= 29) i.putExtra(android.provider.DocumentsContract.EXTRA_INITIAL_URI, android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI)
                     .putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("application/json", "text/plain", "application/octet-stream"))
                 try { startActivityForResult(i, REQ_OPEN) } catch (e: Exception) {}
             }
+        }
+        /** Sauvegarde automatique : Téléchargements/Brume/brume-auto.json (survit à une désinstallation), réécrite au plus 1 fois par 6 h */
+        @JavascriptInterface fun autoBackup(json: String) {
+            if (!onOwnPage || json.length > 60_000_000 || Build.VERSION.SDK_INT < 29) return
+            Thread {
+                try {
+                    val sp = getSharedPreferences("brume", MODE_PRIVATE)
+                    val cr = contentResolver
+                    var uri = sp.getString("autoUri", null)?.let { Uri.parse(it) }
+                    var out = try { uri?.let { cr.openOutputStream(it, "wt") } } catch (e: Exception) { null }
+                    if (out == null) {
+                        val v = android.content.ContentValues().apply {
+                            put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, "brume-auto.json")
+                            put(android.provider.MediaStore.MediaColumns.MIME_TYPE, "application/json")
+                            put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, android.os.Environment.DIRECTORY_DOWNLOADS + "/Brume")
+                        }
+                        uri = cr.insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, v) ?: return@Thread
+                        sp.edit().putString("autoUri", uri.toString()).apply()
+                        out = cr.openOutputStream(uri, "wt")
+                    }
+                    out?.use { it.write(json.toByteArray(Charsets.UTF_8)) }
+                    js("window.brumeAutoSaved && window.brumeAutoSaved(true)")
+                } catch (e: Exception) { js("window.brumeAutoSaved && window.brumeAutoSaved(false)") }
+            }.start()
         }
         @JavascriptInterface fun ready() { if (!onOwnPage) return; runOnUiThread { pageReady = true; deliverBackground(); startStepSensor() } }
     }
